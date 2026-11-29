@@ -15,10 +15,19 @@ const intlMiddleware = createMiddleware({
   },
 });
 
+const isDev = process.env.NODE_ENV !== 'production';
+
 function buildCsp(nonce: string): string {
+  const scriptSrc = [
+    "'self'",
+    `'nonce-${nonce}'`,
+    'https://challenges.cloudflare.com',
+    ...(isDev ? ["'unsafe-eval'"] : []),
+  ].join(' ');
+
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
+    `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline' https://api.fontshare.com",
     "font-src 'self' data: https://api.fontshare.com",
     "img-src 'self' data: blob:",
