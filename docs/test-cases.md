@@ -1020,3 +1020,8 @@ reviewing diffs â€” never blindly.
 - Positions tab renders grouped positions with liquidation warnings.
 - Win Rate displays count fraction; PF null shows sample message.
 - Chart uses shared period, crops x-axis, breaks nulls, local time.
+
+## Admin console phase 4
+
+- Admin audit page renders empty states for audit events and opportunities
+- Retention cleanup requires typed confirmation CLEANUP
