@@ -1026,3 +1026,11 @@ reviewing diffs â€” never blindly.
 - Updated types: pnl_source, roi_source, funding, roi_coverage, window_days.
 - Added metric-units central conversion helper.
 - Display funding, ROI coverage, window_days, PF no-loss handling.
+
+## Admin Console Phase 2 (unit)
+
+| File                                                  | Tests |
+| ----------------------------------------------------- | ----- |
+| tests/unit/components/admin-traders-page.test.tsx     | 1     |
+| tests/unit/components/admin-market-data-page.test.tsx | 1     |
+| tests/unit/components/admin-assets-page.test.tsx      | 1     |
