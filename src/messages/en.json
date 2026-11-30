@@ -1072,6 +1072,20 @@
     "strategiesTitle": "Strategies",
     "riskTitle": "Risk",
     "executionsTitle": "Executions",
-    "reconciliationTitle": "Reconciliation"
+    "reconciliationTitle": "Reconciliation",
+    "auditTitle": "Audit & storage",
+    "auditDescription": "Storage, audit, retention and replay",
+    "auditEventsTitle": "Audit events",
+    "opportunitiesTitle": "Opportunities",
+    "replayTitle": "Replay market events",
+    "retentionTitle": "Retention cleanup",
+    "tenantId": "Tenant ID",
+    "startTime": "Start time (RFC3339)",
+    "endTime": "End time (RFC3339)",
+    "limit": "Limit",
+    "runReplay": "Run replay",
+    "cleanup": "Cleanup",
+    "cleanupConfirmPhrase": "Type CLEANUP to confirm",
+    "retentionResult": "Cleanup result"
   }
 }

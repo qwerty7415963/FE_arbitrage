@@ -545,3 +545,133 @@ export const getExecutionDetail = getExecution;
 export const listReconciliationRunsAlias2 = listReconciliationRuns;
 export const startReconciliation = createReconciliationRun;
 export const runReconciliation = createReconciliationRun;
+
+// ---- Storage / audit / replay / retention ----
+function _normalizeParams(arg?: unknown, limit?: number, offset?: number) {
+  if (typeof arg === 'string') {
+    return { tenant_id: arg, limit, offset };
+  }
+  if (arg && typeof arg === 'object') {
+    const o = arg as Record<string, unknown>;
+    return {
+      tenant_id: (o.tenant_id ?? o.tenantId) as string | undefined,
+      limit: (o.limit ?? limit) as number | undefined,
+      offset: (o.offset ?? offset) as number | undefined,
+      instance_id: (o.instance_id ?? o.instanceId) as string | undefined,
+      id: (o.id ?? o.opportunity_id) as string | undefined,
+    };
+  }
+  return { limit, offset };
+}
+
+export async function listOpportunities(arg?: unknown, limit?: number, offset?: number) {
+  const p = _normalizeParams(arg, limit, offset);
+  const q = new URLSearchParams();
+  if (p.tenant_id) q.set('tenant_id', String(p.tenant_id));
+  if (p.limit) q.set('limit', String(p.limit));
+  if (p.offset) q.set('offset', String(p.offset));
+  const qs = q.toString();
+  const res = await adminApiClient<ApiResponse<unknown>>(
+    `/v1/storage/opportunities${qs ? '?' + qs : ''}`,
+  );
+  return res.data ?? [];
+}
+export const listStorageOpportunities = listOpportunities;
+export const getOpportunities = listOpportunities;
+export const fetchOpportunities = listOpportunities;
+
+export async function getOpportunity(id: string) {
+  const res = await adminApiClient<ApiResponse<unknown>>(
+    `/v1/storage/opportunities/${encodeURIComponent(id)}`,
+  );
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+export const getStorageOpportunity = getOpportunity;
+export const fetchOpportunity = getOpportunity;
+
+export async function listAuditEvents(arg?: unknown, limit?: number, offset?: number) {
+  let tenantId: string | undefined;
+  let lim = limit;
+  let off = offset;
+  if (typeof arg === 'string') {
+    tenantId = arg;
+  } else if (arg && typeof arg === 'object') {
+    const o = arg as Record<string, unknown>;
+    tenantId = (o.tenant_id ?? o.tenantId ?? o.tenant) as string | undefined;
+    lim = (o.limit ?? lim) as number | undefined;
+    off = (o.offset ?? off) as number | undefined;
+  }
+  if (!tenantId) return [];
+  const q = new URLSearchParams();
+  if (lim) q.set('limit', String(lim));
+  if (off) q.set('offset', String(off));
+  const qs = q.toString();
+  const res = await adminApiClient<ApiResponse<unknown>>(
+    `/v1/storage/audit/${encodeURIComponent(tenantId)}${qs ? '?' + qs : ''}`,
+  );
+  return res.data ?? [];
+}
+export const listAuditEventsByTenant = listAuditEvents;
+export const listStorageAuditEvents = listAuditEvents;
+export const getAuditEvents = listAuditEvents;
+export const fetchAuditEvents = listAuditEvents;
+
+export async function listStorageStrategyDecisions(instanceId: string, limit = 20, offset = 0) {
+  const q = new URLSearchParams();
+  q.set('limit', String(limit));
+  if (offset) q.set('offset', String(offset));
+  const res = await adminApiClient<ApiResponse<unknown>>(
+    `/v1/storage/decisions/strategy/${encodeURIComponent(instanceId)}?${q.toString()}`,
+  );
+  return res.data ?? [];
+}
+export const listStorageStrategyDecisionsAlias = listStorageStrategyDecisions;
+
+export async function listStorageRiskDecisions(instanceId: string, limit = 20, offset = 0) {
+  const q = new URLSearchParams();
+  q.set('limit', String(limit));
+  if (offset) q.set('offset', String(offset));
+  const res = await adminApiClient<ApiResponse<unknown>>(
+    `/v1/storage/decisions/risk/${encodeURIComponent(instanceId)}?${q.toString()}`,
+  );
+  return res.data ?? [];
+}
+export const listStorageRiskDecisionsAlias = listStorageRiskDecisions;
+
+export async function replayMarketEvents(arg?: unknown) {
+  const o = (arg && typeof arg === 'object' ? arg : {}) as Record<string, unknown>;
+  const q = new URLSearchParams();
+  const start = o.start_time ?? o.startTime ?? o.start;
+  const end = o.end_time ?? o.endTime ?? o.end;
+  if (start) q.set('start_time', String(start));
+  if (end) q.set('end_time', String(end));
+  const venue = o.venue_id ?? o.venueId ?? o.venue;
+  const instrument = o.instrument_id ?? o.instrumentId ?? o.instrument;
+  if (venue) q.set('venue_id', String(venue));
+  if (instrument) q.set('instrument_id', String(instrument));
+  const limit = o.limit ?? 100;
+  q.set('limit', String(limit));
+  const res = await adminApiClient<ApiResponse<unknown>>(
+    `/v1/storage/replay/market?${q.toString()}`,
+  );
+  return res.data ?? { events: [], total_count: 0 };
+}
+export const replayMarket = replayMarketEvents;
+export const runMarketReplay = replayMarketEvents;
+export const getReplayMarketEvents = replayMarketEvents;
+export const fetchReplayMarketEvents = replayMarketEvents;
+export const listReplayMarketEvents = replayMarketEvents;
+
+export async function cleanupData() {
+  const res = await adminApiClient<ApiResponse<unknown>>('/v1/storage/retention/cleanup', {
+    method: 'POST',
+  });
+  return res.data ?? {};
+}
+export const cleanupRetention = cleanupData;
+export const cleanupRetentionData = cleanupData;
+export const runRetentionCleanup = cleanupData;
+export const runDataRetentionCleanup = cleanupData;
+export const retentionCleanup = cleanupData;
+export const triggerRetentionCleanup = cleanupData;

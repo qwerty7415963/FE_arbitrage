@@ -438,3 +438,62 @@ export interface CreateReconciliationRunRequest {
   venue_account_id: string;
   trigger_source: TriggerSource;
 }
+
+// ---- Storage / audit / replay / retention ----
+export interface AuditEvent {
+  id: number;
+  tenant_id?: string | null;
+  actor_type: string;
+  actor_id?: string | null;
+  action: string;
+  entity_type?: string | null;
+  entity_id?: string | null;
+  occurred_at: string;
+  correlation_id?: string | null;
+  payload?: unknown;
+}
+
+export interface Opportunity {
+  id: string;
+  tenant_id: string;
+  strategy_type_id?: string;
+  instrument_id?: string;
+  opportunity_type?: string;
+  detected_at?: string;
+  [key: string]: unknown;
+}
+
+export interface ReplayEvent {
+  id: number;
+  event_type: string;
+  timestamp: string;
+  venue_id?: string | null;
+  instrument_id?: string | null;
+  payload?: unknown;
+}
+
+export interface ReplaySequence {
+  events: ReplayEvent[];
+  total_count: number;
+  start_time: string;
+  end_time: string;
+}
+
+export interface RetentionResult {
+  raw_market_events: number;
+  market_trades: number;
+  market_tickers: number;
+  funding_rates: number;
+  opportunities: number;
+  system_events: number;
+  trader_daily: number;
+  trader_equity: number;
+  trader_equity_intraday: number;
+  trader_trades: number;
+  trader_wallet_event: number;
+  trader_wallet_events: number;
+  group_alert_event: number;
+  group_alert_events: number;
+  trader_position_snapshots: number;
+  dead_traders: number;
+}

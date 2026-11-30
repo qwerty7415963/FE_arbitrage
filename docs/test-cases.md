@@ -1034,3 +1034,8 @@ reviewing diffs â€” never blindly.
 | tests/unit/components/admin-traders-page.test.tsx     | 1     |
 | tests/unit/components/admin-market-data-page.test.tsx | 1     |
 | tests/unit/components/admin-assets-page.test.tsx      | 1     |
+
+## Admin console phase 4
+
+- Admin audit page renders empty states for audit events and opportunities
+- Retention cleanup requires typed confirmation CLEANUP
