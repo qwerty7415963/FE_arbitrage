@@ -971,5 +971,24 @@
     "system": "Hệ thống",
     "toggle": "Chuyển giao diện",
     "label": "Giao diện"
+  },
+  "admin": {
+    "loginTitle": "Đăng nhập admin",
+    "login": "Đăng nhập",
+    "overviewTitle": "Tổng quan",
+    "overviewDescription": "Tình trạng hệ thống",
+    "health": "Sức khỏe",
+    "realtime": "Thời gian thực",
+    "configSummary": "Tóm tắt cấu hình",
+    "noData": "Không có dữ liệu",
+    "configTitle": "Cấu hình admin",
+    "configDescription": "Quản lý cài đặt admin",
+    "telegramWalletCap": "Giới hạn ví Telegram",
+    "maxWalletsPerUser": "Số ví tối đa mỗi người dùng",
+    "perpDexList": "Danh sách Perp DEX",
+    "perpDexes": "Perp dexes",
+    "overviewSnapshotInterval": "Khoảng thời gian snapshot tổng quan",
+    "snapshotInterval": "Khoảng thời gian snapshot (giây)",
+    "save": "Lưu"
   }
 }

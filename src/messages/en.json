@@ -971,5 +971,24 @@
     "system": "System",
     "toggle": "Toggle theme",
     "label": "Theme"
+  },
+  "admin": {
+    "loginTitle": "Admin login",
+    "login": "Sign in",
+    "overviewTitle": "Overview",
+    "overviewDescription": "System health and status",
+    "health": "Health",
+    "realtime": "Realtime",
+    "configSummary": "Config summary",
+    "noData": "No data",
+    "configTitle": "Admin config",
+    "configDescription": "Manage admin settings",
+    "telegramWalletCap": "Telegram wallet cap",
+    "maxWalletsPerUser": "Max wallets per user",
+    "perpDexList": "Perp DEX list",
+    "perpDexes": "Perp dexes",
+    "overviewSnapshotInterval": "Overview snapshot interval",
+    "snapshotInterval": "Snapshot interval (seconds)",
+    "save": "Save"
   }
 }
