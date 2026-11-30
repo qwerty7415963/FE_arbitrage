@@ -34,6 +34,7 @@ import {
   formatSignedUsd,
   formatUsd,
 } from '@/lib/trader-format';
+import { groupFractionToPercent } from '@/lib/metric-units';
 import type { GroupPositionsResponse, GroupStats, TraderGroup, TraderMember } from '@/types/trader';
 import {
   CheckIcon,
@@ -474,6 +475,14 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                   {groupStats.members_with_data}
                 </span>
                 <span>
+                  {t('roiCoverage') ?? 'ROI coverage'}:{' '}
+                  {groupStats.roi_coverage?.with_data ?? groupStats.members_with_data}/
+                  {groupStats.roi_coverage?.total ?? groupStats.members_total}
+                </span>
+                <span>
+                  {t('window') ?? 'Window'}: {groupStats.window_days ?? '—'} {t('days') ?? 'days'}
+                </span>
+                <span>
                   {t('asOf') ?? 'As of'}: {groupStats.as_of ?? '—'}
                 </span>
               </div>
@@ -489,24 +498,34 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                     ],
                     [t('realizedPnl'), formatSignedUsd(groupStats.realized_pnl)],
                     [
+                      t('funding'),
+                      groupStats.funding != null
+                        ? formatSignedUsd(groupStats.funding)
+                        : NULL_DISPLAY,
+                    ],
+                    [
                       t('roi'),
-                      formatSignedPercent(groupStats.roi != null ? groupStats.roi * 100 : null) ??
-                        NULL_DISPLAY,
+                      formatSignedPercent(
+                        groupStats.roi != null ? groupFractionToPercent(groupStats.roi) : null,
+                      ) ?? NULL_DISPLAY,
                     ],
                     [t('volume'), formatUsd(groupStats.volume) ?? NULL_DISPLAY],
                     [
                       t('winRate'),
                       groupStats.win_rate != null
                         ? groupStats.win_count != null && groupStats.loss_count != null
-                          ? `${formatPercent(groupStats.win_rate * 100) ?? NULL_DISPLAY} (${groupStats.win_count}/${groupStats.win_count + groupStats.loss_count})`
-                          : (formatPercent(groupStats.win_rate * 100) ?? NULL_DISPLAY)
+                          ? `${formatPercent(groupFractionToPercent(groupStats.win_rate)) ?? NULL_DISPLAY} (${groupStats.win_count}/${groupStats.win_count + groupStats.loss_count})`
+                          : (formatPercent(groupFractionToPercent(groupStats.win_rate)) ??
+                            NULL_DISPLAY)
                         : NULL_DISPLAY,
                     ],
                     [
                       t('profitFactor'),
                       groupStats.profit_factor != null
                         ? (formatDecimal(groupStats.profit_factor) ?? NULL_DISPLAY)
-                        : t('profitFactorNa'),
+                        : groupStats.loss_count === 0
+                          ? t('profitFactorNoLoss')
+                          : t('profitFactorNa'),
                     ],
                     [t('maxDrawdown'), formatPercent(groupStats.max_drawdown_pct) ?? NULL_DISPLAY],
                   ] as [string, string][]

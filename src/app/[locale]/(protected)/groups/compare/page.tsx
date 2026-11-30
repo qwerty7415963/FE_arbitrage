@@ -20,6 +20,7 @@ import {
   formatUsd,
 } from '@/lib/trader-format';
 import { NULL_DISPLAY } from '@/components/shared/traders/trader-table';
+import { groupFractionToPercent } from '@/lib/metric-units';
 import { Link } from '@/i18n/navigation';
 
 const COLORS = [
@@ -201,17 +202,26 @@ export default function GroupsComparePage() {
       higherBetter: true,
     },
     {
+      key: 'funding',
+      label: t('funding') ?? 'Funding',
+      getter: (s) => s.funding ?? null,
+      format: (v) => (v == null ? NULL_DISPLAY : formatSignedUsd(v)),
+      higherBetter: true,
+    },
+    {
       key: 'roi',
       label: t('roi'),
       getter: (s) => s.roi,
-      format: (v) => (v == null ? NULL_DISPLAY : (formatSignedPercent(v * 100) ?? NULL_DISPLAY)),
+      format: (v) =>
+        v == null ? NULL_DISPLAY : (formatSignedPercent(groupFractionToPercent(v)) ?? NULL_DISPLAY),
       higherBetter: true,
     },
     {
       key: 'win_rate',
       label: t('winRate'),
       getter: (s) => s.win_rate,
-      format: (v) => (v == null ? NULL_DISPLAY : (formatPercent(v * 100) ?? NULL_DISPLAY)),
+      format: (v) =>
+        v == null ? NULL_DISPLAY : (formatPercent(groupFractionToPercent(v)) ?? NULL_DISPLAY),
       higherBetter: true,
     },
     {

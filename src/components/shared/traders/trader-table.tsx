@@ -273,7 +273,11 @@ export function TraderTable({
                   {display(formatInteger(row.trade_count))}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-center tabular-nums">
-                  {display(formatDecimal(row.profit_factor))}
+                  {row.profit_factor != null
+                    ? display(formatDecimal(row.profit_factor))
+                    : row.gross_loss === 0 || row.gross_loss == null
+                      ? t('profitFactorNoLoss')
+                      : display(formatDecimal(row.profit_factor))}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-center tabular-nums">
                   <LongShortBar longPct={longPct} shortPct={shortPct} />

@@ -48,7 +48,14 @@ export function WalletPerformanceStrip({
     {
       key: 'profitFactor',
       label: t('profitFactor'),
-      value: formatDecimal(effectiveMetrics?.profit_factor),
+      value:
+        effectiveMetrics?.profit_factor != null
+          ? formatDecimal(effectiveMetrics.profit_factor)
+          : effectiveMetrics &&
+              'gross_loss' in effectiveMetrics &&
+              (effectiveMetrics as { gross_loss?: number | null }).gross_loss === 0
+            ? t('profitFactorNoLoss')
+            : formatDecimal(effectiveMetrics?.profit_factor),
     },
     {
       key: 'maxDrawdown',
@@ -83,6 +90,21 @@ export function WalletPerformanceStrip({
           </div>
         ))}
       </dl>
+      {((effectiveMetrics as { pnl_source?: string; roi_source?: string } | null)?.pnl_source ||
+        (effectiveMetrics as { pnl_source?: string; roi_source?: string } | null)?.roi_source) && (
+        <div className="text-muted-foreground flex flex-wrap gap-3 text-xs">
+          {(effectiveMetrics as { pnl_source?: string } | null)?.pnl_source && (
+            <span>
+              {t('pnlSource')}: {(effectiveMetrics as { pnl_source?: string } | null)?.pnl_source}
+            </span>
+          )}
+          {(effectiveMetrics as { roi_source?: string } | null)?.roi_source && (
+            <span>
+              {t('roiSource')}: {(effectiveMetrics as { roi_source?: string } | null)?.roi_source}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

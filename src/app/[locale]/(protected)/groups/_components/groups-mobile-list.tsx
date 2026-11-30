@@ -11,6 +11,7 @@ import {
   formatSignedUsd,
   formatUsd,
 } from '@/lib/trader-format';
+import { groupFractionToPercent } from '@/lib/metric-units';
 import type { GroupListItem } from '@/types/trader';
 
 interface GroupsMobileListProps {
@@ -120,13 +121,17 @@ export function GroupsMobileList({
                 <div>
                   <span className="text-muted-foreground block">{t('roi')}</span>
                   <span className="font-medium">
-                    {formatSignedPercent(group.roi != null ? group.roi * 100 : null) ?? '—'}
+                    {formatSignedPercent(
+                      group.roi != null ? groupFractionToPercent(group.roi) : null,
+                    ) ?? '—'}
                   </span>
                 </div>
                 <div>
                   <span className="text-muted-foreground block">{t('winRate')}</span>
                   <span className="font-medium">
-                    {formatPercent(group.win_rate != null ? group.win_rate * 100 : null) ?? '—'}
+                    {formatPercent(
+                      group.win_rate != null ? groupFractionToPercent(group.win_rate) : null,
+                    ) ?? '—'}
                   </span>
                 </div>
               </div>

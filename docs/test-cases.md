@@ -1020,3 +1020,9 @@ reviewing diffs â€” never blindly.
 - Positions tab renders grouped positions with liquidation warnings.
 - Win Rate displays count fraction; PF null shows sample message.
 - Chart uses shared period, crops x-axis, breaks nulls, local time.
+
+## Phase 4 metric correctness (FE)
+
+- Updated types: pnl_source, roi_source, funding, roi_coverage, window_days.
+- Added metric-units central conversion helper.
+- Display funding, ROI coverage, window_days, PF no-loss handling.
