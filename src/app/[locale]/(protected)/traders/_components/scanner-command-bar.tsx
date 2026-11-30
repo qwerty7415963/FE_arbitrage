@@ -89,7 +89,7 @@ export function ScannerCommandBar({
           <span
             role="group"
             aria-label={t('period')}
-            className="border-input bg-background inline-flex overflow-hidden rounded-lg border"
+            className="border-input bg-background inline-flex h-8 overflow-hidden rounded-lg border"
           >
             {TRADER_PERIODS.map((p) => (
               <button
@@ -100,7 +100,7 @@ export function ScannerCommandBar({
                 disabled={disabled}
                 onClick={() => onPeriodChange(p)}
                 className={cn(
-                  'text-foreground px-2.5 py-1.5 text-sm transition-colors',
+                  'text-foreground inline-flex h-full items-center justify-center px-2.5 text-sm leading-none transition-colors',
                   p === period && 'bg-primary text-primary-foreground font-medium',
                 )}
               >
