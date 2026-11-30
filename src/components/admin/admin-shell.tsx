@@ -7,11 +7,14 @@ import { useAuthStore } from '@/lib/stores/auth';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { locales } from '@/config/i18n';
-import { LayoutDashboard, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Settings, Database, BarChart3, Image, LogOut } from 'lucide-react';
 
 const NAV = [
-  { href: '/admin', label: 'Overview' },
-  { href: '/admin/config', label: 'Config' },
+  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/config', label: 'Config', icon: Settings },
+  { href: '/admin/traders', label: 'Traders', icon: BarChart3 },
+  { href: '/admin/market-data', label: 'Market Data', icon: Database },
+  { href: '/admin/assets', label: 'Assets', icon: Image },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -82,11 +85,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     : 'text-text-muted hover:bg-interactive-hover'
                 }`}
               >
-                {item.label === 'Overview' ? (
-                  <LayoutDashboard className="h-4 w-4" />
-                ) : (
-                  <Settings className="h-4 w-4" />
-                )}
+                <item.icon className="h-4 w-4" />
                 <span>{item.label}</span>
               </Link>
             );
