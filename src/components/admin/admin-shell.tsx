@@ -7,7 +7,7 @@ import { useAuthStore } from '@/lib/stores/auth';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { locales } from '@/config/i18n';
-import { LayoutDashboard, Settings, Database, BarChart3, Image, LogOut } from 'lucide-react';
+import { LayoutDashboard, Settings, Database, BarChart3, Image, Cog, LogOut } from 'lucide-react';
 
 const NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
@@ -15,6 +15,7 @@ const NAV = [
   { href: '/admin/traders', label: 'Traders', icon: BarChart3 },
   { href: '/admin/market-data', label: 'Market Data', icon: Database },
   { href: '/admin/assets', label: 'Assets', icon: Image },
+  { href: '/admin/engines', label: 'Engines', icon: Cog },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {

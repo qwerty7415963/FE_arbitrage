@@ -163,3 +163,278 @@ export interface RefreshLogosResponse {
   enqueued: number;
   skipped: number;
 }
+
+// ---- Strategy engine ----
+export type StrategyMode = 'PAPER' | 'LIVE_MANUAL' | 'LIVE_AUTO';
+export type StrategyStatus = 'DRAFT' | 'RUNNING' | 'PAUSED' | 'DISABLED' | 'ERROR';
+export type StrategyType = 'PRICE_ARBITRAGE' | 'FUNDING_ARBITRAGE' | 'BASIS_ARBITRAGE';
+
+export interface StrategyConfig {
+  min_net_edge_bps: number;
+  min_confidence: number;
+  max_notional_per_trade: string;
+  max_position_usd: string;
+  max_leverage: number;
+  instruments?: string[];
+  venues?: string[];
+  custom_params?: Record<string, string>;
+}
+
+export interface Strategy {
+  id: string;
+  tenant_id: string;
+  strategy_type_id: string;
+  name: string;
+  mode: StrategyMode;
+  status: StrategyStatus;
+  config?: StrategyConfig | null;
+  created_by?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StrategyDecision {
+  id: string;
+  strategy_id: string;
+  opportunity_id: string;
+  action: string;
+  status: string;
+  executed_at: string;
+  created_at: string;
+}
+
+export interface CreateStrategyRequest {
+  name: string;
+  type: StrategyType;
+  mode: StrategyMode;
+  config?: StrategyConfig | null;
+}
+
+export interface UpdateStrategyRequest {
+  name?: string;
+  status?: StrategyStatus;
+  config?: StrategyConfig | null;
+}
+
+// ---- Risk engine ----
+export type PolicyType = 'GLOBAL' | 'STRATEGY' | 'VENUE' | 'ACCOUNT' | 'INSTRUMENT';
+export type PolicyStatus = 'ACTIVE' | 'DISABLED';
+export type CheckResult = 'PASS' | 'FAIL' | 'WARN' | 'SKIP';
+export type RiskAction = 'APPROVE' | 'REJECT' | 'RESTRICT' | 'HALT';
+
+export interface RiskConfig {
+  max_position_per_instrument: string;
+  max_notional_per_trade: string;
+  max_leverage: number;
+  max_portfolio_exposure: string;
+  max_venue_concentration: number;
+  min_market_depth_usd: string;
+  max_funding_rate_percent: number;
+  kill_switch_enabled: boolean;
+}
+
+export interface RiskPolicy {
+  id: string;
+  tenant_id: string;
+  name: string;
+  policy_type: PolicyType;
+  config: RiskConfig;
+  status: PolicyStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateRiskPolicyRequest {
+  name: string;
+  policy_type: PolicyType;
+  config: RiskConfig;
+}
+
+export interface UpdateRiskPolicyRequest {
+  name?: string;
+  status?: PolicyStatus;
+  config?: RiskConfig;
+}
+
+export interface RiskCheck {
+  id: string;
+  risk_decision_id?: string | null;
+  check_type: string;
+  result: CheckResult;
+  observed_value: unknown;
+  threshold_value?: unknown;
+  reason_code?: string | null;
+  created_at: string;
+}
+
+export interface PreTradeCheckRequest {
+  tenant_id: string;
+  strategy_id: string;
+  venue_account_id: string;
+  instrument_id: string;
+  side: string;
+  quantity: number;
+  price: number;
+  notional: number;
+}
+
+export interface PreTradeCheckResult {
+  action: RiskAction;
+  checks: RiskCheck[];
+  reasons?: string[];
+}
+
+export interface KillSwitch {
+  enabled: boolean;
+  enabled_at?: string | null;
+  reason?: string;
+}
+
+// ---- Execution engine ----
+export type ExecutionMode = 'PAPER' | 'LIVE_MANUAL' | 'LIVE_AUTO';
+export type ExecutionStatus =
+  | 'CREATED'
+  | 'RISK_APPROVED'
+  | 'AWAITING_APPROVAL'
+  | 'PLANNED'
+  | 'SUBMITTING'
+  | 'PARTIAL'
+  | 'COMPLETED'
+  | 'RECOVERY'
+  | 'FAILED'
+  | 'CANCELED';
+export type LegStatus =
+  'PENDING' | 'SUBMITTING' | 'OPEN' | 'PARTIAL' | 'FILLED' | 'FAILED' | 'CANCELED' | 'RECOVERY';
+export type OrderStatus =
+  | 'CREATED'
+  | 'SUBMITTING'
+  | 'OPEN'
+  | 'PARTIALLY_FILLED'
+  | 'FILLED'
+  | 'CANCELING'
+  | 'CANCELED'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'UNKNOWN';
+export type Side = 'BUY' | 'SELL';
+
+export interface Execution {
+  id: string;
+  tenant_id: string;
+  strategy_instance_id: string;
+  opportunity_id?: string | null;
+  execution_mode: ExecutionMode;
+  status: ExecutionStatus;
+  intent_json: unknown;
+  execution_plan_json?: unknown;
+  risk_decision_id?: string | null;
+  created_at: string;
+  completed_at?: string | null;
+  final_pnl?: number | null;
+}
+
+export interface ExecutionLeg {
+  id: string;
+  execution_id: string;
+  leg_index: number;
+  leg_role: string;
+  venue_account_id: string;
+  instrument_id: string;
+  target_side: Side;
+  target_quantity?: number | null;
+  target_notional?: number | null;
+  status: LegStatus;
+  started_at?: string | null;
+  completed_at?: string | null;
+  metadata?: unknown;
+}
+
+export interface Order {
+  id: string;
+  execution_leg_id?: string | null;
+  venue_account_id: string;
+  instrument_id: string;
+  client_order_id: string;
+  exchange_order_id?: string | null;
+  side: Side;
+  order_type: string;
+  time_in_force?: string | null;
+  requested_quantity?: number | null;
+  requested_price?: number | null;
+  status: OrderStatus;
+  submit_timestamp?: string | null;
+  ack_timestamp?: string | null;
+  cancel_timestamp?: string | null;
+  last_exchange_update_at?: string | null;
+  created_at: string;
+  updated_at: string;
+  last_error_code?: string | null;
+}
+
+export interface Fill {
+  id: string;
+  order_id: string;
+  venue_account_id: string;
+  exchange_fill_id?: string | null;
+  filled_at: string;
+  quantity: number;
+  price: number;
+  fee_amount?: number | null;
+  fee_asset?: string | null;
+  liquidity_role?: string | null;
+}
+
+export interface ExecutionIntent {
+  strategy_id: string;
+  opportunity_id?: string | null;
+  legs: IntentLeg[];
+}
+
+export interface IntentLeg {
+  venue_account_id: string;
+  instrument_id: string;
+  side: Side;
+  quantity: number;
+  price: number;
+}
+
+export interface CreateExecutionRequest {
+  strategy_instance_id: string;
+  execution_mode: ExecutionMode;
+  intent: ExecutionIntent;
+}
+
+// ---- Reconciliation ----
+export type TriggerSource = 'STARTUP' | 'RECONNECT' | 'SCHEDULED' | 'MANUAL' | 'EXECUTION_RECOVERY';
+export type RunStatus = 'RUNNING' | 'MATCHED' | 'MISMATCH' | 'FAILED';
+export type EntityType = 'BALANCE' | 'POSITION' | 'ORDER' | 'FILL' | 'MARGIN';
+export type ItemResult =
+  'MATCH' | 'MISMATCH' | 'MISSING_INTERNAL' | 'MISSING_EXTERNAL' | 'UNRESOLVED';
+
+export interface ReconciliationRun {
+  id: string;
+  tenant_id: string;
+  venue_account_id: string;
+  trigger_source: TriggerSource;
+  status: RunStatus;
+  started_at: string;
+  completed_at?: string | null;
+  summary: Record<string, unknown>;
+}
+
+export interface ReconciliationItem {
+  id: string;
+  run_id: string;
+  entity_type: EntityType;
+  entity_id?: string | null;
+  result: ItemResult;
+  internal_state: Record<string, unknown>;
+  external_state: Record<string, unknown>;
+  diff?: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface CreateReconciliationRunRequest {
+  venue_account_id: string;
+  trigger_source: TriggerSource;
+}

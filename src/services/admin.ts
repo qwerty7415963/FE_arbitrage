@@ -315,3 +315,233 @@ export async function refreshAssetLogos(data?: {
   );
   return res.data ?? { enqueued: 0, skipped: 0 };
 }
+
+// ---- Strategies ----
+import type {
+  Strategy,
+  StrategyDecision,
+  CreateStrategyRequest,
+  UpdateStrategyRequest,
+  RiskPolicy,
+  CreateRiskPolicyRequest,
+  UpdateRiskPolicyRequest,
+  PreTradeCheckRequest,
+  PreTradeCheckResult,
+  KillSwitch,
+  Execution,
+  ExecutionLeg,
+  Fill,
+  CreateExecutionRequest,
+  ReconciliationRun,
+  ReconciliationItem,
+  CreateReconciliationRunRequest,
+} from '@/types/admin';
+
+export async function listStrategies(): Promise<Strategy[]> {
+  const res = await adminApiClient<ApiResponse<Strategy[]>>('/v1/strategies');
+  return res.data ?? [];
+}
+export const getStrategies = listStrategies;
+
+export async function getStrategy(id: string): Promise<Strategy> {
+  const res = await adminApiClient<ApiResponse<Strategy>>(`/v1/strategies/${id}`);
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function createStrategy(data: CreateStrategyRequest): Promise<Strategy> {
+  const res = await adminApiClient<ApiResponse<Strategy>>('/v1/strategies', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function updateStrategy(id: string, data: UpdateStrategyRequest): Promise<Strategy> {
+  const res = await adminApiClient<ApiResponse<Strategy>>(`/v1/strategies/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function deleteStrategy(id: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>(`/v1/strategies/${id}`, { method: 'DELETE' });
+}
+
+export async function startStrategy(id: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>(`/v1/strategies/${id}/start`, { method: 'POST' });
+}
+
+export async function stopStrategy(id: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>(`/v1/strategies/${id}/stop`, { method: 'POST' });
+}
+
+export async function listStrategyDecisions(id: string, limit = 50): Promise<StrategyDecision[]> {
+  const res = await adminApiClient<ApiResponse<StrategyDecision[]>>(
+    `/v1/strategies/${id}/decisions?limit=${limit}`,
+  );
+  return res.data ?? [];
+}
+
+// ---- Risk policies ----
+export async function listRiskPolicies(): Promise<RiskPolicy[]> {
+  const res = await adminApiClient<ApiResponse<RiskPolicy[]>>('/v1/risk/policies');
+  return res.data ?? [];
+}
+
+export async function getRiskPolicy(id: string): Promise<RiskPolicy> {
+  const res = await adminApiClient<ApiResponse<RiskPolicy>>(`/v1/risk/policies/${id}`);
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function createRiskPolicy(data: CreateRiskPolicyRequest): Promise<RiskPolicy> {
+  const res = await adminApiClient<ApiResponse<RiskPolicy>>('/v1/risk/policies', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function updateRiskPolicy(
+  id: string,
+  data: UpdateRiskPolicyRequest,
+): Promise<RiskPolicy> {
+  const res = await adminApiClient<ApiResponse<RiskPolicy>>(`/v1/risk/policies/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function deleteRiskPolicy(id: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>(`/v1/risk/policies/${id}`, { method: 'DELETE' });
+}
+
+export async function enableKillSwitch(reason?: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>('/v1/risk/kill-switch/enable', {
+    method: 'POST',
+    body: JSON.stringify({ reason: reason ?? '' }),
+  });
+}
+
+export async function disableKillSwitch(): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>('/v1/risk/kill-switch/disable', { method: 'POST' });
+}
+
+export async function getKillSwitch(): Promise<KillSwitch> {
+  const res = await adminApiClient<ApiResponse<KillSwitch>>('/v1/risk/kill-switch');
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function listKillSwitch(): Promise<KillSwitch> {
+  return getKillSwitch();
+}
+
+export async function preTradeCheck(data: PreTradeCheckRequest): Promise<PreTradeCheckResult> {
+  const res = await adminApiClient<ApiResponse<PreTradeCheckResult>>('/v1/risk/pre-trade-check', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+// ---- Executions ----
+export async function listExecutions(): Promise<Execution[]> {
+  const res = await adminApiClient<ApiResponse<Execution[]>>('/v1/executions');
+  return res.data ?? [];
+}
+
+export async function getExecution(id: string): Promise<Execution> {
+  const res = await adminApiClient<ApiResponse<Execution>>(`/v1/executions/${id}`);
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function createExecution(data: CreateExecutionRequest): Promise<Execution> {
+  const res = await adminApiClient<ApiResponse<Execution>>('/v1/executions', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function submitExecution(id: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>(`/v1/executions/${id}/submit`, { method: 'POST' });
+}
+
+export async function cancelExecution(id: string): Promise<void> {
+  await adminApiClient<ApiResponse<unknown>>(`/v1/executions/${id}/cancel`, { method: 'POST' });
+}
+
+export async function listExecutionLegs(id: string): Promise<ExecutionLeg[]> {
+  const res = await adminApiClient<ApiResponse<ExecutionLeg[]>>(`/v1/executions/${id}/legs`);
+  return res.data ?? [];
+}
+
+export async function listExecutionFills(id: string): Promise<Fill[]> {
+  const res = await adminApiClient<ApiResponse<Fill[]>>(`/v1/executions/${id}/fills`);
+  return res.data ?? [];
+}
+
+// aliases
+export const getExecutions = listExecutions;
+export const getExecutionLegs = listExecutionLegs;
+export const getExecutionFills = listExecutionFills;
+
+// ---- Reconciliation ----
+export async function listReconciliationRuns(): Promise<ReconciliationRun[]> {
+  const res = await adminApiClient<ApiResponse<ReconciliationRun[]>>('/v1/reconciliation/runs');
+  return res.data ?? [];
+}
+export const listReconciliationRunsAlias = listReconciliationRuns;
+export const getReconciliationRuns = listReconciliationRuns;
+
+export async function getReconciliationRun(id: string): Promise<ReconciliationRun> {
+  const res = await adminApiClient<ApiResponse<ReconciliationRun>>(`/v1/reconciliation/runs/${id}`);
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function createReconciliationRun(
+  data: CreateReconciliationRunRequest,
+): Promise<ReconciliationRun> {
+  const res = await adminApiClient<ApiResponse<ReconciliationRun>>('/v1/reconciliation/runs', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
+export async function listReconciliationItems(id: string): Promise<ReconciliationItem[]> {
+  const res = await adminApiClient<ApiResponse<ReconciliationItem[]>>(
+    `/v1/reconciliation/runs/${id}/items`,
+  );
+  return res.data ?? [];
+}
+
+// ---- Phase 3 aliases (compatibility) ----
+export const listStrategyDecisionsAlias = listStrategyDecisions;
+export const getStrategyDecisions = listStrategyDecisions;
+
+export const listPolicies = listRiskPolicies;
+export const createPolicy = createRiskPolicy;
+export const updatePolicy = updateRiskPolicy;
+export const deletePolicy = deleteRiskPolicy;
+export const getKillSwitchState = getKillSwitch;
+export const killSwitchEnable = enableKillSwitch;
+export const killSwitchDisable = disableKillSwitch;
+export const listExecutionsAlias = listExecutions;
+export const getExecutionDetail = getExecution;
+export const listReconciliationRunsAlias2 = listReconciliationRuns;
+export const startReconciliation = createReconciliationRun;
+export const runReconciliation = createReconciliationRun;
