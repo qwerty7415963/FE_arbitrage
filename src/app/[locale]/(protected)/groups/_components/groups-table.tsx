@@ -18,6 +18,7 @@ import {
   formatPercent,
   formatSignedPercent,
 } from '@/lib/trader-format';
+import { groupFractionToPercent } from '@/lib/metric-units';
 import type { GroupListItem } from '@/types/trader';
 
 export interface GroupsTableProps {
@@ -114,7 +115,8 @@ export function GroupsTable({
                   {formatSignedUsd(row.unrealized_pnl)}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {formatSignedPercent(row.roi != null ? row.roi * 100 : null) ?? '—'}
+                  {formatSignedPercent(row.roi != null ? groupFractionToPercent(row.roi) : null) ??
+                    '—'}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatUsd(row.volume) ?? '—'}
@@ -129,7 +131,9 @@ export function GroupsTable({
                   </a>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {formatPercent(row.win_rate != null ? row.win_rate * 100 : null) ?? '—'}
+                  {formatPercent(
+                    row.win_rate != null ? groupFractionToPercent(row.win_rate) : null,
+                  ) ?? '—'}
                 </TableCell>
                 <TableCell className="text-muted-foreground text-right text-xs">
                   {row.updated_at ? new Date(row.updated_at).toLocaleDateString() : '—'}

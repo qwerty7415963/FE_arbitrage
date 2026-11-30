@@ -77,7 +77,9 @@ export interface PeriodMetrics {
   display_name: string | null;
   pnl: number | null;
   realized_pnl: number | null;
+  pnl_source?: 'leaderboard' | 'computed';
   roi: number | null;
+  roi_source?: 'leaderboard' | 'fallback';
   win_rate: number | null;
   volume: number | null;
   trade_count: number | null;
@@ -135,6 +137,7 @@ export interface GroupListItem {
   notify_enabled: boolean;
   member_count: number;
   followed_count?: number;
+  window_days?: number;
   account_value: number | null;
   unrealized_pnl: number | null;
   roi: number | null;
@@ -157,8 +160,14 @@ export interface GroupStatsWallet {
   missing_reason: string | null;
 }
 
+export interface ROICoverage {
+  with_data: number;
+  total: number;
+}
+
 export interface GroupStats {
   period: string;
+  window_days?: number;
   from: string;
   to: string;
   as_of: string | null;
@@ -167,11 +176,13 @@ export interface GroupStats {
   partial: boolean;
   members_total: number;
   members_with_data: number;
+  roi_coverage?: ROICoverage;
   missing_wallets: number;
   account_value: number | null;
   total_notional: number | null;
   unrealized_pnl: number | null;
   realized_pnl: number | null;
+  funding?: number | null;
   roi: number | null;
   win_count: number;
   loss_count: number;
@@ -333,6 +344,7 @@ export interface GroupAlertEventsPage {
 
 export interface GroupCompareStats {
   period: string;
+  window_days?: number;
   from: string;
   to: string;
   as_of: string | null;
@@ -341,11 +353,13 @@ export interface GroupCompareStats {
   partial: boolean;
   members_total: number;
   members_with_data: number;
+  roi_coverage?: ROICoverage;
   missing_wallets: number;
   account_value: number | null;
   total_notional: number | null;
   unrealized_pnl: number | null;
   realized_pnl: number | null;
+  funding?: number | null;
   roi: number | null;
   win_count: number;
   loss_count: number;
