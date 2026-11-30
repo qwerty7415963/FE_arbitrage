@@ -102,7 +102,7 @@ export default function ClientDetailPage({
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4">
+    <div className="flex min-w-0 flex-1 flex-col gap-4">
       <nav aria-label="breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm">
         <Button variant="ghost" size="sm" onClick={handleBack}>
           <ArrowLeftIcon className="mr-1 h-4 w-4" />
@@ -179,8 +179,8 @@ export default function ClientDetailPage({
               }}
             />
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <div className="flex flex-col gap-4 lg:col-span-2">
+            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
+              <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
                 <WalletPerformanceStrip
                   period={period}
                   onPeriodChange={setPeriod}
@@ -194,7 +194,7 @@ export default function ClientDetailPage({
                   onPositionsSnapshot={setPositionsSnapshot}
                 />
               </div>
-              <div className="lg:col-span-1">
+              <div className="min-w-0 lg:col-span-1">
                 <div className="lg:sticky lg:top-4 lg:max-h-[80vh] lg:overflow-y-auto">
                   <ActivityFeed
                     items={activity.items}

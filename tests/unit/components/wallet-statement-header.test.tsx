@@ -209,6 +209,31 @@ describe('WalletStatementHeader', () => {
     expect(onRename).toHaveBeenCalledWith('Beta');
   });
 
+  it('renders the wallet address as the heading with one copy button when there is no name', () => {
+    stubMatchMedia(false);
+    renderHeader({ registry: { ...registry, display_name: null } });
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent(registry.wallet_address);
+    expect(heading).toHaveTextContent('0xaaaa...aaaa');
+    expect(screen.getAllByRole('button', { name: 'Copy address' })).toHaveLength(1);
+    expect(screen.queryByText('Smart Money')).not.toBeInTheDocument();
+  });
+
+  it('treats a display name that is just the address as missing', () => {
+    stubMatchMedia(false);
+    renderHeader({ registry: { ...registry, display_name: '0xaaaa...aaaa' } });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(registry.wallet_address);
+    expect(screen.getAllByRole('button', { name: 'Copy address' })).toHaveLength(1);
+  });
+
+  it('keeps the address below the alias heading and copies it', () => {
+    stubMatchMedia(false);
+    renderHeader({ isFollowed: true, alias: 'Alpha Wallet', onToggleFollow: vi.fn() });
+    expect(screen.getByRole('heading', { name: 'Alpha Wallet' })).toBeInTheDocument();
+    expect(screen.getByText(registry.wallet_address)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy address' })).toBeInTheDocument();
+  });
+
   it('renders the ready status line with last updated, as-of and partial marker', () => {
     stubMatchMedia(false);
     renderHeader({ metrics: { ...metrics, is_partial: true } });

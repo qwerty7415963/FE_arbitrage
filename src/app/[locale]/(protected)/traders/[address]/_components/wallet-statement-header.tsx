@@ -94,9 +94,9 @@ function BalanceItem({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 lg:px-4 lg:first:pl-0 lg:last:pr-0">
-      <dt className="text-label text-[13px] leading-4 font-medium">{label}</dt>
-      <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+    <div className="flex min-w-0 flex-col gap-0.5 lg:px-4 lg:first:pl-0 lg:last:pr-0">
+      <dt className="text-label text-xs leading-4 font-medium sm:text-[13px]">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums sm:text-xl">{value}</dd>
       {children}
     </div>
   );
@@ -144,8 +144,14 @@ export function WalletStatementHeader({
     return () => query.removeListener(onChange);
   }, []);
 
-  const title =
-    (alias && alias.trim()) || registry.display_name || shortAddress(registry.wallet_address);
+  const walletShort = shortAddress(registry.wallet_address);
+  const nameCandidate = (alias?.trim() || registry.display_name?.trim() || '').trim();
+  const nameIsAddress =
+    !nameCandidate ||
+    nameCandidate.toLowerCase() === registry.wallet_address.toLowerCase() ||
+    nameCandidate.toLowerCase() === walletShort.toLowerCase();
+  const hasName = !nameIsAddress;
+  const title = hasName ? nameCandidate : registry.wallet_address;
   const initial = (title.trim().charAt(0) || '?').toUpperCase();
   const updatedAgo = lastUpdated ? formatRelativeTime(lastUpdated) : null;
 
@@ -186,6 +192,8 @@ export function WalletStatementHeader({
     hasAccountValue && totalMargin !== null ? (totalMargin / accountValue) * 100 : null;
   const accountLeverage =
     hasAccountValue && totalNotional !== null ? totalNotional / accountValue : null;
+  const pnlSource = metrics && 'pnl_source' in metrics ? metrics.pnl_source : undefined;
+  const roiSource = metrics && 'roi_source' in metrics ? metrics.roi_source : undefined;
 
   const wsState = (wsStatus ?? live ?? '').toUpperCase();
   const syncBadge =
@@ -211,20 +219,35 @@ export function WalletStatementHeader({
   return (
     <section
       aria-label={title}
-      className="bg-surface border-border-subtle flex flex-col gap-4 rounded-xl border p-4"
+      className="bg-surface border-border-subtle flex min-w-0 flex-col gap-3 rounded-xl border p-3 sm:gap-4 sm:p-4"
     >
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="flex flex-col gap-3">
-          <div className="flex items-start gap-3">
+      <div className="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="flex min-w-0 flex-col gap-3">
+          <div className="flex min-w-0 items-start gap-3">
             <span
               aria-hidden
-              className="bg-primary-subtle text-primary-text flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-semibold"
+              className="bg-primary-subtle text-primary-text flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-base font-semibold sm:h-11 sm:w-11 sm:text-lg"
             >
               {initial}
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <h1 className="truncate text-xl font-semibold">{title}</h1>
-              <CopyAddress address={registry.wallet_address} short={false} />
+              {hasName ? (
+                <>
+                  <h1 className="truncate text-lg leading-tight font-semibold sm:text-xl">
+                    {title}
+                  </h1>
+                  <CopyAddress address={registry.wallet_address} short={false} responsive />
+                </>
+              ) : (
+                <h1 className="min-w-0 leading-tight font-semibold">
+                  <CopyAddress
+                    address={registry.wallet_address}
+                    short={false}
+                    responsive
+                    textClassName="font-mono text-base font-semibold break-all sm:text-sm md:text-base lg:text-lg"
+                  />
+                </h1>
+              )}
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="bg-muted text-foreground rounded-full px-2 py-0.5 text-xs font-medium capitalize">
                   {registry.venue}
@@ -257,58 +280,60 @@ export function WalletStatementHeader({
                 ))}
               </div>
             </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-1">
-            {onToggleFollow && (
-              <Button
-                type="button"
-                variant={isFollowed ? 'outline' : 'default'}
-                size="default"
-                onClick={onToggleFollow}
-                aria-label={isFollowed ? t('unfollow') : t('follow')}
-                className="shrink-0"
-              >
-                {isFollowed ? (
-                  <UserRoundCheckIcon className="size-4" aria-hidden />
-                ) : (
-                  <UserRoundPlusIcon className="size-4" aria-hidden />
-                )}
-                <span className="hidden sm:inline">{isFollowed ? t('unfollow') : t('follow')}</span>
-              </Button>
-            )}
-            {isFollowed && onToggleNotify && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={notifyEnabled ? 'Mute Telegram alerts' : 'Enable Telegram alerts'}
-                title={notifyEnabled ? 'Telegram alerts on' : 'Telegram alerts off'}
-                onClick={onToggleNotify}
-                disabled={!telegramConnected}
-              >
-                {notifyEnabled ? (
-                  <BellIcon className="size-4" aria-hidden />
-                ) : (
-                  <BellOffIcon className="size-4" aria-hidden />
-                )}
-              </Button>
-            )}
-            {isFollowed && onRename && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={t('renameWallet')}
-                title={t('renameWallet')}
-                onClick={() => {
-                  setAliasDraft(alias ?? '');
-                  setRenameOpen(true);
-                }}
-              >
-                <PencilIcon className="size-4" aria-hidden />
-              </Button>
-            )}
+            <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+              {onToggleFollow && (
+                <Button
+                  type="button"
+                  variant={isFollowed ? 'outline' : 'default'}
+                  size="default"
+                  onClick={onToggleFollow}
+                  aria-label={isFollowed ? t('unfollow') : t('follow')}
+                  className="shrink-0"
+                >
+                  {isFollowed ? (
+                    <UserRoundCheckIcon className="size-4" aria-hidden />
+                  ) : (
+                    <UserRoundPlusIcon className="size-4" aria-hidden />
+                  )}
+                  <span className="hidden sm:inline">
+                    {isFollowed ? t('unfollow') : t('follow')}
+                  </span>
+                </Button>
+              )}
+              {isFollowed && onToggleNotify && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={notifyEnabled ? 'Mute Telegram alerts' : 'Enable Telegram alerts'}
+                  title={notifyEnabled ? 'Telegram alerts on' : 'Telegram alerts off'}
+                  onClick={onToggleNotify}
+                  disabled={!telegramConnected}
+                >
+                  {notifyEnabled ? (
+                    <BellIcon className="size-4" aria-hidden />
+                  ) : (
+                    <BellOffIcon className="size-4" aria-hidden />
+                  )}
+                </Button>
+              )}
+              {isFollowed && onRename && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('renameWallet')}
+                  title={t('renameWallet')}
+                  onClick={() => {
+                    setAliasDraft(alias ?? '');
+                    setRenameOpen(true);
+                  }}
+                >
+                  <PencilIcon className="size-4" aria-hidden />
+                </Button>
+              )}
+            </div>
           </div>
 
           <p className="text-muted-foreground text-xs">
@@ -327,7 +352,7 @@ export function WalletStatementHeader({
               />
               {t('details')}
             </summary>
-            <dl className="grid grid-cols-2 gap-3 pt-2 text-sm sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 pt-2 text-sm sm:grid-cols-4 sm:gap-4 [&_dd]:break-words [&>div]:min-w-0">
               <div>
                 <dt className="text-muted-foreground text-xs">{t('firstSeen')}</dt>
                 <dd>{formatDateTimeUtc(registry.first_seen_at) ?? NULL_GLYPH}</dd>
@@ -346,29 +371,46 @@ export function WalletStatementHeader({
                 <dt className="text-muted-foreground text-xs">{t('discoverySource')}</dt>
                 <dd>{t(SOURCE_LABEL_KEYS[registry.discovery_source])}</dd>
               </div>
+              {pnlSource && (
+                <div>
+                  <dt className="text-muted-foreground text-xs">{t('pnlSource')}</dt>
+                  <dd>{pnlSource}</dd>
+                </div>
+              )}
+              {roiSource && (
+                <div>
+                  <dt className="text-muted-foreground text-xs">{t('roiSource')}</dt>
+                  <dd>{roiSource}</dd>
+                </div>
+              )}
             </dl>
           </details>
         </div>
 
-        <div className="flex flex-col gap-3 lg:items-end lg:text-right">
-          <div>
+        <div className="flex min-w-0 flex-col gap-3 border-t pt-3 lg:items-end lg:border-t-0 lg:pt-0 lg:text-right">
+          <div className="min-w-0">
             <span className="text-label block text-[13px] font-medium">{t('accountValue')}</span>
-            <span className="block text-[40px] leading-none font-semibold tracking-tight tabular-nums">
+            <span className="block text-[clamp(1.75rem,8vw,2.5rem)] leading-none font-semibold tracking-tight tabular-nums">
               {formatUsd(accountValue) ?? NULL_GLYPH}
             </span>
           </div>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 lg:justify-end">
-            <div>
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2 lg:justify-end">
+            <div className="min-w-0">
               <span className="text-label block text-[13px] font-medium">{t('unrealizedPnl')}</span>
-              <span className={cn('block text-xl font-semibold tabular-nums', unrealizedTone)}>
+              <span
+                className={cn(
+                  'block text-lg font-semibold tabular-nums sm:text-xl',
+                  unrealizedTone,
+                )}
+              >
                 {formatSignedUsd(unrealized)}
               </span>
             </div>
-            <div>
+            <div className="min-w-0">
               <span className="text-label block text-[13px] font-medium">
                 {t('availableMargin')}
               </span>
-              <span className="block text-xl font-semibold tabular-nums">
+              <span className="block text-lg font-semibold tabular-nums sm:text-xl">
                 {formatUsd(available) ?? NULL_GLYPH}
               </span>
             </div>
@@ -376,7 +418,7 @@ export function WalletStatementHeader({
         </div>
       </div>
 
-      <dl className="lg:divide-border grid grid-cols-2 gap-4 border-t pt-3 sm:grid-cols-4 lg:divide-x">
+      <dl className="lg:divide-border grid grid-cols-2 gap-x-3 gap-y-3 border-t pt-3 sm:grid-cols-4 sm:gap-4 lg:divide-x">
         <BalanceItem label={t('totalNotional')} value={formatUsd(totalNotional) ?? NULL_GLYPH} />
         <BalanceItem label={t('totalMargin')} value={formatUsd(totalMargin) ?? NULL_GLYPH} />
         <BalanceItem label={t('marginUsage')} value={formatPercent(marginUsage, 1) ?? NULL_GLYPH}>
@@ -387,7 +429,7 @@ export function WalletStatementHeader({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(marginUsage * 10) / 10}
-              className="bg-muted mt-1 h-1.5 w-24 overflow-hidden rounded-full"
+              className="bg-muted mt-1 h-1.5 w-full max-w-24 overflow-hidden rounded-full"
             >
               <div
                 className={cn(

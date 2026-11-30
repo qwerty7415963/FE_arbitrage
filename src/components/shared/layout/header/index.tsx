@@ -22,7 +22,9 @@ export function Header() {
         <div className="preserve-control-size language-switcher lg:hidden">
           <LanguageSwitcher />
         </div>
-        <ThemeToggle />
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
         <ConnectWalletButton />
         <div className="preserve-control-size hidden items-center gap-2 lg:flex">
           <div className="language-switcher">

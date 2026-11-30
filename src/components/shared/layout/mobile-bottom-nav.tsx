@@ -49,17 +49,17 @@ export function MobileBottomNav() {
       className="bg-background/95 border-border-subtle fixed inset-x-0 bottom-0 z-40 min-h-[var(--bottom-nav-height)] border-t backdrop-blur lg:hidden"
       style={{ paddingBottom: 'var(--safe-area-bottom)' }}
     >
-      <ul className="mx-auto flex max-w-lg items-stretch justify-between px-2">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 items-stretch gap-0 px-1">
         {NAV_ITEMS.map((item) => {
           const active = isActivePath(normalizedPathname, item.href);
           const Icon = item.icon;
           return (
-            <li key={item.href} className="flex flex-1 justify-center">
+            <li key={item.href} className="min-w-0">
               <Link
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors motion-reduce:transition-none',
+                  'flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[10px] leading-tight font-medium transition-colors motion-reduce:transition-none sm:min-h-14 sm:text-xs',
                   active
                     ? item.primary
                       ? 'text-primary-text'
@@ -69,14 +69,14 @@ export function MobileBottomNav() {
               >
                 <span
                   className={cn(
-                    'flex h-8 w-8 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none',
+                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors motion-reduce:transition-none sm:h-8 sm:w-8',
                     active && 'bg-primary-subtle',
                     active && item.primary && 'bg-primary text-primary-foreground',
                   )}
                 >
-                  <Icon className="h-4.5 w-4.5" aria-hidden />
+                  <Icon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden />
                 </span>
-                <span className="truncate">{t(item.labelKey)}</span>
+                <span className="max-w-full truncate">{t(item.labelKey)}</span>
               </Link>
             </li>
           );

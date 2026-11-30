@@ -35,4 +35,14 @@ describe('CopyAddress', () => {
     renderCopy({ short: false });
     expect(screen.getByText(ADDRESS)).toBeInTheDocument();
   });
+
+  it('applies custom text styling in responsive mode', () => {
+    renderCopy({
+      short: false,
+      responsive: true,
+      textClassName: 'font-mono text-base font-semibold',
+    });
+    expect(screen.getByText(ADDRESS)).toHaveClass('font-mono', 'text-base', 'font-semibold');
+    expect(screen.getByText('0x1234...5678')).toBeInTheDocument();
+  });
 });

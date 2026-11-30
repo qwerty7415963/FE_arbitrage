@@ -163,7 +163,7 @@ export function TraderTable({
             <TableHead className="bg-card w-10 text-center tabular-nums">
               <span className="sr-only">{t('colRank')}</span>
             </TableHead>
-            <TableHead className="bg-surface border-border-subtle sticky left-0 border-r">
+            <TableHead className="bg-surface border-border-subtle sticky left-0 z-20 min-w-[200px] border-r">
               {t('colTrader')}
             </TableHead>
             {SORTABLE_COLUMNS.map((c) => sortableHead(c.key, t(c.labelKey)))}
@@ -224,7 +224,7 @@ export function TraderTable({
                   </TableCell>
                 )}
                 <TableCell className="text-center tabular-nums">{index + 1}</TableCell>
-                <TableCell className="bg-surface border-border-subtle sticky left-0 border-r">
+                <TableCell className="bg-surface border-border-subtle sticky left-0 z-10 min-w-[200px] border-r">
                   <div className="flex items-center gap-3">
                     <div className="bg-surface-tertiary text-text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
                       {firstChar}

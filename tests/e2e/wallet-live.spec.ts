@@ -317,6 +317,33 @@ test.describe('Wallet live (contract v1.2 wallet.* envelope)', () => {
     expect(counters.positions).toBe(before);
   });
 
+  test('L9 empty position bootstrap with unknown account value keeps REST data', async ({
+    page,
+  }) => {
+    const counters: Counters = { activity: 0, positions: 0, syncPosts: 0 };
+    await seedAuthAndWs(page);
+    await mockLiveWallet(page, counters);
+    await page.goto(`/en/traders/${WALLET}`);
+    await expect(page.getByText('BTC').first()).toBeVisible();
+    await expect(page.getByText('$12.35K')).toBeVisible();
+
+    // A WS bootstrap can emit the same partial empty snapshot twice
+    // (wallet.position.updated + wallet.bootstrap.positions). Because the
+    // account value is unknown it must never overwrite the REST snapshot.
+    const partialEmpty = {
+      summary: null,
+      positions: [],
+      data_status: 'ready',
+      as_of: '2026-10-08T02:00:00Z',
+    };
+    await broadcast(page, { type: 'wallet.position.updated', data: partialEmpty });
+    await broadcast(page, { type: 'wallet.bootstrap.positions', data: partialEmpty });
+
+    await expect(page.getByText('BTC').first()).toBeVisible();
+    await expect(page.getByText('$12.35K')).toBeVisible();
+    await expect(page.getByText('No open positions')).toHaveCount(0);
+  });
+
   test('L6 wallet.activity.created prepends a trade without refetching', async ({ page }) => {
     const counters: Counters = { activity: 0, positions: 0, syncPosts: 0 };
     await seedAuthAndWs(page);

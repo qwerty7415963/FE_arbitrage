@@ -65,8 +65,12 @@ export function WalletPerformanceStrip({
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b pb-3">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('period')}>
+    <div className="flex min-w-0 flex-col gap-3 border-b pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+      <div
+        className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
+        role="group"
+        aria-label={t('period')}
+      >
         {TRADER_PERIODS.map((p) => (
           <Button
             key={p}
@@ -80,31 +84,16 @@ export function WalletPerformanceStrip({
         ))}
       </div>
 
-      <dl className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 min-[360px]:grid-cols-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
         {items.map((item) => (
-          <div key={item.key}>
+          <div key={item.key} className="min-w-0">
             <dt className="text-label text-xs font-medium">{item.label}</dt>
-            <dd className="text-lg leading-snug font-semibold tabular-nums">
+            <dd className="text-base leading-snug font-semibold [overflow-wrap:anywhere] tabular-nums sm:text-lg">
               {item.value ?? NULL_GLYPH}
             </dd>
           </div>
         ))}
       </dl>
-      {((effectiveMetrics as { pnl_source?: string; roi_source?: string } | null)?.pnl_source ||
-        (effectiveMetrics as { pnl_source?: string; roi_source?: string } | null)?.roi_source) && (
-        <div className="text-muted-foreground flex flex-wrap gap-3 text-xs">
-          {(effectiveMetrics as { pnl_source?: string } | null)?.pnl_source && (
-            <span>
-              {t('pnlSource')}: {(effectiveMetrics as { pnl_source?: string } | null)?.pnl_source}
-            </span>
-          )}
-          {(effectiveMetrics as { roi_source?: string } | null)?.roi_source && (
-            <span>
-              {t('roiSource')}: {(effectiveMetrics as { roi_source?: string } | null)?.roi_source}
-            </span>
-          )}
-        </div>
-      )}
     </div>
   );
 }
