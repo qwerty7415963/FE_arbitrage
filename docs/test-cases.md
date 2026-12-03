@@ -951,6 +951,7 @@ reviewing diffs â€” never blindly.
 
 - 2026-11-17: Wallet statement header action button changed from icon-only ellipsis to labeled outline button (UserPlusIcon + Add to group text); unit assertion added for visible text; visual baselines trader-detail.png / trader-detail-narrow.png regenerated.
 - 2026-11-18: Contract v2.4 overview split: /overview returns cards without series; new /overview/series endpoint; FE adds fetchTraderOverviewSeries, useTraderOverviewSeries, OverviewTab series skeleton; cards render before series. Tests: services/traders, use-trader-overview, trader-overview.
+- 2026-12-03: Overview fixed to a single 30D realized-PnL view. Removed the period selector and period/pnl_metric/series_days query params from `/overview` and `/overview/series`; FE now calls each with `venue` only. Tests: services/traders, use-trader-overview, trader-overview E2E (no period selector, no period param).
 
 ## Changelog
 

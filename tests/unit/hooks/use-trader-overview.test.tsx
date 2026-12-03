@@ -46,38 +46,28 @@ describe('useTraderOverview', () => {
 
   it('fetches with correct query key and returns data', async () => {
     vi.mocked(fetchTraderOverview).mockResolvedValue(overview);
-    const { result } = renderHook(() => useTraderOverview('hyperliquid', '30D', 30), { wrapper });
+    const { result } = renderHook(() => useTraderOverview('hyperliquid'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toEqual(overview);
     expect(fetchTraderOverview).toHaveBeenCalledWith({
       venue: 'hyperliquid',
-      period: '30D',
-      seriesDays: 30,
     });
   });
 
   it('supports params object', async () => {
     vi.mocked(fetchTraderOverview).mockResolvedValue(overview);
-    const { result } = renderHook(
-      () => useTraderOverview({ venue: 'hyperliquid', period: '7D', seriesDays: 14 }),
-      { wrapper },
-    );
+    const { result } = renderHook(() => useTraderOverview({ venue: 'hyperliquid' }), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(fetchTraderOverview).toHaveBeenCalledWith({
       venue: 'hyperliquid',
-      period: '7D',
-      seriesDays: 14,
     });
   });
 
   it('exposes isFetching and refetch', async () => {
     vi.mocked(fetchTraderOverview).mockResolvedValue(overview);
-    const { result } = renderHook(
-      () => useTraderOverview({ venue: 'hyperliquid', period: '30D', seriesDays: 30 }),
-      {
-        wrapper,
-      },
-    );
+    const { result } = renderHook(() => useTraderOverview({ venue: 'hyperliquid' }), {
+      wrapper,
+    });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(typeof result.current.refetch).toBe('function');
     expect(typeof result.current.isFetching).toBe('boolean');
@@ -89,16 +79,13 @@ describe('useTraderOverviewSeries', () => {
 
   it('fetches with correct query key and returns data', async () => {
     vi.mocked(fetchTraderOverviewSeries).mockResolvedValue(series);
-    const { result } = renderHook(
-      () => useTraderOverviewSeries({ venue: 'hyperliquid', period: '30D', seriesDays: 30 }),
-      { wrapper },
-    );
+    const { result } = renderHook(() => useTraderOverviewSeries({ venue: 'hyperliquid' }), {
+      wrapper,
+    });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.data).toEqual(series);
     expect(fetchTraderOverviewSeries).toHaveBeenCalledWith({
       venue: 'hyperliquid',
-      period: '30D',
-      seriesDays: 30,
     });
   });
 
@@ -108,8 +95,6 @@ describe('useTraderOverviewSeries', () => {
       () =>
         useTraderOverviewSeries({
           venue: 'hyperliquid',
-          period: '30D',
-          seriesDays: 30,
           enabled: false,
         }),
       { wrapper },
