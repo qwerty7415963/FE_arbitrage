@@ -232,6 +232,19 @@ describe('GlobalSearch', () => {
     expect(refetch).toHaveBeenCalled();
   });
 
+  it('shows the platform keyboard shortcut while the inline search is empty', async () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
+    );
+    renderPanel();
+
+    expect(await screen.findByText('⌘')).toBeInTheDocument();
+    expect(screen.getByText('K')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'bt' } });
+    expect(screen.queryByText('⌘')).not.toBeInTheDocument();
+  });
+
   it('opens the search dialog with Ctrl+K', async () => {
     renderGlobalSearch();
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });

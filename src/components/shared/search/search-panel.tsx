@@ -49,11 +49,13 @@ export function SearchPanel({
   const [open, setOpen] = useState(autoFocus);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [recents, setRecents] = useState<RecentSearch[]>([]);
+  const [isMac, setIsMac] = useState(false);
 
   const trimmedQuery = query.trim();
   const showResults = trimmedQuery.length >= SEARCH_MIN_QUERY_LENGTH;
   const showRecent = trimmedQuery.length === 0;
   const showHint = trimmedQuery.length > 0 && !showResults;
+  const showShortcutHint = variant === 'inline' && trimmedQuery.length === 0;
 
   const results = useSearchSuggest(debouncedQuery, { limit: 5 });
   const waitingForDebounce = showResults && debouncedQuery !== trimmedQuery;
@@ -61,6 +63,11 @@ export function SearchPanel({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRecents(getRecentSearches());
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsMac(/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent));
   }, []);
 
   useEffect(() => {
@@ -242,6 +249,7 @@ export function SearchPanel({
           aria-autocomplete="list"
           aria-activedescendant={showPanel && activeOption ? optionDomId(activeIndex) : undefined}
           aria-label={t('placeholder')}
+          aria-keyshortcuts="Control+K Meta+K"
           placeholder={t('placeholder')}
           autoFocus={autoFocus}
           value={query}
@@ -251,8 +259,25 @@ export function SearchPanel({
             setOpen(true);
           }}
           onKeyDown={handleKeyDown}
-          className={cn('pl-8', variant === 'dialog' ? 'h-11 text-base' : 'h-9')}
+          className={cn(
+            'pl-8',
+            showShortcutHint && 'pr-20',
+            variant === 'dialog' ? 'h-11 text-base' : 'h-9',
+          )}
         />
+        {showShortcutHint ? (
+          <span
+            className="text-muted-foreground pointer-events-none absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1"
+            aria-hidden
+          >
+            <kbd className="bg-surface-secondary border-border flex h-5 min-w-5 items-center justify-center rounded border px-1 font-sans text-[11px] leading-none font-medium">
+              {isMac ? '⌘' : 'Ctrl'}
+            </kbd>
+            <kbd className="bg-surface-secondary border-border flex h-5 min-w-5 items-center justify-center rounded border px-1 font-sans text-[11px] leading-none font-medium">
+              K
+            </kbd>
+          </span>
+        ) : null}
         {isBusy && showResults ? (
           <Loader2Icon
             className="text-muted-foreground absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 animate-spin"
