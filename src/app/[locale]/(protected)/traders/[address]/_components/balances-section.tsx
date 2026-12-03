@@ -18,6 +18,7 @@ import { useTraderBalances } from '@/hooks/use-trader-balances';
 
 export interface BalancesSectionProps {
   walletAddress: string;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -25,9 +26,12 @@ function usd(value: number | null | undefined): string {
   return formatUsd(value) ?? '—';
 }
 
-export function BalancesSection({ walletAddress, enabled = true }: BalancesSectionProps) {
+export function BalancesSection({ walletAddress, venue, enabled = true }: BalancesSectionProps) {
   const t = useTranslations('traders');
-  const { balances, isLoading, error, refetch } = useTraderBalances(walletAddress, { enabled });
+  const { balances, isLoading, error, refetch } = useTraderBalances(walletAddress, {
+    enabled,
+    ...(venue ? { venue } : {}),
+  });
 
   if (isLoading && !balances) {
     return (

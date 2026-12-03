@@ -10,6 +10,7 @@ import { PortfolioChart } from './portfolio-chart';
 
 export interface PerformanceSectionProps {
   walletAddress: string;
+  venue?: string;
   enabled?: boolean;
   period: TraderPeriod;
   onPeriodChange: (p: TraderPeriod) => void;
@@ -18,6 +19,7 @@ export interface PerformanceSectionProps {
 
 export function PerformanceSection({
   walletAddress,
+  venue,
   enabled = true,
   period,
   seriesOnly = true,
@@ -29,6 +31,7 @@ export function PerformanceSection({
     mode,
     seriesOnly,
     enabled,
+    ...(venue ? { venue } : {}),
   });
 
   if (isLoading && !performance) {

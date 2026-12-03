@@ -380,7 +380,7 @@ describe('traders service', () => {
   });
 
   describe('fetchTraderOverview', () => {
-    it('GETs /api/v1/traders/overview with venue, period and series_days', async () => {
+    it('GETs /api/v1/traders/overview with venue only', async () => {
       vi.mocked(apiClient.apiClient).mockResolvedValueOnce({
         success: true,
         data: {
@@ -399,16 +399,12 @@ describe('traders service', () => {
           },
         },
       });
-      const overview = await fetchTraderOverview({
-        venue: 'hyperliquid',
-        period: '7D',
-        seriesDays: 14,
-      });
+      const overview = await fetchTraderOverview({ venue: 'hyperliquid' });
       const url = vi.mocked(apiClient.apiClient).mock.calls[0][0] as string;
       expect(url).toContain('/api/v1/traders/overview');
       expect(url).toContain('venue=hyperliquid');
-      expect(url).toContain('period=7D');
-      expect(url).toContain('series_days=14');
+      expect(url).not.toContain('period=');
+      expect(url).not.toContain('series_days=');
       expect(overview.universe_size).toBe(10);
     });
 
@@ -433,8 +429,9 @@ describe('traders service', () => {
       });
       await fetchTraderOverview();
       const url = vi.mocked(apiClient.apiClient).mock.calls[0][0] as string;
-      expect(url).toContain('period=30D');
-      expect(url).toContain('series_days=30');
+      expect(url).toContain('venue=hyperliquid');
+      expect(url).not.toContain('period=');
+      expect(url).not.toContain('series_days=');
     });
 
     it('throws when no data returned', async () => {
@@ -444,7 +441,7 @@ describe('traders service', () => {
   });
 
   describe('fetchTraderOverviewSeries', () => {
-    it('GETs /api/v1/traders/overview/series with params', async () => {
+    it('GETs /api/v1/traders/overview/series with venue only', async () => {
       vi.mocked(apiClient.apiClient).mockResolvedValueOnce({
         success: true,
         data: {
@@ -457,18 +454,13 @@ describe('traders service', () => {
           series_wallets: 5,
         },
       });
-      const series = await fetchTraderOverviewSeries({
-        venue: 'hyperliquid',
-        period: '7D',
-        pnlMetric: 'realized_pnl',
-        seriesDays: 14,
-      });
+      const series = await fetchTraderOverviewSeries({ venue: 'hyperliquid' });
       const url = vi.mocked(apiClient.apiClient).mock.calls[0][0] as string;
       expect(url).toContain('/api/v1/traders/overview/series');
       expect(url).toContain('venue=hyperliquid');
-      expect(url).toContain('period=7D');
-      expect(url).toContain('pnl_metric=realized_pnl');
-      expect(url).toContain('series_days=14');
+      expect(url).not.toContain('period=');
+      expect(url).not.toContain('pnl_metric=');
+      expect(url).not.toContain('series_days=');
       expect(series.series_wallets).toBe(5);
     });
 
@@ -539,7 +531,7 @@ describe('traders service', () => {
       vi.mocked(apiClient.apiClient)
         .mockResolvedValueOnce({ success: true, data: { updated: 1 } })
         .mockResolvedValueOnce({ success: true });
-      const members = [{ venue: 'hyperliquid', wallet_address: '0x1', alias: 'w1', note: '' }];
+      const members = [{ venue: 'hyperliquid', wallet_address: '0x1', note: 'watch' }];
       expect(await updateGroupMembers('g1', members)).toEqual({ updated: 1 });
       const [url, options] = vi.mocked(apiClient.apiClient).mock.calls[0] as [string, RequestInit];
       expect(url).toBe('/api/v1/trader-groups/g1/members');

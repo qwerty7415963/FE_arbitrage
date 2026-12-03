@@ -15,6 +15,20 @@ async function seedAuth(page: Page) {
       }),
     }),
   );
+  await page.route('**/api/v1/auth/refresh', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          access_token: 'test-token',
+          expires_at: Date.now() + 3_600_000,
+          user: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+        },
+      }),
+    }),
+  );
 }
 
 const mockOverview = {
@@ -75,6 +89,24 @@ test.describe('Trader Overview', () => {
     await expect(page.getByRole('heading', { name: 'Performance' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Account Size' })).toBeVisible();
     await expect(page.getByTestId('sentiment-badge').first()).toBeVisible();
+  });
+
+  test('has no period selector and requests the fixed view', async ({ page }) => {
+    await seedAuth(page);
+    const urls: string[] = [];
+    await page.route('**/api/v1/traders/overview**', (route) => {
+      urls.push(route.request().url());
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: mockOverview }),
+      });
+    });
+    await page.goto('/en/traders/overview');
+    await expect(page.getByText('Trader Overview')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Period', exact: true })).toHaveCount(0);
+    await expect.poll(() => urls.length).toBeGreaterThan(0);
+    expect(urls.every((url) => !url.includes('period='))).toBe(true);
   });
 
   test('navigates to scanner via sidebar', async ({ page }) => {

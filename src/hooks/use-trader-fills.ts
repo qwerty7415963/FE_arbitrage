@@ -7,6 +7,7 @@ import { FILLS_LIMIT_DEFAULT, type TraderFillRow } from '@/types/trader';
 
 export interface TraderFillsOptions {
   limit?: number;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -26,12 +27,13 @@ export function useTraderFills(
 ): UseTraderFillsResult {
   const wallet = walletAddress.toLowerCase();
   const limit = options.limit ?? FILLS_LIMIT_DEFAULT;
+  const venue = options.venue;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
 
   const query = useInfiniteQuery({
-    queryKey: ['trader-fills', wallet, limit],
+    queryKey: ['trader-fills', wallet, limit, ...(venue ? [venue] : [])],
     queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
-      fetchTraderFills(wallet, { limit, cursor: pageParam }),
+      fetchTraderFills(wallet, { limit, cursor: pageParam, ...(venue ? { venue } : {}) }),
     getNextPageParam: (last) => last?.next_cursor ?? undefined,
     initialPageParam: undefined as string | undefined,
     enabled,

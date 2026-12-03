@@ -34,6 +34,7 @@ import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon } from 'lucide-react';
 
 export interface TradesSectionProps {
   walletAddress: string;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -50,7 +51,7 @@ function SortIndicator({ active, dir }: { active: boolean; dir: SortDirection })
  * Live trades table (contract v1.2 §1.2): FUNDING is informational only,
  * `net_pnl = pnl − fees` is unchanged and win/loss/counts stay on net.
  */
-export function TradesSection({ walletAddress, enabled = true }: TradesSectionProps) {
+export function TradesSection({ walletAddress, venue, enabled = true }: TradesSectionProps) {
   const t = useTranslations('traders');
   const [sort, setSort] = useState<ActivitySortKey>(DEFAULT_ACTIVITY_SORT);
   const [dir, setDir] = useState<SortDirection>(DEFAULT_ACTIVITY_DIR);
@@ -69,7 +70,14 @@ export function TradesSection({ walletAddress, enabled = true }: TradesSectionPr
     dataStatus,
     asOf,
     partial,
-  } = useTraderTrades(walletAddress, { sort, dir, result, side, enabled });
+  } = useTraderTrades(walletAddress, {
+    sort,
+    dir,
+    result,
+    side,
+    enabled,
+    ...(venue ? { venue } : {}),
+  });
 
   function handleSort(next: ActivitySortKey) {
     if (next === sort) {

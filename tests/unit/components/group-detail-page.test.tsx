@@ -103,8 +103,7 @@ const members = [
     venue: 'hyperliquid',
     wallet_address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     display_name: 'Smart Money',
-    alias: 'whale-1',
-    note: null,
+    note: 'watch',
     metrics: { ...metricsBase, wallet_address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
   },
   {
@@ -113,7 +112,6 @@ const members = [
     venue: 'hyperliquid',
     wallet_address: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
     display_name: null,
-    alias: null,
     note: null,
     metrics: null,
   },
@@ -175,7 +173,7 @@ describe('GroupDetailPage', () => {
     await renderDetail();
     expect(await screen.findByRole('heading', { name: 'Main' })).toBeInTheDocument();
     expect(screen.getByText('0xaaaa...aaaa')).toBeInTheDocument();
-    expect(screen.getByText('whale-1')).toBeInTheDocument();
+    expect(screen.getByText('watch')).toBeInTheDocument();
     expect(screen.getByText('0xbbbb...bbbb')).toBeInTheDocument();
     expect(listGroupMembers).toHaveBeenCalledWith('g1');
   });
@@ -193,7 +191,7 @@ describe('GroupDetailPage', () => {
     const user = userEvent.setup();
     await renderDetail();
     await screen.findByText('0xaaaa...aaaa');
-    await user.type(screen.getByPlaceholderText('Search address or tag'), 'whale');
+    await user.type(screen.getByPlaceholderText('Search address or tag'), 'watch');
     expect(screen.getByText('0xaaaa...aaaa')).toBeInTheDocument();
     expect(screen.queryByText('0xbbbb...bbbb')).not.toBeInTheDocument();
   });
@@ -224,7 +222,7 @@ describe('GroupDetailPage', () => {
     expect(await screen.findByText('No members yet')).toBeInTheDocument();
   });
 
-  it('edits alias and note inline then saves', async () => {
+  it('edits note inline then saves', async () => {
     const user = userEvent.setup();
     vi.mocked(updateGroupMembers).mockResolvedValue({ updated: 1 });
     await renderDetail();
@@ -234,22 +232,17 @@ describe('GroupDetailPage', () => {
         name: 'Edit member 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       }),
     );
-    const aliasInput = screen.getByLabelText(
-      'Alias 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    const noteInput = screen.getByLabelText(
+      'Note 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     ) as HTMLInputElement;
-    expect(aliasInput).toHaveValue('whale-1');
-    await user.clear(aliasInput);
-    await user.type(aliasInput, 'whale-2');
-    await user.type(
-      screen.getByLabelText('Note 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
-      'top trader',
-    );
+    expect(noteInput).toHaveValue('watch');
+    await user.clear(noteInput);
+    await user.type(noteInput, 'top trader');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(updateGroupMembers).toHaveBeenCalledWith('g1', [
       {
         venue: 'hyperliquid',
         wallet_address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-        alias: 'whale-2',
         note: 'top trader',
       },
     ]);
@@ -266,11 +259,11 @@ describe('GroupDetailPage', () => {
       }),
     );
     await user.type(
-      screen.getByLabelText('Alias 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
+      screen.getByLabelText('Note 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'),
       '-edited',
     );
     await user.keyboard('{Escape}');
-    expect(screen.getByText('whale-1')).toBeInTheDocument();
+    expect(screen.getByText('watch')).toBeInTheDocument();
     expect(updateGroupMembers).not.toHaveBeenCalled();
   });
 

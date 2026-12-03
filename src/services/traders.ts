@@ -258,13 +258,11 @@ export async function fetchTraderPerformance(
 }
 
 export async function fetchTraderOverview(
-  params: { venue?: string; period?: string; seriesDays?: number } = {},
+  params: { venue?: string } = {},
   options: SearchOptions = {},
 ): Promise<TraderOverview> {
   const search = new URLSearchParams();
   search.set('venue', params.venue ?? DEFAULT_VENUE);
-  search.set('period', params.period ?? DEFAULT_TRADER_PERIOD);
-  search.set('series_days', String(params.seriesDays ?? 30));
   const res = await apiClient<ApiResponse<TraderOverview>>(
     `${TRADERS_BASE}/overview?${search.toString()}`,
     { signal: options.signal },
@@ -274,23 +272,11 @@ export async function fetchTraderOverview(
 }
 
 export async function fetchTraderOverviewSeries(
-  params: {
-    venue?: string;
-    period?: string;
-    pnlMetric?: string;
-    pnl_metric?: string;
-    seriesDays?: number;
-    series_days?: number;
-  } = {},
+  params: { venue?: string } = {},
   options: SearchOptions = {},
 ): Promise<TraderOverviewSeries> {
   const search = new URLSearchParams();
   search.set('venue', params.venue ?? DEFAULT_VENUE);
-  search.set('period', params.period ?? DEFAULT_TRADER_PERIOD);
-  const pnlMetric = params.pnlMetric ?? params.pnl_metric ?? 'realized_pnl';
-  search.set('pnl_metric', pnlMetric);
-  const seriesDays = params.seriesDays ?? params.series_days ?? 30;
-  search.set('series_days', String(seriesDays));
   const res = await apiClient<ApiResponse<TraderOverviewSeries>>(
     `${TRADERS_BASE}/overview/series?${search.toString()}`,
     { signal: options.signal },

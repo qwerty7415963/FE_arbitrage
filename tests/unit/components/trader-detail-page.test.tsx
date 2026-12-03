@@ -117,12 +117,12 @@ const detail: TraderDetail = {
   period: '30D',
 };
 
-function renderPage() {
+function renderPage(props: Partial<React.ComponentProps<typeof ClientDetailPage>> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
-        <ClientDetailPage />
+        <ClientDetailPage {...props} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -201,6 +201,18 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
       '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       expect.objectContaining({ period: '30D' }),
     );
+  });
+
+  it('passes the requested venue to detail and activity queries', async () => {
+    renderPage({ venue: 'binance' });
+    await screen.findByRole('heading', { name: 'Smart Money' });
+    expect(fetchTraderDetail).toHaveBeenCalledWith(
+      '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      expect.objectContaining({ period: '30D', venue: 'binance' }),
+    );
+    expect(useTraderActivity).toHaveBeenCalledWith('0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', {
+      venue: 'binance',
+    });
   });
 
   it('refetches on period switch', async () => {

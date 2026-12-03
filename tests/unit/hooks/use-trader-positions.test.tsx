@@ -99,6 +99,20 @@ describe('useTraderPositions (contract v2.3 Plan B)', () => {
     expect(vi.mocked(fetchTraderPositions).mock.calls.length).toBe(callsBefore);
   });
 
+  it('does not subscribe to the Hyperliquid socket for other venues', async () => {
+    const { wrapper } = makeWrapper();
+    const { result } = renderHook(() => useTraderPositions(WALLET, { venue: 'binance' }), {
+      wrapper,
+    });
+
+    await waitFor(() => expect(result.current.snapshot).not.toBeNull());
+    expect(fetchTraderPositions).toHaveBeenCalledWith(
+      WALLET_LOWER,
+      expect.objectContaining({ venue: 'binance' }),
+    );
+    expect(vi.mocked(subscribeWalletLive)).not.toHaveBeenCalled();
+  });
+
   it('falls back to 30s polling when no WS push arrives', async () => {
     vi.useFakeTimers();
     const { wrapper } = makeWrapper();

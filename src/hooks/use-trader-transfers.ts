@@ -8,6 +8,7 @@ import { TRANSFERS_DAYS_DEFAULT, TRANSFERS_LIMIT_DEFAULT, type TransferRow } fro
 export interface TraderTransfersOptions {
   days?: number;
   limit?: number;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -28,12 +29,18 @@ export function useTraderTransfers(
   const wallet = walletAddress.toLowerCase();
   const days = options.days ?? TRANSFERS_DAYS_DEFAULT;
   const limit = options.limit ?? TRANSFERS_LIMIT_DEFAULT;
+  const venue = options.venue;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
 
   const query = useInfiniteQuery({
-    queryKey: ['trader-transfers', wallet, days, limit],
+    queryKey: ['trader-transfers', wallet, days, limit, ...(venue ? [venue] : [])],
     queryFn: ({ pageParam }: { pageParam: string | undefined }) =>
-      fetchTraderTransfers(wallet, { days, limit, cursor: pageParam }),
+      fetchTraderTransfers(wallet, {
+        days,
+        limit,
+        cursor: pageParam,
+        ...(venue ? { venue } : {}),
+      }),
     getNextPageParam: (last) => last?.next_cursor ?? undefined,
     initialPageParam: undefined as string | undefined,
     enabled,

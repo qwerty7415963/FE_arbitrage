@@ -27,6 +27,7 @@ import { PlaceholderTab } from './placeholder-tab';
 export interface WalletTabsProps {
   walletAddress: string;
   period: TraderPeriod;
+  venue?: string;
   onPeriodChange: (p: TraderPeriod) => void;
   onPositionsSnapshot?: (snapshot: PositionSnapshot | null) => void;
 }
@@ -46,6 +47,7 @@ const TAB_LABEL_KEYS: Record<WalletTabId, string> = {
 export function WalletTabs({
   walletAddress,
   period,
+  venue,
   onPeriodChange,
   onPositionsSnapshot,
 }: WalletTabsProps) {
@@ -59,6 +61,7 @@ export function WalletTabs({
     sort: positionSort,
     dir: positionDir,
     enabled: tab === 'positions',
+    ...(venue ? { venue } : {}),
   });
 
   useEffect(() => {
@@ -129,16 +132,21 @@ export function WalletTabs({
             onSortChange={handlePositionSort}
           />
         )}
-        {tab === 'balances' && <BalancesSection walletAddress={walletAddress} enabled />}
+        {tab === 'balances' && (
+          <BalancesSection walletAddress={walletAddress} venue={venue} enabled />
+        )}
         {tab === 'predictions' && <PlaceholderTab kind="predictions" />}
-        {tab === 'orders' && <OrdersSection walletAddress={walletAddress} enabled />}
-        {tab === 'fills' && <FillsSection walletAddress={walletAddress} enabled />}
-        {tab === 'trades' && <TradesSection walletAddress={walletAddress} enabled />}
+        {tab === 'orders' && <OrdersSection walletAddress={walletAddress} venue={venue} enabled />}
+        {tab === 'fills' && <FillsSection walletAddress={walletAddress} venue={venue} enabled />}
+        {tab === 'trades' && <TradesSection walletAddress={walletAddress} venue={venue} enabled />}
         {tab === 'swap' && <PlaceholderTab kind="swap" />}
-        {tab === 'transfers' && <TransfersSection walletAddress={walletAddress} enabled />}
+        {tab === 'transfers' && (
+          <TransfersSection walletAddress={walletAddress} venue={venue} enabled />
+        )}
         {tab === 'performance' && (
           <PerformanceSection
             walletAddress={walletAddress}
+            venue={venue}
             enabled
             period={period}
             onPeriodChange={onPeriodChange}

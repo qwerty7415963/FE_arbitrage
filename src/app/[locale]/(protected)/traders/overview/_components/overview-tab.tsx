@@ -1,23 +1,14 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LayoutDashboardIcon } from 'lucide-react';
-import {
-  DEFAULT_TRADER_PERIOD,
-  TRADER_PERIODS,
-  type TraderOverview,
-  type TraderOverviewSeries,
-  type TraderPeriod,
-} from '@/types/trader';
+import type { TraderOverview, TraderOverviewSeries } from '@/types/trader';
 import { OverviewCard } from './overview-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { LucideIcon } from 'lucide-react';
 
 export interface OverviewTabProps {
   venue?: string;
-  period?: TraderPeriod | string;
-  onPeriodChange?: (period: TraderPeriod) => void;
   seriesDays?: number;
   data?: TraderOverview;
   isLoading?: boolean;
@@ -39,10 +30,6 @@ export interface OverviewTabProps {
 
 export function OverviewTab(props: OverviewTabProps) {
   const t = useTranslations('traders.overview');
-  const [internalPeriod, setInternalPeriod] = useState<TraderPeriod>(
-    (props.period as TraderPeriod) ?? DEFAULT_TRADER_PERIOD,
-  );
-  const period = (props.period as TraderPeriod) ?? internalPeriod;
 
   const data = props.data;
   const isLoading = props.isLoading ?? false;
@@ -66,11 +53,6 @@ export function OverviewTab(props: OverviewTabProps) {
       .sort((a, b) => String(a.date).localeCompare(String(b.date)))
       .map((r) => ({ t: r.date, v: r.pnl }));
   }
-
-  const handlePeriodChange = (p: TraderPeriod) => {
-    if (props.onPeriodChange) props.onPeriodChange(p);
-    else setInternalPeriod(p);
-  };
 
   const TrendingIcon = props.pnlIcon;
   const WalletIcon = props.accountIcon;
@@ -113,22 +95,6 @@ export function OverviewTab(props: OverviewTabProps) {
         <h1 className="text-xl font-semibold">{t('title')}</h1>
         <p className="text-muted-foreground text-sm">{t('subtitle')}</p>
       </header>
-
-      <div className="flex items-center gap-2" role="group" aria-label={t('period')}>
-        {TRADER_PERIODS.map((p) => (
-          <button
-            key={p}
-            type="button"
-            aria-pressed={period === p}
-            onClick={() => handlePeriodChange(p)}
-            className={`rounded-md border px-3 py-1.5 text-sm ${
-              period === p ? 'bg-primary text-primary-foreground' : 'bg-background'
-            }`}
-          >
-            {p}
-          </button>
-        ))}
-      </div>
 
       {empty ? (
         <div className="flex flex-col items-center gap-3 py-12">

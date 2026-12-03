@@ -3,24 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchTraderOverview, fetchTraderOverviewSeries } from '@/services/traders';
 import { shouldRetryTraderQuery, traderRetryDelay } from '@/lib/trader-retry';
-import {
-  DEFAULT_TRADER_PERIOD,
-  DEFAULT_VENUE,
-  type TraderOverview,
-  type TraderOverviewSeries,
-  type TraderPeriod,
-} from '@/types/trader';
+import { DEFAULT_VENUE, type TraderOverview, type TraderOverviewSeries } from '@/types/trader';
 
 export interface TraderOverviewParams {
   venue?: string;
-  period?: TraderPeriod | string;
-  seriesDays?: number;
-  pnlMetric?: string;
-  pnl_metric?: string;
-  enabled?: boolean;
-}
-
-export interface UseTraderOverviewOptions extends TraderOverviewParams {
   enabled?: boolean;
 }
 
@@ -32,47 +18,25 @@ export interface UseTraderOverviewResult {
   refetch: () => void;
 }
 
-function normalize(
-  params?: TraderOverviewParams | string,
-  period?: TraderPeriod | string,
-  seriesDays?: number,
-  enabled?: boolean,
-  pnlMetric?: string,
-) {
+function normalize(params?: TraderOverviewParams | string, enabled = true) {
   if (typeof params === 'string') {
-    return {
-      venue: params,
-      period: period ?? DEFAULT_TRADER_PERIOD,
-      seriesDays: seriesDays ?? 30,
-      pnlMetric: pnlMetric,
-      enabled: enabled ?? true,
-    };
+    return { venue: params, enabled };
   }
   return {
     venue: params?.venue ?? DEFAULT_VENUE,
-    period: params?.period ?? DEFAULT_TRADER_PERIOD,
-    seriesDays: params?.seriesDays ?? 30,
-    pnlMetric: params?.pnlMetric ?? params?.pnl_metric ?? pnlMetric,
-    enabled: params?.enabled ?? enabled ?? true,
+    enabled: params?.enabled ?? enabled,
   };
 }
 
 export function useTraderOverview(
   params?: TraderOverviewParams | string,
-  period?: TraderPeriod | string,
-  seriesDays?: number,
   enabled = true,
 ): UseTraderOverviewResult {
-  const {
-    venue,
-    period: p,
-    seriesDays: d,
-    enabled: en,
-  } = normalize(params, period, seriesDays, enabled);
+  const { venue, enabled: en } = normalize(params, enabled);
 
   const query = useQuery({
-    queryKey: ['trader-overview', venue, p, d],
-    queryFn: () => fetchTraderOverview({ venue, period: String(p), seriesDays: d }),
+    queryKey: ['trader-overview', venue],
+    queryFn: () => fetchTraderOverview({ venue }),
     enabled: en,
     retry: shouldRetryTraderQuery,
     retryDelay: traderRetryDelay,
@@ -101,28 +65,13 @@ export interface UseTraderOverviewSeriesResult {
 
 export function useTraderOverviewSeries(
   params?: TraderOverviewParams | string,
-  period?: TraderPeriod | string,
-  seriesDays?: number,
   enabled = true,
-  pnlMetric?: string,
 ): UseTraderOverviewSeriesResult {
-  const {
-    venue,
-    period: p,
-    seriesDays: d,
-    pnlMetric: pm,
-    enabled: en,
-  } = normalize(params, period, seriesDays, enabled, pnlMetric);
+  const { venue, enabled: en } = normalize(params, enabled);
 
   const query = useQuery({
-    queryKey: ['trader-overview-series', venue, p, pm ?? 'realized_pnl', d],
-    queryFn: () =>
-      fetchTraderOverviewSeries({
-        venue,
-        period: String(p),
-        ...(pm ? { pnlMetric: pm } : {}),
-        seriesDays: d,
-      }),
+    queryKey: ['trader-overview-series', venue],
+    queryFn: () => fetchTraderOverviewSeries({ venue }),
     enabled: en,
     retry: shouldRetryTraderQuery,
     retryDelay: traderRetryDelay,

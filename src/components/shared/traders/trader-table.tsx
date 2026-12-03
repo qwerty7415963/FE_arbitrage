@@ -20,18 +20,13 @@ import {
   formatSignedPercent,
   formatUsd,
 } from '@/lib/trader-format';
-import type {
-  DataStatus,
-  PeriodMetrics,
-  SortDirection,
-  TraderPeriod,
-  TraderSortBy,
-} from '@/types/trader';
+import type { PeriodMetrics, SortDirection, TraderPeriod, TraderSortBy } from '@/types/trader';
 import { DEFAULT_TRADER_PERIOD } from '@/types/trader';
 import { fetchTraderDetail } from '@/services/traders';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
 import { CopyAddress } from './copy-address';
 import { LongShortBar } from './long-short-bar';
+import { STATUS_CLASSES, STATUS_LABEL_KEYS } from './trader-status';
 
 export const NULL_DISPLAY = '—';
 
@@ -46,20 +41,6 @@ const SORTABLE_COLUMNS: Array<{ key: TraderSortBy; labelKey: string }> = [
   { key: 'volume', labelKey: 'colVolume' },
   { key: 'trade_count', labelKey: 'colTrades' },
 ];
-
-const STATUS_LABEL_KEYS: Record<DataStatus, string> = {
-  ready: 'statusReady',
-  syncing: 'statusSyncing',
-  stale: 'statusStale',
-  error: 'statusError',
-};
-
-const STATUS_CLASSES: Record<DataStatus, string> = {
-  ready: 'text-wallet-ready',
-  syncing: 'text-muted-foreground',
-  stale: 'text-freshness',
-  error: 'text-destructive',
-};
 
 export interface TraderTableProps {
   rows: PeriodMetrics[];

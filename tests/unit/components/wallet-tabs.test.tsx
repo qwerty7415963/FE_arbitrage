@@ -114,12 +114,12 @@ const positionSnapshot = {
   as_of: '2026-10-08T00:00:00Z',
 };
 
-function renderTabs() {
+function renderTabs(venue?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={enMessages}>
-        <WalletTabs walletAddress={WALLET} period="30D" onPeriodChange={vi.fn()} />
+        <WalletTabs walletAddress={WALLET} period="30D" venue={venue} onPeriodChange={vi.fn()} />
       </NextIntlClientProvider>
     </QueryClientProvider>,
   );
@@ -207,5 +207,19 @@ describe('WalletTabs', () => {
     fireEvent.click(screen.getByRole('button', { name: /uPnL/ }));
     const lastCall = vi.mocked(useTraderPositions).mock.calls.at(-1);
     expect(lastCall?.[1]).toMatchObject({ sort: 'unrealized_pnl', dir: 'asc' });
+  });
+
+  it('forwards the venue to the active tab hook', () => {
+    mockTab = 'trades';
+    renderTabs('binance');
+    expect(vi.mocked(useTraderTrades).mock.calls.at(-1)?.[1]).toMatchObject({
+      venue: 'binance',
+    });
+
+    mockTab = 'positions';
+    renderTabs('binance');
+    expect(vi.mocked(useTraderPositions).mock.calls.at(-1)?.[1]).toMatchObject({
+      venue: 'binance',
+    });
   });
 });

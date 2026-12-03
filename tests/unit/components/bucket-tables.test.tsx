@@ -65,6 +65,18 @@ describe('BucketTables', () => {
     vi.restoreAllMocks();
   });
 
+  it('renders scanner-style address with alias, short address and status', () => {
+    renderTables(makeRow({ alias: 'Ví vàng', data_status: 'ready' }));
+    expect(screen.getByText('Ví vàng')).toBeInTheDocument();
+    expect(screen.getByText('0x1111...1111')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Ready' })).toBeInTheDocument();
+  });
+
+  it('hides the status dot when data_status is missing', () => {
+    renderTables(makeRow());
+    expect(screen.queryByRole('img', { name: 'Ready' })).not.toBeInTheDocument();
+  });
+
   it('formats win_rate without multiplying by 100', () => {
     renderTables(makeRow({ win_rate: 44.49 }));
     expect(screen.getByText('44.5%')).toBeInTheDocument();

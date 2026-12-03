@@ -2,13 +2,19 @@ import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { Skeleton } from '@/components/ui/skeleton';
 import { isValidWalletAddress } from '@/lib/trader-validation';
-import { DEFAULT_TRADER_PERIOD, type TraderDetail, type TraderPeriod } from '@/types/trader';
+import {
+  DEFAULT_TRADER_PERIOD,
+  DEFAULT_VENUE,
+  type TraderDetail,
+  type TraderPeriod,
+} from '@/types/trader';
 import ClientDetailPage from './_components/client-detail-page';
 import type { PerformanceSnapshot } from '@/types/trader';
 
 async function fetchServerData(
   address: string,
   period: TraderPeriod,
+  venue: string,
   locale: string,
 ): Promise<{ detail: TraderDetail; performance: PerformanceSnapshot | null }> {
   const base = (
@@ -16,8 +22,8 @@ async function fetchServerData(
     process.env.NEXT_PUBLIC_API_URL ||
     'http://localhost:8080'
   ).replace(/\/$/, '');
-  const detailUrl = `${base}/v1/traders/${address}?period=${encodeURIComponent(period)}&sync=1`;
-  const perfUrl = `${base}/v1/traders/${address}/performance?period=${encodeURIComponent(period)}&mode=perps&sync=1&series_only=true`;
+  const detailUrl = `${base}/v1/traders/${address}?period=${encodeURIComponent(period)}&venue=${encodeURIComponent(venue)}&sync=1`;
+  const perfUrl = `${base}/v1/traders/${address}/performance?period=${encodeURIComponent(period)}&mode=perps&venue=${encodeURIComponent(venue)}&sync=1&series_only=true`;
   const [detailRes, perfRes] = await Promise.all([
     fetch(detailUrl, { cache: 'no-store', headers: { 'Accept-Language': locale } }),
     fetch(perfUrl, { cache: 'no-store', headers: { 'Accept-Language': locale } }),
@@ -45,17 +51,18 @@ export default async function TraderDetailPage({
   const sp = await searchParams;
   const periodRaw = typeof sp?.period === 'string' ? sp.period : DEFAULT_TRADER_PERIOD;
   const period = (periodRaw as TraderPeriod) || DEFAULT_TRADER_PERIOD;
+  const venue = typeof sp?.venue === 'string' && sp.venue ? sp.venue : DEFAULT_VENUE;
   const address = rawAddress ?? '';
 
   if (!isValidWalletAddress(address)) {
-    return <ClientDetailPage address={address} period={period} />;
+    return <ClientDetailPage address={address} period={period} venue={venue} />;
   }
 
   let initialDetail: TraderDetail | null = null;
   let initialPerformance: PerformanceSnapshot | null = null;
   let failed = false;
   try {
-    const data = await fetchServerData(address.toLowerCase(), period, locale);
+    const data = await fetchServerData(address.toLowerCase(), period, venue, locale);
     initialDetail = data.detail;
     initialPerformance = data.performance;
   } catch {
@@ -63,7 +70,7 @@ export default async function TraderDetailPage({
   }
 
   if (failed || !initialDetail) {
-    return <ClientDetailPage address={address} period={period} />;
+    return <ClientDetailPage address={address} period={period} venue={venue} />;
   }
 
   return (
@@ -82,6 +89,7 @@ export default async function TraderDetailPage({
       <ClientDetailPage
         address={address}
         period={period}
+        venue={venue}
         initialDetail={initialDetail}
         initialPerformance={initialPerformance}
       />

@@ -14,6 +14,7 @@ export interface TraderPerformanceOptions {
   period?: TraderPeriod;
   mode?: PortfolioMode;
   seriesOnly?: boolean;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -32,11 +33,18 @@ export function useTraderPerformance(
   const period = options.period ?? DEFAULT_TRADER_PERIOD;
   const mode = options.mode ?? 'perps';
   const seriesOnly = options.seriesOnly ?? false;
+  const venue = options.venue;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
 
   const query = useQuery({
-    queryKey: ['trader-performance', wallet, period, mode, seriesOnly],
-    queryFn: () => fetchTraderPerformance(wallet, { period, mode, seriesOnly }),
+    queryKey: ['trader-performance', wallet, period, mode, seriesOnly, ...(venue ? [venue] : [])],
+    queryFn: () =>
+      fetchTraderPerformance(wallet, {
+        period,
+        mode,
+        seriesOnly,
+        ...(venue ? { venue } : {}),
+      }),
     enabled,
     // Selective retry on transient failures (429/408/5xx, max 2); otherwise fail fast to error UI with manual retry.
     retry: shouldRetryTraderQuery,

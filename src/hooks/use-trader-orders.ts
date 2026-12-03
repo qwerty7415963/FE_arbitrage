@@ -1,15 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTraderOrders } from '@/services/traders';
 import { subscribeWalletLive } from '@/lib/wallet-live';
 import { shouldRetryTraderQuery, traderRetryDelay } from '@/lib/trader-retry';
-import { ORDERS_LIMIT_DEFAULT, type OrderStatusFilter, type OrdersPage } from '@/types/trader';
+import {
+  ORDERS_LIMIT_DEFAULT,
+  DEFAULT_VENUE,
+  type OrderStatusFilter,
+  type OrdersPage,
+} from '@/types/trader';
 
 export interface TraderOrdersOptions {
   status?: OrderStatusFilter;
   limit?: number;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -28,25 +34,31 @@ export function useTraderOrders(
   const wallet = walletAddress.toLowerCase();
   const status = options.status ?? 'open';
   const limit = options.limit ?? ORDERS_LIMIT_DEFAULT;
+  const venue = options.venue;
+  const wsEnabled = (venue ?? DEFAULT_VENUE) === DEFAULT_VENUE;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
   const queryClient = useQueryClient();
   const [wsLive, setWsLive] = useState(false);
+  const queryKey = useMemo(
+    () => ['trader-orders', wallet, status, limit, ...(venue ? [venue] : [])],
+    [wallet, status, limit, venue],
+  );
 
   const query = useQuery({
-    queryKey: ['trader-orders', wallet, status, limit],
-    queryFn: () => fetchTraderOrders(wallet, { status, limit }),
+    queryKey,
+    queryFn: () => fetchTraderOrders(wallet, { status, limit, ...(venue ? { venue } : {}) }),
     enabled,
     retry: shouldRetryTraderQuery,
     retryDelay: traderRetryDelay,
     staleTime: 30_000,
     refetchInterval: (q) => {
       if (q.state.status === 'error') return false;
-      return wsLive ? 0 : 60_000;
+      return wsEnabled && wsLive ? 0 : 60_000;
     },
   });
 
   useEffect(() => {
-    if (!wallet || !enabled) return;
+    if (!wallet || !enabled || !wsEnabled) return;
     const unsub = subscribeWalletLive(wallet, ['orders'], {
       onBootstrap: (channel, data) => {
         if (channel !== 'orders') return;
@@ -59,21 +71,16 @@ export function useTraderOrders(
         }
         if (page) {
           if (Array.isArray(page.rows) && page.rows.length === 0) {
-            const cached = queryClient.getQueryData<OrdersPage>([
-              'trader-orders',
-              wallet,
-              status,
-              limit,
-            ]);
+            const cached = queryClient.getQueryData<OrdersPage>(queryKey);
             if (cached && Array.isArray(cached.rows) && cached.rows.length > 0) {
               return;
             }
           }
-          queryClient.setQueryData<OrdersPage>(['trader-orders', wallet, status, limit], page);
+          queryClient.setQueryData<OrdersPage>(queryKey, page);
         }
       },
       onOrder: (order) => {
-        queryClient.setQueryData<OrdersPage>(['trader-orders', wallet, status, limit], (old) => {
+        queryClient.setQueryData<OrdersPage>(queryKey, (old) => {
           if (!old) return old;
           const rows = old.rows.map((r) =>
             r.oid === order.oid ? ({ ...r, ...order } as typeof r) : r,
@@ -85,7 +92,7 @@ export function useTraderOrders(
         });
       },
       onOrderCreated: (order) => {
-        queryClient.setQueryData<OrdersPage>(['trader-orders', wallet, status, limit], (old) => {
+        queryClient.setQueryData<OrdersPage>(queryKey, (old) => {
           const base = old ?? { status, rows: [] };
           if (base.rows.some((r) => r.oid === order.oid)) return base;
           return { ...base, rows: [order as unknown as (typeof base.rows)[number], ...base.rows] };
@@ -94,7 +101,7 @@ export function useTraderOrders(
       onStatus: (s) => setWsLive(s === 'connected'),
     });
     return unsub;
-  }, [wallet, status, limit, enabled, queryClient]);
+  }, [wallet, status, limit, venue, enabled, wsEnabled, queryKey, queryClient]);
 
   return {
     orders: query.data ?? null,
@@ -103,6 +110,6 @@ export function useTraderOrders(
     refetch: () => {
       void query.refetch();
     },
-    live: wsLive ? 'connected' : 'disconnected',
+    live: wsEnabled && wsLive ? 'connected' : 'disconnected',
   };
 }

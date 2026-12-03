@@ -365,7 +365,7 @@ export function ScannerFiltersPanel({
     <form
       id="scanner-metric-filters"
       onSubmit={handleSubmit}
-      className="flex flex-1 flex-col gap-4 overflow-y-auto p-4"
+      className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
     >
       <fieldset className="flex flex-col gap-3 rounded-lg border p-3">
         <legend className="text-sm font-medium">{t('filterSheet.clusterPerformance')}</legend>
@@ -481,16 +481,18 @@ export function ScannerFiltersPanel({
         onApply={handleApplySavedSearch}
         disabled={disabled}
       />
-
-      <div className="bg-elevated sticky bottom-0 -mx-4 mt-auto flex gap-2 border-t px-4 py-3">
-        <Button type="submit" disabled={disabled}>
-          {t('filterSheet.apply')}
-        </Button>
-        <Button type="button" variant="outline" disabled={disabled} onClick={handleResetFilters}>
-          {t('filterSheet.reset')}
-        </Button>
-      </div>
     </form>
+  );
+
+  const actions = (
+    <div className="bg-elevated flex shrink-0 gap-2 border-t px-4 py-3">
+      <Button type="submit" form="scanner-metric-filters" disabled={disabled}>
+        {t('filterSheet.apply')}
+      </Button>
+      <Button type="button" variant="outline" disabled={disabled} onClick={handleResetFilters}>
+        {t('filterSheet.reset')}
+      </Button>
+    </div>
   );
 
   if (variant === 'modal') {
@@ -501,9 +503,9 @@ export function ScannerFiltersPanel({
           showCloseButton={false}
           showOverlay
           aria-modal="true"
-          className="bg-elevated w-full p-0 sm:w-[480px] sm:max-w-[480px]"
+          className="bg-elevated w-full gap-0 p-0 sm:w-[480px] sm:max-w-[480px]"
         >
-          <div className="bg-elevated sticky top-0 z-10 flex items-center justify-between gap-2 border-b p-4">
+          <div className="bg-elevated flex shrink-0 items-center justify-between gap-2 border-b p-4">
             <SheetTitle>{t('filterSheet.title')}</SheetTitle>
             <SheetClose
               render={<Button variant="ghost" size="icon-sm" aria-label={t('filterSheet.close')} />}
@@ -512,6 +514,7 @@ export function ScannerFiltersPanel({
             </SheetClose>
           </div>
           {form}
+          {actions}
         </SheetContent>
       </Sheet>
     );
@@ -523,9 +526,9 @@ export function ScannerFiltersPanel({
         side="right"
         showCloseButton={false}
         showOverlay={false}
-        className="overflow-y-auto duration-[180ms] data-[side=right]:w-full motion-reduce:transition-none data-[side=right]:sm:w-[400px] data-[side=right]:sm:max-w-[400px]"
+        className="gap-0 duration-[180ms] data-[side=right]:w-full motion-reduce:transition-none data-[side=right]:sm:w-[400px] data-[side=right]:sm:max-w-[400px]"
       >
-        <div className="flex items-center justify-between gap-2 p-4 pb-0">
+        <div className="flex shrink-0 items-center justify-between gap-2 p-4 pb-0">
           <SheetTitle>{t('filterSheet.title')}</SheetTitle>
           <SheetClose
             render={<Button variant="ghost" size="icon-sm" />}
@@ -535,6 +538,7 @@ export function ScannerFiltersPanel({
           </SheetClose>
         </div>
         {form}
+        {actions}
       </SheetContent>
     </Sheet>
   );

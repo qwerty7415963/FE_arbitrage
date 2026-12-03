@@ -7,6 +7,7 @@ import { DEFAULT_TRADER_PERIOD, type TraderDetail, type TraderPeriod } from '@/t
 
 export interface TraderDetailOptions {
   period?: TraderPeriod;
+  venue?: string;
   enabled?: boolean;
   initialData?: TraderDetail;
 }
@@ -30,11 +31,12 @@ export function useTraderDetail(
 ): UseTraderDetailResult {
   const wallet = walletAddress.toLowerCase();
   const period = options.period ?? DEFAULT_TRADER_PERIOD;
+  const venue = options.venue;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
 
   const query = useQuery({
-    queryKey: ['trader-detail', wallet, period],
-    queryFn: () => fetchTraderDetail(wallet, { period }),
+    queryKey: ['trader-detail', wallet, period, ...(venue ? [venue] : [])],
+    queryFn: () => fetchTraderDetail(wallet, { period, ...(venue ? { venue } : {}) }),
     enabled,
     initialData: options.initialData,
     // Selective retry on transient failures (429/408/5xx, max 2); otherwise fail fast to error UI with manual retry.

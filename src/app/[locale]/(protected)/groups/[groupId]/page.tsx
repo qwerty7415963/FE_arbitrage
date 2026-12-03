@@ -77,7 +77,6 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   const [followFilter, setFollowFilter] = useState<'all' | 'following' | 'not_following'>('all');
   const [members, setMembers] = useState<TraderMember[]>([]);
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [editAlias, setEditAlias] = useState('');
   const [editNote, setEditNote] = useState('');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -217,7 +216,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
     const needle = search.trim().toLowerCase();
     if (!needle) return list;
     return list.filter((m) =>
-      [m.wallet_address, m.display_name, m.alias, m.note]
+      [m.wallet_address, m.display_name, m.note]
         .filter(Boolean)
         .some((v) => (v as string).toLowerCase().includes(needle)),
     );
@@ -271,14 +270,12 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
 
   function startEdit(member: TraderMember) {
     setEditingKey(`${member.venue}:${member.wallet_address}`);
-    setEditAlias(member.alias ?? '');
     setEditNote(member.note ?? '');
     setMembersError(null);
   }
 
   function cancelEdit() {
     setEditingKey(null);
-    setEditAlias('');
     setEditNote('');
   }
 
@@ -290,7 +287,6 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
         {
           venue: member.venue,
           wallet_address: member.wallet_address,
-          alias: editAlias.trim(),
           note: editNote.trim(),
         },
       ]);
@@ -786,7 +782,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                     <tr className="border-b text-left">
                       <th className="p-2">{t('member')}</th>
                       <th className="p-2">{t('venue')}</th>
-                      <th className="p-2">{t('alias')}</th>
+                      <th className="p-2">{t('note')}</th>
                       <th className="p-2">{tt('colRoi')}</th>
                       <th className="p-2">{tt('colPnl')}</th>
                       <th className="p-2">{tt('colWinRate')}</th>
@@ -814,15 +810,6 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                                 }}
                               >
                                 <Input
-                                  aria-label={`${t('alias')} ${m.wallet_address}`}
-                                  value={editAlias}
-                                  maxLength={100}
-                                  placeholder={t('alias')}
-                                  className="h-8"
-                                  disabled={isSavingEdit}
-                                  onChange={(e) => setEditAlias(e.target.value)}
-                                />
-                                <Input
                                   aria-label={`${t('note')} ${m.wallet_address}`}
                                   value={editNote}
                                   maxLength={500}
@@ -833,10 +820,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                                 />
                               </div>
                             ) : (
-                              <>
-                                <div>{m.alias ?? '—'}</div>
-                                {m.note && <div className="text-xs">{m.note}</div>}
-                              </>
+                              <div>{m.note ?? '—'}</div>
                             )}
                           </td>
                           <td className="p-2">

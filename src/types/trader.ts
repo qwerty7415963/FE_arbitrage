@@ -219,7 +219,6 @@ export interface GroupPerformanceResponse {
 export interface GroupPositionWallet {
   wallet_address: string;
   display_name: string | null;
-  alias: string | null;
   side: 'LONG' | 'SHORT';
   size: number;
   entry_price: number | null;
@@ -421,7 +420,6 @@ export interface TraderMember {
   venue: string;
   wallet_address: string;
   display_name: string | null;
-  alias: string | null;
   note: string | null;
   metrics: PeriodMetrics | null;
   is_followed?: boolean;
@@ -578,7 +576,6 @@ export type LiveActivityItem = LiveLimitItem | LiveFillItem | LiveCloseItem;
 export interface MemberInput {
   venue: string;
   wallet_address: string;
-  alias?: string;
   note?: string;
 }
 
@@ -1162,6 +1159,8 @@ export interface BucketDetail {
 export interface BucketWalletRow {
   address: string;
   display_name: string | null;
+  alias?: string | null;
+  data_status?: string | null;
   perp_equity: number;
   position_value: number | null;
   leverage: number;

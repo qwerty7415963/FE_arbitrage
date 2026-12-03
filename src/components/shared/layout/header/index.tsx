@@ -5,6 +5,7 @@ import { Link } from '@/i18n/navigation';
 import { ConnectWalletButton } from '@/components/shared/auth/connect-wallet-button';
 import { LanguageSwitcher } from '@/components/shared/language-switcher';
 import { ThemeToggle } from '@/components/shared/theme/theme-toggle';
+import { GlobalSearch } from '@/components/shared/search/global-search';
 
 export function Header() {
   const t = useTranslations('common');
@@ -18,19 +19,18 @@ export function Header() {
         <span className="text-base font-semibold lg:text-lg">{t('appName')}</span>
       </Link>
 
-      <div className="ml-auto flex items-center gap-1 lg:gap-2">
-        <div className="preserve-control-size language-switcher lg:hidden">
-          <LanguageSwitcher />
-        </div>
+      <div className="mx-2 flex min-w-0 flex-1 items-center lg:mx-4">
+        <GlobalSearch />
+      </div>
+
+      <div className="flex items-center gap-1 lg:gap-2">
         <div className="hidden sm:block">
           <ThemeToggle />
         </div>
-        <ConnectWalletButton />
-        <div className="preserve-control-size hidden items-center gap-2 lg:flex">
-          <div className="language-switcher">
-            <LanguageSwitcher />
-          </div>
+        <div className="preserve-control-size language-switcher">
+          <LanguageSwitcher />
         </div>
+        <ConnectWalletButton />
       </div>
     </header>
   );

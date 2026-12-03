@@ -3,6 +3,12 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { useThemeStore } from '@/lib/stores/theme';
 
 const OPTIONS = [
@@ -15,22 +21,25 @@ export function ThemeToggle() {
   const mode = useThemeStore((state) => state.mode);
   const setMode = useThemeStore((state) => state.setMode);
   const t = useTranslations('theme');
+  const ActiveIcon = OPTIONS.find((option) => option.mode === mode)?.icon ?? Monitor;
 
   return (
-    <div role="group" aria-label={t('toggle')} className="inline-flex items-center gap-1">
-      {OPTIONS.map(({ mode: optionMode, icon: Icon, key }) => (
-        <Button
-          key={optionMode}
-          type="button"
-          variant={mode === optionMode ? 'secondary' : 'ghost'}
-          size="sm"
-          aria-pressed={mode === optionMode}
-          aria-label={t(key)}
-          onClick={() => setMode(optionMode)}
-        >
-          <Icon className="h-4 w-4" />
-        </Button>
-      ))}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={t('toggle')} />}>
+        <ActiveIcon className="h-4 w-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {OPTIONS.map(({ mode: optionMode, icon: Icon, key }) => (
+          <DropdownMenuItem
+            key={optionMode}
+            aria-current={mode === optionMode}
+            onClick={() => setMode(optionMode)}
+          >
+            <Icon className="h-4 w-4" />
+            {t(key)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

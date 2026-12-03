@@ -32,6 +32,24 @@
     "themeSystem": "System",
     "toggleTheme": "Toggle theme"
   },
+  "search": {
+    "placeholder": "Search wallets and markets...",
+    "dialogTitle": "Search",
+    "open": "Open search",
+    "wallets": "Wallets",
+    "markets": "Markets",
+    "recent": "Recent searches",
+    "clearRecent": "Clear",
+    "loading": "Searching...",
+    "noResults": "No results for \"{query}\"",
+    "results": "Search results",
+    "error": "Search failed. Please try again.",
+    "retry": "Retry",
+    "minChars": "Keep typing to search (at least 2 characters).",
+    "hint": "Search wallets and markets.",
+    "watched": "Watched",
+    "resultsStatus": "{count} results found"
+  },
   "auth": {
     "connectFailed": "Failed to connect wallet"
   },

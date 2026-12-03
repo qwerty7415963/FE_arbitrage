@@ -15,6 +15,20 @@ async function seedAuth(page: Page) {
       }),
     }),
   );
+  await page.route('**/api/v1/auth/refresh', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          access_token: 'test-token',
+          expires_at: Date.now() + 3_600_000,
+          user: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+        },
+      }),
+    }),
+  );
 }
 
 async function openFilters(page: Page) {
@@ -392,8 +406,7 @@ test.describe('Group Detail Membership', () => {
     venue: 'hyperliquid',
     wallet_address: '0x1234567890abcdef1234567890abcdef12345678',
     display_name: 'Smart Money',
-    alias: 'whale-1',
-    note: null,
+    note: 'watch',
     metrics: {
       wallet_address: '0x1234567890abcdef1234567890abcdef12345678',
       venue: 'hyperliquid',
@@ -449,11 +462,11 @@ test.describe('Group Detail Membership', () => {
     await expect(page.getByText('+12.50%')).toBeVisible();
   });
 
-  test('shows display name and alias', async ({ page }) => {
+  test('shows display name and note', async ({ page }) => {
     await mockDetail(page, [mockMember]);
     await page.goto('/en/groups/g1?tab=members');
     await expect(page.getByText('Smart Money')).toBeVisible();
-    await expect(page.getByText('whale-1')).toBeVisible();
+    await expect(page.getByText('watch', { exact: true })).toBeVisible();
   });
 
   test('shows empty state when there are no members', async ({ page }) => {
@@ -491,7 +504,7 @@ test.describe('Group Detail Membership', () => {
     );
   });
 
-  test('edits member alias and note inline', async ({ page }) => {
+  test('edits member note inline', async ({ page }) => {
     await mockDetail(page, [mockMember]);
     let patched: Record<string, unknown> | null = null;
     let gets = 0;
@@ -512,7 +525,6 @@ test.describe('Group Detail Membership', () => {
     await page
       .getByRole('button', { name: 'Edit member 0x1234567890abcdef1234567890abcdef12345678' })
       .click();
-    await page.getByLabel(/Alias 0x1234/).fill('whale-2');
     await page.getByLabel(/Note 0x1234/).fill('top trader');
     await page.getByRole('button', { name: 'Save' }).click();
     await expect
@@ -522,7 +534,6 @@ test.describe('Group Detail Membership', () => {
           {
             venue: 'hyperliquid',
             wallet_address: '0x1234567890abcdef1234567890abcdef12345678',
-            alias: 'whale-2',
             note: 'top trader',
           },
         ],

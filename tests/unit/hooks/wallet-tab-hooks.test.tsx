@@ -34,6 +34,14 @@ vi.mock('@/lib/trader-activity-ws', async (importOriginal) => {
   };
 });
 
+vi.mock('@/lib/wallet-live', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/wallet-live')>();
+  return {
+    ...actual,
+    subscribeWalletLive: vi.fn(() => vi.fn()),
+  };
+});
+
 const WALLET = '0xABCDEF123456789012345678901234567890ABCD';
 const WALLET_LOWER = WALLET.toLowerCase();
 
@@ -230,5 +238,68 @@ describe('wallet tab hooks', () => {
       .getAll()
       .map((query) => query.queryKey);
     expect(keys).toContainEqual(['trader-performance', WALLET_LOWER, '7D', 'perps', true]);
+  });
+
+  it('useTraderPositions forwards venue and keys the query by it', async () => {
+    vi.mocked(fetchTraderPositions).mockResolvedValue({
+      summary: null,
+      positions: [],
+      data_status: 'ready',
+      as_of: null,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function venueWrapper({ children }: { children: React.ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+    const { result } = renderHook(() => useTraderPositions(WALLET, { venue: 'binance' }), {
+      wrapper: venueWrapper,
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(vi.mocked(fetchTraderPositions).mock.calls[0][1]).toEqual({
+      sort: 'coin',
+      dir: 'asc',
+      venue: 'binance',
+    });
+    const keys = client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey);
+    expect(keys).toContainEqual(['trader-positions', WALLET_LOWER, 'coin', 'asc', 'binance']);
+  });
+
+  it('useTraderPerformance forwards venue and keys the query by it', async () => {
+    vi.mocked(fetchTraderPerformance).mockResolvedValue({
+      period: '30D',
+      metrics: null,
+      equity: [],
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    function venueWrapper({ children }: { children: React.ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    }
+    const { result } = renderHook(() => useTraderPerformance(WALLET, { venue: 'binance' }), {
+      wrapper: venueWrapper,
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(vi.mocked(fetchTraderPerformance).mock.calls[0][1]).toEqual({
+      period: '30D',
+      mode: 'perps',
+      seriesOnly: false,
+      venue: 'binance',
+    });
+    const keys = client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey);
+    expect(keys).toContainEqual([
+      'trader-performance',
+      WALLET_LOWER,
+      '30D',
+      'perps',
+      false,
+      'binance',
+    ]);
   });
 });
