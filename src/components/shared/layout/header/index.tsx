@@ -24,18 +24,13 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-1 lg:gap-2">
-        <div className="preserve-control-size language-switcher lg:hidden">
-          <LanguageSwitcher />
-        </div>
         <div className="hidden sm:block">
           <ThemeToggle />
         </div>
-        <ConnectWalletButton />
-        <div className="preserve-control-size hidden items-center gap-2 lg:flex">
-          <div className="language-switcher">
-            <LanguageSwitcher />
-          </div>
+        <div className="preserve-control-size language-switcher">
+          <LanguageSwitcher />
         </div>
+        <ConnectWalletButton />
       </div>
     </header>
   );
