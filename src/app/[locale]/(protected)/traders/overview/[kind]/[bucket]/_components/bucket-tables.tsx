@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { cn } from 'cn';
 import { useRouter } from '@/i18n/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
@@ -21,6 +22,12 @@ import { useBucketWallets } from '@/hooks/use-bucket-wallets';
 import { useBucketMarkets } from '@/hooks/use-bucket-markets';
 import { formatUsd, formatPercent, formatInteger } from '@/lib/trader-format';
 import { AssetIcon } from '@/components/shared/asset-icon';
+import { CopyAddress } from '@/components/shared/traders/copy-address';
+import {
+  STATUS_CLASSES,
+  STATUS_LABEL_KEYS,
+  isDataStatus,
+} from '@/components/shared/traders/trader-status';
 import { Pagination } from '@/components/shared/pagination';
 import { stripDexPrefix } from '@/lib/asset-meta';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
@@ -265,7 +272,36 @@ export function BucketTables(props: BucketTablesProps) {
                       }}
                       aria-label={t('viewWallet', { address: r.address })}
                     >
-                      <TableCell title={r.address}>{r.display_name ?? r.address}</TableCell>
+                      <TableCell title={r.address}>
+                        <div className="flex items-center gap-3">
+                          <div className="bg-surface-tertiary text-text-primary flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+                            {(r.alias || r.display_name || r.address || '?')
+                              .charAt(0)
+                              .toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            {(r.alias || r.display_name) && (
+                              <div className="truncate font-bold">{r.alias ?? r.display_name}</div>
+                            )}
+                            <div className="text-muted-foreground flex items-center gap-1.5 whitespace-nowrap">
+                              <CopyAddress address={r.address} />
+                              {isDataStatus(r.data_status) && (
+                                <span
+                                  role="img"
+                                  className={cn(
+                                    'shrink-0 text-xs leading-none',
+                                    STATUS_CLASSES[r.data_status],
+                                  )}
+                                  title={tAll(STATUS_LABEL_KEYS[r.data_status] as never)}
+                                  aria-label={tAll(STATUS_LABEL_KEYS[r.data_status] as never)}
+                                >
+                                  <span aria-hidden="true">●</span>
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </TableCell>
                       <TableCell>{formatUsd(r.perp_equity) ?? '—'}</TableCell>
                       <TableCell>{formatUsd(r.position_value) ?? '—'}</TableCell>
                       <TableCell>{formatPercent(r.win_rate, 1) ?? '—'}</TableCell>

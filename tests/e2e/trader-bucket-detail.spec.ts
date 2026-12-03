@@ -45,6 +45,8 @@ const mockWallets = [
   {
     address: '0x1111111111111111111111111111111111111111',
     display_name: 'Trader One',
+    alias: 'Ví vàng',
+    data_status: 'ready',
     perp_equity: 1000,
     position_value: 500,
     leverage: 2,
@@ -173,6 +175,15 @@ test.describe('Trader Bucket Detail', () => {
     await expect(page.getByTestId('bucket-treemap').getByText('BTC')).toBeVisible();
     await expect(page.getByTestId('bucket-treemap').getByText('+$10.00')).toBeVisible();
     await expect(page.getByTestId('bucket-treemap').getByText('UPNL').first()).toBeVisible();
+  });
+
+  test('wallet address cell shows alias, short address and status', async ({ page }) => {
+    await seedAuth(page);
+    await mockBucketDetail(page);
+    await page.goto('/en/traders/overview/pnl/profitable');
+    await expect(page.getByText('Ví vàng')).toBeVisible();
+    await expect(page.getByText('0x1111...1111')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Ready' })).toBeVisible();
   });
 
   test('wallets sort and markets search', async ({ page }) => {

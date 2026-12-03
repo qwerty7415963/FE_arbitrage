@@ -531,7 +531,7 @@ describe('traders service', () => {
       vi.mocked(apiClient.apiClient)
         .mockResolvedValueOnce({ success: true, data: { updated: 1 } })
         .mockResolvedValueOnce({ success: true });
-      const members = [{ venue: 'hyperliquid', wallet_address: '0x1', alias: 'w1', note: '' }];
+      const members = [{ venue: 'hyperliquid', wallet_address: '0x1', note: 'watch' }];
       expect(await updateGroupMembers('g1', members)).toEqual({ updated: 1 });
       const [url, options] = vi.mocked(apiClient.apiClient).mock.calls[0] as [string, RequestInit];
       expect(url).toBe('/api/v1/trader-groups/g1/members');

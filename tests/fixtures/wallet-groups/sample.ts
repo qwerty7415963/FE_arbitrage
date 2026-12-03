@@ -131,7 +131,6 @@ export const sampleGroupPositions: GroupPositionsResponse = {
         {
           wallet_address: '0xabc123',
           display_name: 'Smart Money',
-          alias: 'whale-1',
           side: 'LONG',
           size: 1.2,
           entry_price: 60000,

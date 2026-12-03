@@ -1074,3 +1074,4 @@ reviewing diffs â€” never blindly.
 ### Changelog
 
 - 2026-12-03: Global Search FE (contract v1.0): search types/service/hook, recent searches (localStorage, cap 8), header inline search + mobile/Ctrl+K dialog, keyboard/a11y combobox, wallet detail `?venue=` plumbing, en/vi `search` namespace. No BE changes, no commits.
+- 2026-12-03: Trader alias unification: group member alias removed from UI/types (note remains), only follow alias remains; bucket-detail wallet address cell now shows avatar, alias/display name, short address + copy, and data-status dot (scanner parity). Tests: bucket-tables, group-detail-page, groups E2E, trader-bucket-detail E2E.
