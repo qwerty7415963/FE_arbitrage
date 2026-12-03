@@ -22,6 +22,7 @@ import { useTraderTransfers } from '@/hooks/use-trader-transfers';
 
 export interface TransfersSectionProps {
   walletAddress: string;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -29,10 +30,10 @@ function usd(value: number | null | undefined): string {
   return formatUsd(value) ?? '—';
 }
 
-export function TransfersSection({ walletAddress, enabled = true }: TransfersSectionProps) {
+export function TransfersSection({ walletAddress, venue, enabled = true }: TransfersSectionProps) {
   const t = useTranslations('traders');
   const { transfers, isLoading, error, fetchNextPage, refetch, hasMore, isFetchingNextPage } =
-    useTraderTransfers(walletAddress, { enabled });
+    useTraderTransfers(walletAddress, { enabled, ...(venue ? { venue } : {}) });
 
   if (isLoading && transfers.length === 0) {
     return (

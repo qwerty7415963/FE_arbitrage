@@ -32,6 +32,24 @@
     "themeSystem": "Hệ thống",
     "toggleTheme": "Chuyển giao diện"
   },
+  "search": {
+    "placeholder": "Tìm ví và thị trường...",
+    "dialogTitle": "Tìm kiếm",
+    "open": "Mở tìm kiếm",
+    "wallets": "Ví",
+    "markets": "Thị trường",
+    "recent": "Tìm kiếm gần đây",
+    "clearRecent": "Xóa",
+    "loading": "Đang tìm kiếm...",
+    "noResults": "Không có kết quả cho \"{query}\"",
+    "results": "Kết quả tìm kiếm",
+    "error": "Tìm kiếm thất bại. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "minChars": "Nhập thêm để tìm kiếm (ít nhất 2 ký tự).",
+    "hint": "Tìm ví và thị trường.",
+    "watched": "Đang theo dõi",
+    "resultsStatus": "Tìm thấy {count} kết quả"
+  },
   "auth": {
     "connectFailed": "Kết nối ví thất bại"
   },

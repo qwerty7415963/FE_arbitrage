@@ -22,6 +22,7 @@ import { WalletStatementHeader } from './wallet-statement-header';
 import { WalletPerformanceStrip } from './wallet-performance-strip';
 import {
   DEFAULT_TRADER_PERIOD,
+  DEFAULT_VENUE,
   type PerformanceSnapshot,
   type PositionSnapshot,
   type TraderDetail,
@@ -32,6 +33,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 export interface ClientDetailPageProps {
   address?: string;
   period?: TraderPeriod;
+  venue?: string;
   initialDetail?: TraderDetail | null;
   initialPerformance?: PerformanceSnapshot | null;
 }
@@ -41,6 +43,7 @@ type DetailError = 'traderNotFound' | 'unknownError';
 export default function ClientDetailPage({
   address: addressProp,
   period: periodProp,
+  venue: venueProp,
   initialDetail,
   initialPerformance: _initialPerformance,
 }: ClientDetailPageProps) {
@@ -49,6 +52,7 @@ export default function ClientDetailPage({
   const router = useRouter();
   const t = useTranslations('traders');
   const address = addressProp ?? params.address ?? '';
+  const requestedVenue = venueProp ?? DEFAULT_VENUE;
 
   const [period, setPeriod] = useState<TraderPeriod>(periodProp ?? DEFAULT_TRADER_PERIOD);
   const [positionsSnapshot, setPositionsSnapshot] = useState<PositionSnapshot | null>(null);
@@ -61,13 +65,14 @@ export default function ClientDetailPage({
     refetch: refetchDetail,
   } = useTraderDetail(wallet, {
     period,
+    venue: requestedVenue,
     enabled: addressValid,
     initialData: initialDetail ?? undefined,
   });
-  const activity = useTraderActivity(wallet);
-  const venue = detail?.registry?.venue ?? '';
-  const followStatus = useFollowStatus(venue, wallet);
-  const { follow, unfollow, toggleNotify, rename } = useWalletFollowActions(venue, wallet);
+  const activity = useTraderActivity(wallet, { venue: requestedVenue });
+  const resolvedVenue = venueProp ?? detail?.registry?.venue ?? DEFAULT_VENUE;
+  const followStatus = useFollowStatus(resolvedVenue, wallet);
+  const { follow, unfollow, toggleNotify, rename } = useWalletFollowActions(resolvedVenue, wallet);
   const unfollowConfirm = useUnfollowConfirm();
   const requireAuth = useAuthStore((s) => s.requireAuth);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -159,10 +164,13 @@ export default function ClientDetailPage({
               telegramConnected={telegramConnected}
               onToggleFollow={() => {
                 if (!requireAuth()) return;
-                const venue = registry.venue;
                 if (isFollowed) {
                   unfollowConfirm.requestUnfollow(
-                    { venue, wallet, label: walletAlias || registry?.display_name || wallet },
+                    {
+                      venue: resolvedVenue,
+                      wallet,
+                      label: walletAlias || registry?.display_name || wallet,
+                    },
                     () => unfollow.mutate(),
                   );
                 } else {
@@ -190,6 +198,7 @@ export default function ClientDetailPage({
                 <WalletTabs
                   walletAddress={address.toLowerCase()}
                   period={period}
+                  venue={requestedVenue}
                   onPeriodChange={setPeriod}
                   onPositionsSnapshot={setPositionsSnapshot}
                 />

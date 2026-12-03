@@ -28,6 +28,7 @@ import type { OrderStatusFilter } from '@/types/trader';
 
 export interface OrdersSectionProps {
   walletAddress: string;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -35,12 +36,13 @@ function usd(value: number | null | undefined): string {
   return formatUsd(value) ?? '—';
 }
 
-export function OrdersSection({ walletAddress, enabled = true }: OrdersSectionProps) {
+export function OrdersSection({ walletAddress, venue, enabled = true }: OrdersSectionProps) {
   const t = useTranslations('traders');
   const [status, setStatus] = useState<OrderStatusFilter>('open');
   const { orders, isLoading, error, refetch } = useTraderOrders(walletAddress, {
     status,
     enabled,
+    ...(venue ? { venue } : {}),
   });
 
   if (isLoading && !orders) {

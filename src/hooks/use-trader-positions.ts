@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTraderPositions } from '@/services/traders';
 import { sortPositionsClient } from '@/lib/position-sort';
@@ -14,6 +14,7 @@ import { shouldRetryTraderQuery, traderRetryDelay } from '@/lib/trader-retry';
 import {
   DEFAULT_POSITION_DIR,
   DEFAULT_POSITION_SORT,
+  DEFAULT_VENUE,
   type PositionSnapshot,
   type PositionSortKey,
   type SortDirection,
@@ -22,6 +23,7 @@ import {
 export interface TraderPositionsOptions {
   sort?: PositionSortKey;
   dir?: SortDirection;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -46,6 +48,8 @@ export function useTraderPositions(
   const wallet = walletAddress.toLowerCase();
   const sort = options.sort ?? DEFAULT_POSITION_SORT;
   const dir = options.dir ?? DEFAULT_POSITION_DIR;
+  const venue = options.venue;
+  const wsEnabled = (venue ?? DEFAULT_VENUE) === DEFAULT_VENUE;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
   const queryClient = useQueryClient();
   const [wsLive, setWsLive] = useState(false);
@@ -55,11 +59,19 @@ export function useTraderPositions(
   const zeroStreakRef = useRef<ZeroStreak>(INITIAL_ZERO_STREAK);
   const manualRefetchRef = useRef(false);
 
+  const queryKey = useMemo(
+    () => ['trader-positions', wallet, sort, dir, ...(venue ? [venue] : [])],
+    [wallet, sort, dir, venue],
+  );
+
   const query = useQuery({
-    queryKey: ['trader-positions', wallet, sort, dir],
+    queryKey,
     queryFn: async () => {
-      const incoming = await fetchTraderPositions(wallet, { sort, dir });
-      const key = ['trader-positions', wallet, sort, dir];
+      const incoming = await fetchTraderPositions(wallet, {
+        sort,
+        dir,
+        ...(venue ? { venue } : {}),
+      });
 
       if (manualRefetchRef.current) {
         manualRefetchRef.current = false;
@@ -69,7 +81,7 @@ export function useTraderPositions(
         return incoming;
       }
 
-      const current = queryClient.getQueryData<PositionSnapshot>(key);
+      const current = queryClient.getQueryData<PositionSnapshot>(queryKey);
       const decision = decidePositionSnapshot(current, incoming, zeroStreakRef.current);
       zeroStreakRef.current = decision.streak;
       setZeroCount(decision.streak.count);
@@ -87,12 +99,13 @@ export function useTraderPositions(
     placeholderData: (previousData, previousQuery) => {
       const prevKey = previousQuery?.queryKey as unknown[] | undefined;
       const prevWallet = Array.isArray(prevKey) && prevKey.length > 1 ? prevKey[1] : undefined;
-      if (prevWallet !== wallet) return undefined;
+      const prevVenue = Array.isArray(prevKey) && prevKey.length > 4 ? prevKey[4] : undefined;
+      if (prevWallet !== wallet || prevVenue !== venue) return undefined;
       return previousData as PositionSnapshot | undefined;
     },
     refetchInterval: (q) => {
       if (q.state.status === 'error') return false;
-      return wsLive ? 0 : 60_000;
+      return wsEnabled && wsLive ? 0 : 60_000;
     },
   });
 
@@ -101,14 +114,13 @@ export function useTraderPositions(
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setZeroCount(0);
     setIsRefreshing(false);
-  }, [wallet, sort, dir]);
+  }, [wallet, sort, dir, venue]);
 
   useEffect(() => {
-    if (!wallet) return;
-    const key = ['trader-positions', wallet, sort, dir];
+    if (!wallet || !wsEnabled) return;
 
     const applySnapshot = (snapshot: PositionSnapshot) => {
-      const current = queryClient.getQueryData<PositionSnapshot>(key);
+      const current = queryClient.getQueryData<PositionSnapshot>(queryKey);
       const decision = decidePositionSnapshot(current, snapshot, zeroStreakRef.current);
       zeroStreakRef.current = decision.streak;
       setZeroCount(decision.streak.count);
@@ -117,7 +129,7 @@ export function useTraderPositions(
       if (decision.ignore) return;
 
       const sorted = sortPositionsClient(snapshot.positions, sort, dir);
-      queryClient.setQueryData<PositionSnapshot>(key, {
+      queryClient.setQueryData<PositionSnapshot>(queryKey, {
         ...snapshot,
         positions: sorted,
       });
@@ -132,7 +144,7 @@ export function useTraderPositions(
       onStatus: (status) => setWsLive(status === 'connected'),
     });
     return unsub;
-  }, [wallet, sort, dir, queryClient]);
+  }, [wallet, sort, dir, wsEnabled, queryKey, queryClient]);
 
   return {
     snapshot: query.data ?? null,
@@ -142,7 +154,7 @@ export function useTraderPositions(
       manualRefetchRef.current = true;
       void query.refetch();
     },
-    live: wsLive ? 'connected' : 'disconnected',
+    live: wsEnabled && wsLive ? 'connected' : 'disconnected',
     isRefreshing,
     refreshing: isRefreshing,
     isUpdating: isRefreshing,

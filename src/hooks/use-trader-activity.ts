@@ -9,6 +9,11 @@ import type {
   WalletConnectionStatus,
   WalletOrderEvent,
 } from '@/types/trader';
+import { DEFAULT_VENUE } from '@/types/trader';
+
+export interface TraderActivityOptions {
+  venue?: string;
+}
 
 export interface UseTraderActivityResult {
   items: LiveActivityItem[];
@@ -28,23 +33,29 @@ function itemTimeMs(item: LiveActivityItem): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-export function useTraderActivity(walletAddress: string): UseTraderActivityResult {
+export function useTraderActivity(
+  walletAddress: string,
+  options: TraderActivityOptions = {},
+): UseTraderActivityResult {
   const wallet = walletAddress.toLowerCase();
+  const venue = options.venue;
+  const wsEnabled = (venue ?? DEFAULT_VENUE) === DEFAULT_VENUE;
   const [orders, setOrders] = useState<WalletOrderEvent[]>([]);
   const [fills, setFills] = useState<ActivityFill[]>([]);
   const [closes, setCloses] = useState<ActivityTrade[]>([]);
   const [live, setLive] = useState<string>('disconnected');
   const [connection, setConnection] = useState<WalletConnectionStatus | null>(null);
-  const [prevWallet, setPrevWallet] = useState(wallet);
-  if (prevWallet !== wallet) {
-    setPrevWallet(wallet);
+  const [prevKey, setPrevKey] = useState(`${wallet}:${venue ?? ''}`);
+  const nextKey = `${wallet}:${venue ?? ''}`;
+  if (prevKey !== nextKey) {
+    setPrevKey(nextKey);
     setOrders([]);
     setFills([]);
     setCloses([]);
   }
 
   useEffect(() => {
-    if (!wallet) return;
+    if (!wallet || !wsEnabled) return;
     const unsub = subscribeWalletLive(wallet, ['activity', 'orders'], {
       onBootstrap: (channel, data) => {
         if (channel !== 'activity') return;
@@ -69,7 +80,7 @@ export function useTraderActivity(walletAddress: string): UseTraderActivityResul
       onStatus: (status) => setLive(status),
     });
     return unsub;
-  }, [wallet]);
+  }, [wallet, wsEnabled]);
 
   const items = useMemo<LiveActivityItem[]>(() => {
     const merged: LiveActivityItem[] = [
@@ -95,8 +106,8 @@ export function useTraderActivity(walletAddress: string): UseTraderActivityResul
 
   return {
     items,
-    live: live as string,
-    connection,
-    isLoading: live !== 'connected',
+    live: wsEnabled ? (live as string) : 'disconnected',
+    connection: wsEnabled ? connection : null,
+    isLoading: wsEnabled && live !== 'connected',
   };
 }

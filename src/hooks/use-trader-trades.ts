@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchTraderActivity } from '@/services/traders';
 import { subscribeWalletLive } from '@/lib/wallet-live';
@@ -9,6 +9,7 @@ import {
   ACTIVITY_LIMIT_DEFAULT,
   DEFAULT_ACTIVITY_DIR,
   DEFAULT_ACTIVITY_SORT,
+  DEFAULT_VENUE,
   type ActivityCounts,
   type ActivityPage,
   type ActivityResultFilter,
@@ -26,6 +27,7 @@ export interface TraderTradesOptions {
   result?: ActivityResultFilter;
   side?: ActivitySideFilter;
   limit?: number;
+  venue?: string;
   enabled?: boolean;
 }
 
@@ -63,12 +65,17 @@ export function useTraderTrades(
   const result = options.result ?? 'all';
   const side = options.side ?? 'all';
   const limit = options.limit ?? ACTIVITY_LIMIT_DEFAULT;
+  const venue = options.venue;
+  const wsEnabled = (venue ?? DEFAULT_VENUE) === DEFAULT_VENUE;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
   const [live, setLive] = useState<string>('disconnected');
   const [connection, setConnection] = useState<WalletConnectionStatus | null>(null);
   const [wsLive, setWsLive] = useState(false);
   const queryClient = useQueryClient();
-  const queryKey = ['trader-trades', wallet, sort, dir, result, side, limit];
+  const queryKey = useMemo(
+    () => ['trader-trades', wallet, sort, dir, result, side, limit, ...(venue ? [venue] : [])],
+    [wallet, sort, dir, result, side, limit, venue],
+  );
 
   const query = useInfiniteQuery({
     queryKey,
@@ -80,6 +87,7 @@ export function useTraderTrades(
         side,
         limit,
         cursor: pageParam,
+        ...(venue ? { venue } : {}),
       });
       if (pageParam === undefined && isErrorEmptyPage(res)) {
         const cached = queryClient.getQueryData<{ pages?: ActivityPage[] }>(queryKey);
@@ -96,12 +104,12 @@ export function useTraderTrades(
     staleTime: 30_000,
     refetchInterval: (q) => {
       if (q.state.status === 'error') return false;
-      return wsLive ? 0 : 60_000;
+      return wsEnabled && wsLive ? 0 : 60_000;
     },
   });
 
   useEffect(() => {
-    if (!wallet || !enabled) return;
+    if (!wallet || !enabled || !wsEnabled) return;
     const unsub = subscribeWalletLive(wallet, ['trades', 'activity'], {
       onBootstrap: (channel, data) => {
         if (channel !== 'trades') return;
@@ -161,8 +169,7 @@ export function useTraderTrades(
       onConnection: (status) => setConnection(status),
     });
     return unsub;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wallet, enabled, queryClient, sort, dir, result, side, limit]);
+  }, [wallet, enabled, wsEnabled, queryClient, sort, dir, result, side, limit, venue, queryKey]);
 
   const pages = query.data?.pages ?? [];
   const trades = pages.flatMap((page) => page?.rows ?? []);
@@ -188,7 +195,7 @@ export function useTraderTrades(
     dataStatus,
     asOf,
     partial,
-    live,
-    connection,
+    live: wsEnabled ? live : 'disconnected',
+    connection: wsEnabled ? connection : null,
   };
 }

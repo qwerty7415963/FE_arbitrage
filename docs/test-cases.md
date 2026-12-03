@@ -1040,3 +1040,36 @@ reviewing diffs â€” never blindly.
 
 - Admin audit page renders empty states for audit events and opportunities
 - Retention cleanup requires typed confirmation CLEANUP
+
+## Global Search (2026-12-03)
+
+### Coverage Summary
+
+| Module                             | File                                                                          | Tests |
+| ---------------------------------- | ----------------------------------------------------------------------------- | ----- |
+| `lib/recent-searches.ts`           | `tests/unit/lib/recent-searches.test.ts`                                      | 5     |
+| `services/search.ts`               | `tests/unit/services/search.test.ts`                                          | 3     |
+| `components/shared/search/*`       | `tests/unit/components/global-search.test.tsx`                                | 8     |
+| Wallet detail venue propagation    | `tests/unit/components/trader-detail-page.test.tsx`, `wallet-tabs.test.tsx`   | +2    |
+| Wallet tab hooks venue propagation | `tests/unit/hooks/wallet-tab-hooks.test.tsx`, `use-trader-positions.test.tsx` | +3    |
+
+### Unit cases
+
+- Recent searches: exact contract shape, newest-first, dedupe by id, cap 8, corrupt JSON ignored, clear/remove.
+- Search service: public `/api/v1/search/suggest`, `q` + `limit`, auth disabled, abort signal passed, limit clamped 1..10, missing groups -> `[]`.
+- Global search UI: 250ms debounce, wallet/market groups, venue badges, watched badge, wallet/market redirects with `?venue=`, ArrowUp/Down + Enter + Escape, recent list + clear, empty/error + retry, Ctrl/Cmd+K dialog.
+- Wallet detail: requested `venue` reaches detail/performance/activity queries and every tab hook/query key; non-Hyperliquid venues skip the wallet WebSocket subscription.
+
+### E2E cases (`tests/e2e/global-search.spec.ts`)
+
+| #         | Case                                   | Expected                                                        |
+| --------- | -------------------------------------- | --------------------------------------------------------------- |
+| GS-E2E-01 | Inline search wallet result            | `/en/traders/{address}?venue=hyperliquid`                       |
+| GS-E2E-02 | Recent search persists after reload    | Recent label visible with stored `hyperscan.recent-searches.v1` |
+| GS-E2E-03 | Ctrl/Cmd+K opens dialog, select market | `/en/traders/markets/BTC?venue=hyperliquid`                     |
+| GS-E2E-04 | Empty query result                     | `No results for "zzz"`                                          |
+| GS-E2E-05 | Search endpoint error                  | Error message + Retry button                                    |
+
+### Changelog
+
+- 2026-12-03: Global Search FE (contract v1.0): search types/service/hook, recent searches (localStorage, cap 8), header inline search + mobile/Ctrl+K dialog, keyboard/a11y combobox, wallet detail `?venue=` plumbing, en/vi `search` namespace. No BE changes, no commits.

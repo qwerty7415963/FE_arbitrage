@@ -14,14 +14,15 @@ export interface UseTraderBalancesResult {
 
 export function useTraderBalances(
   walletAddress: string,
-  options: { enabled?: boolean } = {},
+  options: { venue?: string; enabled?: boolean } = {},
 ): UseTraderBalancesResult {
   const wallet = walletAddress.toLowerCase();
+  const venue = options.venue;
   const enabled = (options.enabled ?? true) && wallet.length > 0;
 
   const query = useQuery({
-    queryKey: ['trader-balances', wallet],
-    queryFn: () => fetchTraderBalances(wallet),
+    queryKey: ['trader-balances', wallet, ...(venue ? [venue] : [])],
+    queryFn: () => fetchTraderBalances(wallet, { ...(venue ? { venue } : {}) }),
     enabled,
     // Selective retry on transient failures (429/408/5xx, max 2); otherwise fail fast to error UI with manual retry.
     retry: shouldRetryTraderQuery,

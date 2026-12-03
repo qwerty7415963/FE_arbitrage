@@ -27,13 +27,14 @@ import { stripDexPrefix } from '@/lib/asset-meta';
 
 export interface FillsSectionProps {
   walletAddress: string;
+  venue?: string;
   enabled?: boolean;
 }
 
-export function FillsSection({ walletAddress, enabled = true }: FillsSectionProps) {
+export function FillsSection({ walletAddress, venue, enabled = true }: FillsSectionProps) {
   const t = useTranslations('traders');
   const { fills, isLoading, error, fetchNextPage, refetch, hasMore, isFetchingNextPage } =
-    useTraderFills(walletAddress, { enabled });
+    useTraderFills(walletAddress, { enabled, ...(venue ? { venue } : {}) });
 
   if (isLoading && fills.length === 0) {
     return (
