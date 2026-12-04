@@ -4,8 +4,12 @@ import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MarketDetailPage from '@/app/[locale]/(protected)/traders/markets/[market]/page';
 import { useMarketDetail } from '@/hooks/use-market-detail';
+import { useMarketWallets } from '@/hooks/use-market-wallets';
+import { defaultUtcDayRange } from '@/lib/date-range';
 import type { MarketDetailResponse } from '@/types/trader';
 import enMessages from '@/messages/en.json';
+
+const defaultParams = 'venue=hyperliquid&from=2026-01-01T00:00:00.000Z&to=2026-01-08T00:00:00.000Z';
 
 const nav = vi.hoisted(() => ({
   params: new URLSearchParams(
@@ -107,6 +111,7 @@ function renderPage() {
 describe('MarketDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    nav.params = new URLSearchParams(defaultParams);
     vi.mocked(useMarketDetail).mockReturnValue({
       data: detailData,
       isLoading: false,
@@ -123,6 +128,19 @@ describe('MarketDetailPage', () => {
     expect(screen.getByTestId('market-wallet-table')).toBeInTheDocument();
     expect(screen.getByText('Trader One')).toBeInTheDocument();
     expect(screen.getByText('Tracked wallets · Synced')).toBeInTheDocument();
+  });
+
+  it('uses default UTC day boundaries when the URL has no range', () => {
+    nav.params = new URLSearchParams('venue=hyperliquid');
+    const expected = defaultUtcDayRange();
+    renderPage();
+
+    expect(useMarketWallets).toHaveBeenCalledWith(
+      'BTC',
+      expect.objectContaining({ from: expected.from, to: expected.to }),
+    );
+    expect(expected.from).toMatch(/T00:00:00\.000Z$/);
+    expect(expected.to).toMatch(/T23:59:59\.999Z$/);
   });
 
   it('does not render the leverage row', async () => {

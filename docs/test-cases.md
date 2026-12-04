@@ -953,6 +953,13 @@ reviewing diffs â€” never blindly.
 - 2026-11-18: Contract v2.4 overview split: /overview returns cards without series; new /overview/series endpoint; FE adds fetchTraderOverviewSeries, useTraderOverviewSeries, OverviewTab series skeleton; cards render before series. Tests: services/traders, use-trader-overview, trader-overview.
 - 2026-12-03: Overview fixed to a single 30D realized-PnL view. Removed the period selector and period/pnl_metric/series_days query params from `/overview` and `/overview/series`; FE now calls each with `venue` only. Tests: services/traders, use-trader-overview, trader-overview E2E (no period selector, no period param).
 
+### Market detail stable date range (2026-12-03)
+
+- `src/lib/date-range.ts` normalizes `from` to UTC start-of-day and `to` to UTC end-of-day (`23:59:59.999Z`); the default range covers 7 UTC days.
+- Applied in market detail `page.tsx` (default range + URL-read normalization) and `market-wallet-table.tsx` (picker change, reset, queried range) so query keys and URLs are stable for the same selected days.
+- Unit: `tests/unit/lib/date-range.test.ts` (6), `tests/unit/components/market-wallet-table.test.tsx` (4), `tests/unit/components/market-detail-page.test.tsx` (+1 default range).
+- E2E: `tests/e2e/trader-market-detail.spec.ts` — wallet table loads and a date-range change refetches with normalized UTC boundaries and stable URL params.
+
 ## Changelog
 
 - Converted wallet detail page to RSC with client fallback; updated trader-detail-page unit test to cover client fallback component.
