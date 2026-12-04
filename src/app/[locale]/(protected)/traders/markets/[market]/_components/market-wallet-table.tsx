@@ -19,6 +19,12 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
+import {
+  defaultUtcDayRange,
+  endOfUtcDay,
+  normalizeUtcDayRange,
+  startOfUtcDay,
+} from '@/lib/date-range';
 import type { MarketWalletRow } from '@/types/trader';
 
 export interface MarketWalletTableProps {
@@ -49,8 +55,10 @@ export function MarketWalletTable(props: MarketWalletTableProps) {
   const [page, setPage] = useState(Number(searchParams.get('page') ?? '1') || 1);
   const [limit, setLimit] = useState(Number(searchParams.get('limit') ?? '20') || 20);
 
-  const from = props.from ?? searchParams.get('from') ?? undefined;
-  const to = props.to ?? searchParams.get('to') ?? undefined;
+  const rawFrom = props.from ?? searchParams.get('from') ?? undefined;
+  const rawTo = props.to ?? searchParams.get('to') ?? undefined;
+  const from = rawFrom ? startOfUtcDay(rawFrom) : undefined;
+  const to = rawTo ? endOfUtcDay(rawTo) : undefined;
 
   const wallets = useMarketWallets(market, {
     venue,
@@ -107,9 +115,7 @@ export function MarketWalletTable(props: MarketWalletTableProps) {
   };
 
   const resetFilters = () => {
-    const now = new Date();
-    const f = new Date(now.getTime() - 7 * 86400000).toISOString();
-    const tt = now.toISOString();
+    const { from: f, to: tt } = defaultUtcDayRange();
     setWinRateMin('');
     setTradesMin('');
     setSort('volume');
@@ -162,8 +168,9 @@ export function MarketWalletTable(props: MarketWalletTableProps) {
           from={from ?? ''}
           to={to ?? ''}
           onChange={(r) => {
+            const range = normalizeUtcDayRange(r.from, r.to);
             setPage(1);
-            pushParams({ from: r.from, to: r.to, page: 1 });
+            pushParams({ from: range.from, to: range.to, page: 1 });
           }}
         />
         <label className="flex flex-col text-xs">

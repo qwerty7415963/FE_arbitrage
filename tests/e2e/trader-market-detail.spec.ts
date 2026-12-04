@@ -71,7 +71,7 @@ const mockWallets = [
   },
 ];
 
-async function mockMarketDetail(page: Page) {
+async function mockMarketDetail(page: Page, walletRequests?: URL[]) {
   await page.route(/\/api\/v1\/traders\/markets\/BTC(\?|$)/, (route) =>
     route.fulfill({
       status: 200,
@@ -86,8 +86,9 @@ async function mockMarketDetail(page: Page) {
       }),
     }),
   );
-  await page.route(/\/api\/v1\/traders\/markets\/BTC\/wallets/, (route) =>
-    route.fulfill({
+  await page.route(/\/api\/v1\/traders\/markets\/BTC\/wallets/, (route) => {
+    walletRequests?.push(new URL(route.request().url()));
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -95,8 +96,8 @@ async function mockMarketDetail(page: Page) {
         data: mockWallets,
         meta: { page: 1, total: 1, total_pages: 1, limit: 20, has_more: false },
       }),
-    }),
-  );
+    });
+  });
 }
 
 test.describe('Trader Market Detail', () => {
@@ -108,6 +109,32 @@ test.describe('Trader Market Detail', () => {
     await expect(page.getByTestId('market-header')).toBeVisible();
     await expect(page.getByTestId('market-snapshot-ribbon')).toBeVisible();
     await expect(page.getByTestId('market-wallet-table')).toBeVisible();
+    await expect(page.getByText('Trader One')).toBeVisible();
+  });
+
+  test('date range change refetches with normalized UTC day boundaries', async ({ page }) => {
+    const walletRequests: URL[] = [];
+    await seedAuth(page);
+    await mockMarketDetail(page, walletRequests);
+    await page.goto('/en/traders/markets/BTC?venue=hyperliquid');
+
+    await expect(page.getByText('Trader One')).toBeVisible();
+    await expect.poll(() => walletRequests.length).toBeGreaterThan(0);
+
+    const table = page.getByTestId('market-wallet-table');
+    await table.getByRole('button', { name: /→/ }).click();
+    await page.getByRole('button', { name: '30D' }).click();
+
+    await expect.poll(() => walletRequests.length).toBeGreaterThan(1);
+    const latest = walletRequests.at(-1) as URL;
+    expect(latest.searchParams.get('from')).toMatch(/T00:00:00\.000Z$/);
+    expect(latest.searchParams.get('to')).toMatch(/T23:59:59\.999Z$/);
+
+    await expect
+      .poll(() => new URL(page.url()).searchParams.get('from'))
+      .toMatch(/T00:00:00\.000Z$/);
+    await expect.poll(() => new URL(page.url()).searchParams.get('to')).toMatch(/T23:59:59\.999Z$/);
+
     await expect(page.getByText('Trader One')).toBeVisible();
   });
 });

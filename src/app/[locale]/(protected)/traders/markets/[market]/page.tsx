@@ -9,12 +9,7 @@ import { MarketHeader } from './_components/market-header';
 import { MarketSnapshotRibbon } from './_components/market-snapshot-ribbon';
 import { MarketWalletTable } from './_components/market-wallet-table';
 import { useMarketDetail } from '@/hooks/use-market-detail';
-
-function defaultRange() {
-  const to = new Date();
-  const from = new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000);
-  return { from: from.toISOString(), to: to.toISOString() };
-}
+import { defaultUtcDayRange, normalizeUtcDayRange } from '@/lib/date-range';
 
 export default function MarketDetailPage() {
   return (
@@ -32,9 +27,15 @@ function MarketDetailContent() {
   const market = params.market ? decodeURIComponent(params.market) : '';
   const venue = searchParams.get('venue') ?? 'hyperliquid';
 
-  const defaults = useMemo(() => defaultRange(), []);
-  const from = searchParams.get('from') ?? defaults.from;
-  const to = searchParams.get('to') ?? defaults.to;
+  const defaults = useMemo(() => defaultUtcDayRange(), []);
+  const { from, to } = useMemo(
+    () =>
+      normalizeUtcDayRange(
+        searchParams.get('from') ?? defaults.from,
+        searchParams.get('to') ?? defaults.to,
+      ),
+    [defaults, searchParams],
+  );
 
   const detail = useMarketDetail(market, { venue, from, to });
 
