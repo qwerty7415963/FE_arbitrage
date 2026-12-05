@@ -357,6 +357,7 @@ function GroupsPageContent() {
         onOpenChange={setDeleteOpen}
         group={deleting}
         onSuccess={handleDeleteSuccess}
+        isLastGroup={overview?.total_groups === 1}
       />
     </div>
   );

@@ -146,7 +146,16 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     );
     nav.address = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     vi.mocked(fetchTraderDetail).mockResolvedValue(detail);
-    vi.mocked(listTraderGroups).mockResolvedValue([]);
+    vi.mocked(listTraderGroups).mockResolvedValue([
+      {
+        id: 'g1',
+        user_id: 'u1',
+        name: 'Main',
+        description: null,
+        member_count: 0,
+        notify_enabled: false,
+      },
+    ]);
     vi.mocked(fetchTraderPositions).mockResolvedValue({
       summary: null,
       positions: [],
@@ -269,8 +278,10 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     await screen.findByRole('heading', { name: 'Smart Money' });
     const follow = await screen.findByRole('button', { name: 'Follow' });
     await user.click(follow);
-    expect(await screen.findByRole('button', { name: 'Unfollow' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
     rejectFollow(new ApiError(500, 'COMMON-901', 'failed'));
+    expect(await screen.findByText(/Internal server error/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument());
   });
 
@@ -281,6 +292,7 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     await user.click(screen.getByRole('button', { name: 'Back to scanner' }));
     expect(nav.back).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Follow' }));
+    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
     expect(followWallet).toHaveBeenCalledTimes(1);
   });
 

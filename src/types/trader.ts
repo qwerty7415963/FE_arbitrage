@@ -1423,3 +1423,10 @@ export interface FollowStatus {
   followed_at?: string;
   telegram_connected?: boolean;
 }
+
+export interface NotificationPreferences {
+  liquidation_warnings: boolean;
+  order_algo_fills: boolean;
+  deposits_withdrawals: boolean;
+  updated_at?: string;
+}

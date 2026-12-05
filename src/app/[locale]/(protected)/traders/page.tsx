@@ -33,6 +33,7 @@ import { TraderTable } from '@/components/shared/traders/trader-table';
 import { useFollowKeys, useFollowMutations } from '@/hooks/use-follows';
 import { TraderMobileList } from './_components/trader-mobile-list';
 import { AddToTraderGroupModal } from '@/components/shared/traders/add-to-trader-group-modal';
+import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
 import { saveSavedSearch } from '@/lib/trader-saved-searches';
 import {
   DEFAULT_SORT_BY,
@@ -117,6 +118,8 @@ function ScannerContent() {
   });
   const [addOpen, setAddOpen] = useState(false);
   const [addMembers, setAddMembers] = useState<MemberInput[]>([]);
+  const [followOpen, setFollowOpen] = useState(false);
+  const [followMembers, setFollowMembers] = useState<MemberInput[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
@@ -524,12 +527,13 @@ function ScannerContent() {
                   size="sm"
                   onClick={() => {
                     const byAddress = new Map(rows.map((r) => [r.wallet_address, r]));
-                    follow.mutate({
-                      wallets: selected.map((a) => ({
+                    setFollowMembers(
+                      selected.map((a) => ({
                         venue: byAddress.get(a)?.venue ?? 'hyperliquid',
                         wallet_address: a,
                       })),
-                    });
+                    );
+                    setFollowOpen(true);
                   }}
                 >
                   {t('follow')}
@@ -613,6 +617,15 @@ function ScannerContent() {
         members={addMembers}
         defaultGroupId={groupParam}
         onSuccess={() => setSelected([])}
+      />
+
+      <FollowGroupDialog
+        open={followOpen}
+        onOpenChange={setFollowOpen}
+        onConfirm={async (groupId) => {
+          await follow.mutateAsync({ wallets: followMembers, groupId });
+          setSelected([]);
+        }}
       />
     </div>
   );
