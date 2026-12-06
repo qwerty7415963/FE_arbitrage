@@ -151,7 +151,7 @@ export function AddToTraderGroupModal({
       setAdded(res.added);
       if (followToo && submitMembers.length > 0) {
         try {
-          await followWallets(submitMembers);
+          await followWallets(submitMembers, undefined, selectedGroupId);
         } catch {
           // ignore follow errors; group add already succeeded
         }

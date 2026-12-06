@@ -86,8 +86,8 @@ export function useWalletFollowActions(venue: string, wallet: string) {
   };
 
   const follow = useMutation({
-    mutationFn: ({ notifyEnabled }: { notifyEnabled?: boolean } = {}) =>
-      followWallet(venue, wallet, notifyEnabled),
+    mutationFn: ({ notifyEnabled, groupId }: { notifyEnabled?: boolean; groupId?: string } = {}) =>
+      followWallet(venue, wallet, notifyEnabled, groupId),
     onMutate: async () => {
       await qc.cancelQueries({ queryKey: statusKey });
       const prev = snapshot();
@@ -231,10 +231,12 @@ export function useFollowMutations() {
     mutationFn: ({
       wallets,
       notifyEnabled,
+      groupId,
     }: {
       wallets: Parameters<typeof followWallets>[0];
       notifyEnabled?: boolean;
-    }) => followWallets(wallets, notifyEnabled),
+      groupId?: string;
+    }) => followWallets(wallets, notifyEnabled, groupId),
     onSuccess: invalidate,
     onError: reportError,
   });

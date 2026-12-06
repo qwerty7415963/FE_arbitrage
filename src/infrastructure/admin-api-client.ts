@@ -105,7 +105,6 @@ export async function adminApiClient<T>(
       ...fetchOptions,
       headers,
       signal: controller.signal,
-      credentials: 'include',
     });
     clearTimeout(timeoutId);
     if (response.status === 401 && !_retry) {

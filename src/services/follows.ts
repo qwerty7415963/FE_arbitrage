@@ -57,9 +57,13 @@ export async function getFollowOverview(period = '30D'): Promise<FollowOverview>
 export async function followWallets(
   wallets: MemberInput[],
   notifyEnabled?: boolean,
+  groupId?: string,
 ): Promise<{ followed: number; skipped: number }> {
-  const body: { wallets: MemberInput[]; notify_enabled?: boolean } = { wallets };
+  const body: { wallets: MemberInput[]; notify_enabled?: boolean; group_id?: string } = {
+    wallets,
+  };
   if (notifyEnabled !== undefined) body.notify_enabled = notifyEnabled;
+  if (groupId) body.group_id = groupId;
   const res = await apiClient<ApiResponse<{ followed: number; skipped: number }>>(BASE, {
     method: 'POST',
     body: JSON.stringify(body),
@@ -87,12 +91,16 @@ export async function followWallet(
   venue: string,
   wallet: string,
   notifyEnabled?: boolean,
+  groupId?: string,
 ): Promise<{ followed: number; skipped: number }> {
+  const body: { notify_enabled?: boolean; group_id?: string } = {};
+  if (notifyEnabled !== undefined) body.notify_enabled = notifyEnabled;
+  if (groupId) body.group_id = groupId;
   const res = await apiClient<ApiResponse<{ followed: number; skipped: number }>>(
     `${BASE}/${encodeURIComponent(venue)}/${encodeURIComponent(wallet)}`,
     {
       method: 'PUT',
-      body: JSON.stringify(notifyEnabled === undefined ? {} : { notify_enabled: notifyEnabled }),
+      body: JSON.stringify(body),
     },
   );
   return { followed: res.data?.followed ?? 0, skipped: res.data?.skipped ?? 0 };

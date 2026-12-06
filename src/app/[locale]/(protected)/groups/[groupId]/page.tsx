@@ -21,6 +21,7 @@ import {
 import { useAuthStore } from '@/lib/stores/auth';
 import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
 import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
+import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
 import { useFollowMutations } from '@/hooks/use-follows';
 import { useTelegramStatus } from '@/hooks/use-telegram';
 import { useAuthGate } from '@/hooks/use-auth-gate';
@@ -78,6 +79,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   const [members, setMembers] = useState<TraderMember[]>([]);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editNote, setEditNote] = useState('');
+  const [followTarget, setFollowTarget] = useState<TraderMember | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const searchParams = useSearchParams();
@@ -888,14 +890,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                                           ),
                                       );
                                     } else {
-                                      follow.mutate(
-                                        {
-                                          wallets: [
-                                            { venue: m.venue, wallet_address: m.wallet_address },
-                                          ],
-                                        },
-                                        { onSuccess: () => fetchMembers() },
-                                      );
+                                      setFollowTarget(m);
                                     }
                                   }}
                                 >
@@ -950,6 +945,22 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
         onSkipChange={unfollowConfirm.setSkipChecked}
         onConfirm={unfollowConfirm.confirm}
         onCancel={unfollowConfirm.cancel}
+      />
+
+      <FollowGroupDialog
+        open={followTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setFollowTarget(null);
+        }}
+        inGroupIds={[groupId]}
+        onConfirm={async (groupId) => {
+          if (!followTarget) return;
+          await follow.mutateAsync({
+            wallets: [{ venue: followTarget.venue, wallet_address: followTarget.wallet_address }],
+            groupId,
+          });
+          fetchMembers();
+        }}
       />
     </div>
   );

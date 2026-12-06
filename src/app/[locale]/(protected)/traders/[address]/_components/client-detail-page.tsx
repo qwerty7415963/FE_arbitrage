@@ -11,6 +11,7 @@ import { useTraderDetail } from '@/hooks/use-trader-detail';
 import { useFollowStatus, useWalletFollowActions } from '@/hooks/use-follows';
 import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
 import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
+import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
 import { useAuthStore } from '@/lib/stores/auth';
 import { useTelegramStatus } from '@/hooks/use-telegram';
 
@@ -56,6 +57,7 @@ export default function ClientDetailPage({
 
   const [period, setPeriod] = useState<TraderPeriod>(periodProp ?? DEFAULT_TRADER_PERIOD);
   const [positionsSnapshot, setPositionsSnapshot] = useState<PositionSnapshot | null>(null);
+  const [followDialogOpen, setFollowDialogOpen] = useState(false);
   const addressValid = isValidWalletAddress(address);
   const wallet = addressValid ? address.toLowerCase() : '';
   const {
@@ -174,7 +176,7 @@ export default function ClientDetailPage({
                     () => unfollow.mutate(),
                   );
                 } else {
-                  follow.mutate({});
+                  setFollowDialogOpen(true);
                 }
               }}
               onToggleNotify={() => {
@@ -216,6 +218,13 @@ export default function ClientDetailPage({
           </div>
         )
       )}
+
+      <FollowGroupDialog
+        open={followDialogOpen}
+        onOpenChange={setFollowDialogOpen}
+        inGroupIds={inGroups.map((g) => g.id)}
+        onConfirm={(groupId) => follow.mutateAsync({ groupId })}
+      />
 
       <UnfollowConfirmDialog
         target={unfollowConfirm.target}

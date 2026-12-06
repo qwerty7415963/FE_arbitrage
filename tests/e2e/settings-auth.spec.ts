@@ -31,8 +31,9 @@ test.describe('Settings global 401 policy', () => {
     await page.goto('/en/settings');
 
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await page.getByRole('tab', { name: 'Alerts' }).click();
     await expect(
-      page.getByText('Connect your wallet to manage Telegram notifications.'),
+      page.getByText('Connect your wallet to manage Telegram notifications.').first(),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Connect Wallet' }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
@@ -72,6 +73,7 @@ test.describe('Settings global 401 policy', () => {
     );
     await page.keyboard.press('Escape');
 
+    await page.getByRole('tab', { name: 'Alerts' }).click();
     const banner = page.getByRole('status');
     await expect(banner).toContainText('Your session has expired');
     await expect(
