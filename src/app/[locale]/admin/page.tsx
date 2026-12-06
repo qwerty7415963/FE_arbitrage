@@ -35,7 +35,13 @@ export default function AdminOverviewPage() {
             <ErrorState message={String(healthQuery.error)} onRetry={() => healthQuery.refetch()} />
           ) : (
             <div className="mt-2 flex items-center gap-2">
-              <StatusBadge severity={healthQuery.data?.status === 'ok' ? 'success' : 'neutral'}>
+              <StatusBadge
+                severity={
+                  healthQuery.data?.status === 'ok' || healthQuery.data?.status === 'healthy'
+                    ? 'success'
+                    : 'neutral'
+                }
+              >
                 {healthQuery.data?.status ?? 'unknown'}
               </StatusBadge>
             </div>

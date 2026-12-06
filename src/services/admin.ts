@@ -1,4 +1,5 @@
-import { adminApiClient, adminApiClientNoAuth } from '@/infrastructure/admin-api-client';
+import { adminApiClient } from '@/infrastructure/admin-api-client';
+import * as authService from '@/services/auth';
 import type { ApiResponse } from '@/types/api';
 import type { AuthResponse, UserResponse } from '@/types/auth';
 import type {
@@ -18,7 +19,6 @@ import type {
   RefreshLogosResponse,
 } from '@/types/admin';
 
-const AUTH_BASE = '/v1/auth';
 const ADMIN_BASE = '/v1/admin';
 
 export async function login(email: string, password: string): Promise<AuthResponse>;
@@ -31,35 +31,19 @@ export async function login(
     typeof emailOrData === 'string'
       ? { email: emailOrData, password: password ?? '' }
       : emailOrData;
-  const res = await adminApiClientNoAuth<ApiResponse<AuthResponse>>(`${AUTH_BASE}/login`, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-    credentials: 'include',
-  });
-  if (!res.data) throw new Error('No data returned');
-  return res.data;
+  return authService.login(payload);
 }
 
 export async function getMe(): Promise<UserResponse> {
-  const res = await adminApiClient<ApiResponse<UserResponse>>(`${AUTH_BASE}/me`);
-  if (!res.data) throw new Error('No data returned');
-  return res.data;
+  return authService.getMe();
 }
 
 export async function refresh(): Promise<AuthResponse> {
-  const res = await adminApiClientNoAuth<ApiResponse<AuthResponse>>(`${AUTH_BASE}/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-  if (!res.data) throw new Error('No data returned');
-  return res.data;
+  return authService.refresh();
 }
 
 export async function logout(): Promise<void> {
-  await adminApiClient<ApiResponse<null>>(`${AUTH_BASE}/logout`, {
-    method: 'POST',
-    credentials: 'include',
-  });
+  return authService.logout();
 }
 
 export async function getSettings(): Promise<AdminSettings> {
@@ -88,7 +72,15 @@ export async function getHealth(): Promise<HealthResponse> {
   for (const path of candidates) {
     try {
       const res = await adminApiClient<unknown>(path, { auth: false });
-      if (res && typeof res === 'object') return res as HealthResponse;
+      if (res && typeof res === 'object') {
+        const body = res as { data?: unknown; status?: unknown };
+        if (body.data && typeof body.data === 'object') {
+          return body.data as HealthResponse;
+        }
+        if ('status' in body) {
+          return body as HealthResponse;
+        }
+      }
     } catch {
       // try next
     }
@@ -103,9 +95,16 @@ export async function getHealth(): Promise<HealthResponse> {
 }
 
 export async function getRealtimeStatus(): Promise<RealtimeStatus> {
-  const res = await adminApiClient<ApiResponse<RealtimeStatus>>(`${ADMIN_BASE}/realtime/status`);
-  if (!res.data) throw new Error('No data returned');
-  return res.data;
+  const res = await adminApiClient<Partial<ApiResponse<RealtimeStatus>> & Record<string, unknown>>(
+    `${ADMIN_BASE}/realtime/status`,
+  );
+  if (res && typeof res === 'object' && res.data && typeof res.data === 'object') {
+    return res.data;
+  }
+  if (res && typeof res === 'object') {
+    return res as RealtimeStatus;
+  }
+  throw new Error('No data returned');
 }
 
 // ---- Watched markets ----

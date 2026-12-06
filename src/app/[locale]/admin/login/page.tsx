@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/lib/stores/auth';
 import { setAccessToken } from '@/lib/token';
 import * as adminService from '@/services/admin';
-import { ApiError } from '@/infrastructure/admin-api-client';
+import { ApiError } from '@/infrastructure/api-client';
 
 export default function AdminLoginPage() {
   const router = useRouter();

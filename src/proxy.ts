@@ -17,6 +17,18 @@ const intlMiddleware = createMiddleware({
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+function adminApiOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_ADMIN_API_BASE_URL;
+  if (raw) {
+    try {
+      return new URL(raw).origin;
+    } catch {
+      /* ignore malformed value */
+    }
+  }
+  return isDev ? 'http://localhost:8081' : '';
+}
+
 function buildCsp(nonce: string): string {
   const scriptSrc = [
     "'self'",
@@ -25,13 +37,24 @@ function buildCsp(nonce: string): string {
     ...(isDev ? ["'unsafe-eval'"] : []),
   ].join(' ');
 
+  const connectSrc = [
+    "'self'",
+    'wss://api.hyperscanai.xyz',
+    'https://challenges.cloudflare.com',
+    'ws:',
+    'wss:',
+    adminApiOrigin(),
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
     "style-src 'self' 'unsafe-inline' https://api.fontshare.com",
     "font-src 'self' data: https://api.fontshare.com",
     "img-src 'self' data: blob:",
-    "connect-src 'self' wss://api.hyperscanai.xyz https://challenges.cloudflare.com ws: wss:",
+    `connect-src ${connectSrc}`,
     'frame-src https://challenges.cloudflare.com https://verify.walletconnect.com https://verify.walletconnect.org',
     "object-src 'none'",
     "base-uri 'self'",

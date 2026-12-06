@@ -17,6 +17,16 @@ export async function getMe(): Promise<UserResponse> {
   return res.data;
 }
 
+export async function login(data: { email: string; password: string }): Promise<AuthResponse> {
+  const res = await apiClientNoAuth<ApiResponse<AuthResponse>>(`${AUTH_BASE}/login`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+    credentials: 'include',
+  });
+  if (!res.data) throw new Error('No data returned');
+  return res.data;
+}
+
 export async function refresh(): Promise<AuthResponse> {
   const res = await apiClientNoAuth<ApiResponse<AuthResponse>>(`${AUTH_BASE}/refresh`, {
     method: 'POST',
