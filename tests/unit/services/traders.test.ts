@@ -491,11 +491,11 @@ describe('traders service', () => {
         .mockResolvedValueOnce({ success: true, data: [] });
       expect(await listGroupMembers('g1')).toEqual([]);
       expect(vi.mocked(apiClient.apiClient).mock.calls[0][0]).toBe(
-        '/api/v1/trader-groups/g1/members?period=30D',
+        '/api/v1/trader-groups/g1/members?period=30D&page_size=100',
       );
       await listGroupMembers('g1', '7D');
       expect(vi.mocked(apiClient.apiClient).mock.calls[1][0]).toBe(
-        '/api/v1/trader-groups/g1/members?period=7D',
+        '/api/v1/trader-groups/g1/members?period=7D&page_size=100',
       );
     });
 

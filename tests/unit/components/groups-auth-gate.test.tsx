@@ -121,6 +121,7 @@ describe('Groups auth gate', () => {
     vi.mocked(getTraderGroup).mockReset();
     vi.mocked(listGroupMembers).mockReset();
     vi.mocked(listTraderGroups).mockReset();
+    vi.mocked(listTraderGroups).mockResolvedValue([]);
     vi.mocked(listTraderGroupsDetailed).mockReset();
     vi.mocked(getStatus).mockReset();
     vi.mocked(getStatus).mockResolvedValue({

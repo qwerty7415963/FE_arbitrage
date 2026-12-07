@@ -55,10 +55,10 @@ export function GroupExposure({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b text-left">
+          <tr className="border-border-subtle text-muted-foreground border-b text-left text-xs">
             <th className="p-2">{t('coin')}</th>
             <th className="p-2 text-right">{t('longExposure')}</th>
             <th className="p-2 text-right">{t('shortExposure')}</th>
@@ -75,7 +75,10 @@ export function GroupExposure({
             const longPct = total > 0 ? (row.long_ntl / total) * 100 : null;
             const shortPct = total > 0 ? (row.short_ntl / total) * 100 : null;
             return (
-              <tr key={row.coin} className="border-b last:border-0">
+              <tr
+                key={row.coin}
+                className="border-border-subtle hover:bg-interactive-hover border-b last:border-0"
+              >
                 <td className="p-2 font-medium">{row.coin}</td>
                 <td className="p-2 text-right tabular-nums">{formatUsd(row.long_ntl) ?? '—'}</td>
                 <td className="p-2 text-right tabular-nums">{formatUsd(row.short_ntl) ?? '—'}</td>

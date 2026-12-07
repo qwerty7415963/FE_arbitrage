@@ -4,7 +4,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { ApiError } from '@/infrastructure/api-client';
 import { mapErrorCode } from '@/lib/error-mapping';
 import {
@@ -39,6 +48,7 @@ export function GroupAlertsPanel({ groupId }: GroupAlertsPanelProps) {
   const [eventsHasMore, setEventsHasMore] = useState(false);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<GroupAlert | null>(null);
 
   const loadAlerts = useCallback(async () => {
     setIsLoading(true);
@@ -110,11 +120,17 @@ export function GroupAlertsPanel({ groupId }: GroupAlertsPanelProps) {
     setDialogOpen(true);
   }
 
-  async function handleDelete(alert: GroupAlert) {
-    if (!window.confirm(t('deleteAlertConfirm'))) return;
+  function handleDelete(alert: GroupAlert) {
+    setDeleteTarget(alert);
+  }
+
+  async function confirmDelete() {
+    const alert = deleteTarget;
+    if (!alert) return;
     try {
       await deleteGroupAlert(alert.id);
       setAlerts((prev) => prev.filter((a) => a.id !== alert.id));
+      setDeleteTarget(null);
     } catch (err) {
       setError(err);
     }
@@ -215,11 +231,23 @@ export function GroupAlertsPanel({ groupId }: GroupAlertsPanelProps) {
                   </td>
                   <td className="p-2 text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="icon-xs" onClick={() => handleEdit(a)}>
-                        {t('editAlert')}
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('editAlert')}
+                        title={t('editAlert')}
+                        onClick={() => handleEdit(a)}
+                      >
+                        <PencilIcon className="h-4 w-4" />
                       </Button>
-                      <Button variant="ghost" size="icon-xs" onClick={() => handleDelete(a)}>
-                        {t('deleteAlert')}
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={t('deleteAlert')}
+                        title={t('deleteAlert')}
+                        onClick={() => handleDelete(a)}
+                      >
+                        <Trash2Icon className="h-4 w-4" />
                       </Button>
                     </div>
                   </td>
@@ -296,6 +324,28 @@ export function GroupAlertsPanel({ groupId }: GroupAlertsPanelProps) {
         alert={editing}
         onSuccess={handleDialogSuccess}
       />
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>{t('deleteAlert')}</DialogTitle>
+            <DialogDescription>{t('deleteAlertConfirm')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
+              {t('cancel')}
+            </Button>
+            <Button variant="destructive" onClick={confirmDelete}>
+              {t('delete')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

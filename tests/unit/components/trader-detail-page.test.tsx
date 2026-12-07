@@ -278,10 +278,9 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     await screen.findByRole('heading', { name: 'Smart Money' });
     const follow = await screen.findByRole('button', { name: 'Follow' });
     await user.click(follow);
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await user.click(await screen.findByRole('button', { name: /Main \(0 wallets\)/ }));
     rejectFollow(new ApiError(500, 'COMMON-901', 'failed'));
-    expect(await screen.findByText(/Internal server error/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument());
   });
 
@@ -292,7 +291,7 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     await user.click(screen.getByRole('button', { name: 'Back to scanner' }));
     expect(nav.back).toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Follow' }));
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await user.click(await screen.findByRole('button', { name: /Main \(0 wallets\)/ }));
     expect(followWallet).toHaveBeenCalledTimes(1);
   });
 

@@ -200,9 +200,13 @@ test.describe('Follow group selector', () => {
     await page.getByRole('button', { name: 'Follow' }).click();
     const dialog = page.locator('[data-slot="dialog-content"]');
     await expect(dialog.getByText('Choose a group')).toBeVisible();
-    await expect(dialog.getByRole('radio', { name: /Main/ })).toBeChecked();
 
-    await dialog.getByRole('button', { name: 'Confirm' }).click();
+    // No default target: nothing is followed until a group is tapped.
+    const mainGroup = dialog.getByRole('button', { name: /Main/ });
+    await expect(mainGroup).toBeVisible();
+    expect(putBodies).toHaveLength(0);
+
+    await mainGroup.click();
 
     await expect.poll(() => putBodies.length).toBe(1);
     expect(putBodies[0]).toMatchObject({ group_id: 'g1' });
