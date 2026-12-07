@@ -19,10 +19,8 @@ import {
 } from '@/services/traders';
 import { useTraderGroups, useUpdateTraderGroup } from '@/hooks/use-trader-groups';
 import { useAuthStore } from '@/lib/stores/auth';
-import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
-import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
-import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
 import { useFollowMutations } from '@/hooks/use-follows';
+import { AddToTraderGroupModal } from '@/components/shared/traders/add-to-trader-group-modal';
 import { useTelegramStatus } from '@/hooks/use-telegram';
 import { useAuthGate } from '@/hooks/use-auth-gate';
 import { ConnectWalletButton } from '@/components/shared/auth/connect-wallet-button';
@@ -35,16 +33,18 @@ import {
   formatSignedUsd,
   formatUsd,
 } from '@/lib/trader-format';
-import { groupFractionToPercent } from '@/lib/metric-units';
 import type { GroupPositionsResponse, GroupStats, TraderGroup, TraderMember } from '@/types/trader';
+import { cn } from 'cn';
 import {
+  BellIcon,
+  BellOffIcon,
   CheckIcon,
+  FolderPlusIcon,
   PencilIcon,
   RadarIcon,
+  RefreshCwIcon,
   Trash2Icon,
   XIcon,
-  UserRoundCheckIcon,
-  UserRoundPlusIcon,
 } from 'lucide-react';
 import { GroupForm } from '../_components/group-form';
 import { DeleteGroupDialog } from '../_components/delete-group-dialog';
@@ -52,9 +52,28 @@ import { GroupPerformanceChart } from './_components/group-performance-chart';
 import { GroupExposure } from './_components/group-exposure';
 import { GroupActivityTimeline } from './_components/group-activity-timeline';
 import { GroupAlertsPanel } from './_components/group-alerts-panel';
+import { GroupKpiStrip } from './_components/group-kpi-strip';
+import { GroupDetailSidebar } from './_components/group-detail-sidebar';
+import { SectionPanel } from './_components/section-panel';
 import { Pagination } from '@/components/shared/pagination';
 
 const PAGE_SIZE = 10;
+const RANGES = ['1D', '7D', '30D'] as const;
+const TABS = ['overview', 'positions', 'members', 'activity', 'alerts'] as const;
+const STATUS_LABEL = {
+  ready: 'statusReady',
+  partial: 'statusPartial',
+  stale: 'statusStale',
+  empty: 'statusEmpty',
+  error: 'statusError',
+} as const;
+const STATUS_TONE: Record<string, string> = {
+  ready: 'bg-success-subtle text-success',
+  partial: 'bg-warning-subtle text-warning',
+  stale: 'bg-warning-subtle text-warning',
+  empty: 'bg-muted text-muted-foreground',
+  error: 'bg-danger-subtle text-danger',
+};
 
 export default function GroupDetailPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = use(params);
@@ -63,8 +82,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   const tc = useTranslations('common');
   const te = useTranslations();
   const router = useRouter();
-  const unfollowConfirm = useUnfollowConfirm();
-  const { follow, unfollow } = useFollowMutations();
+  const { toggleNotify } = useFollowMutations();
   // Warm the shared group cache on entry so the follow picker opens instantly.
   useTraderGroups();
   const updateGroup = useUpdateTraderGroup();
@@ -78,11 +96,10 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const [search, setSearch] = useState('');
-  const [followFilter, setFollowFilter] = useState<'all' | 'following' | 'not_following'>('all');
   const [members, setMembers] = useState<TraderMember[]>([]);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editNote, setEditNote] = useState('');
-  const [followTarget, setFollowTarget] = useState<TraderMember | null>(null);
+  const [addTarget, setAddTarget] = useState<TraderMember | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const searchParams = useSearchParams();
@@ -106,7 +123,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [statsError, setStatsError] = useState<unknown>(null);
   const [statsRefresh, setStatsRefresh] = useState(0);
-  const [statsPeriod, setStatsPeriod] = useState<'1D' | '7D' | '30D' | '90D' | 'ALL'>('30D');
+  const [statsPeriod, setStatsPeriod] = useState<'1D' | '7D' | '30D'>('30D');
   const [positions, setPositions] = useState<GroupPositionsResponse | null>(null);
   const [expandedCoins, setExpandedCoins] = useState<Set<string>>(new Set());
   const [isLoadingPositions, setIsLoadingPositions] = useState(false);
@@ -215,17 +232,14 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   }, [groupId, isAuthenticated]);
 
   const filtered = useMemo(() => {
-    let list = members;
-    if (followFilter === 'following') list = list.filter((m) => m.is_followed);
-    if (followFilter === 'not_following') list = list.filter((m) => !m.is_followed);
     const needle = search.trim().toLowerCase();
-    if (!needle) return list;
-    return list.filter((m) =>
+    if (!needle) return members;
+    return members.filter((m) =>
       [m.wallet_address, m.display_name, m.note]
         .filter(Boolean)
         .some((v) => (v as string).toLowerCase().includes(needle)),
     );
-  }, [members, search, followFilter]);
+  }, [members, search]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(currentPage, totalPages);
@@ -273,6 +287,25 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
       fetchGroup();
     } catch (err) {
       setMembersError(err);
+    }
+  }
+
+  async function toggleMemberNotify(member: TraderMember, next: boolean) {
+    try {
+      await toggleNotify.mutateAsync({
+        venue: member.venue,
+        address: member.wallet_address,
+        notifyEnabled: next,
+      });
+      setMembers((prev) =>
+        prev.map((m) =>
+          m.venue === member.venue && m.wallet_address === member.wallet_address
+            ? { ...m, notify_enabled: next }
+            : m,
+        ),
+      );
+    } catch {
+      // Toggle mutation surfaces the API error as a toast.
     }
   }
 
@@ -358,211 +391,212 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
 
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{group.name}</h1>
-          {group.description && (
-            <p className="text-muted-foreground text-sm">{group.description}</p>
-          )}
-          <p className="text-muted-foreground text-sm">
-            {t('walletCount')}: {group.member_count}
-          </p>
-          <div className="mt-1 flex items-center gap-2 text-xs">
-            <span className="bg-muted rounded-full px-2 py-0.5">
-              {t('status')}: {groupStats?.data_status ?? '—'}
-            </span>
-            {groupStats?.as_of ? (
-              <span className="text-muted-foreground">
-                {t('updatedAgo', {
-                  minutes: Math.max(
-                    0,
-                    Math.round(
-                      ((statsFetchedAt ?? 0) - Date.parse(groupStats.as_of ?? '')) / 60000,
-                    ),
-                  ),
-                })}
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h1 className="truncate text-2xl font-bold tracking-tight">{group.name}</h1>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium',
+                  STATUS_TONE[groupStats?.data_status ?? ''] ?? 'bg-muted text-muted-foreground',
+                )}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+                {groupStats ? t(STATUS_LABEL[groupStats.data_status]) : NULL_DISPLAY}
               </span>
-            ) : null}
-            <Button size="sm" variant="outline" onClick={() => setStatsRefresh((n) => n + 1)}>
-              {t('refresh')}
+            </div>
+            <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+              <span>
+                {t('walletCount')}: {group.member_count}
+              </span>
+              {group.description ? (
+                <span className="min-w-0 truncate">· {group.description}</span>
+              ) : null}
+              {groupStats?.as_of ? (
+                <span>
+                  ·{' '}
+                  {t('updatedAgo', {
+                    minutes: Math.max(
+                      0,
+                      Math.round(
+                        ((statsFetchedAt ?? 0) - Date.parse(groupStats.as_of ?? '')) / 60000,
+                      ),
+                    ),
+                  })}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="bg-surface border-border-subtle flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={t('receiveNotifications')}
+                aria-checked={group?.notify_enabled ?? false}
+                checked={group?.notify_enabled ?? false}
+                disabled={!telegramStatus.data?.connected}
+                onChange={(e) => handleToggleNotify(e.target.checked)}
+              />
+              <span>{t('receiveNotifications')}</span>
+            </label>
+            {!telegramStatus.data?.connected && (
+              <span className="text-muted-foreground hidden text-xs sm:inline">
+                {t('telegramNotConnectedHint')}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setStatsRefresh((n) => n + 1)}
+              aria-label={t('refresh')}
+            >
+              <RefreshCwIcon className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('refresh')}</span>
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setFormOpen(true)}>
+              <PencilIcon className="mr-2 h-4 w-4" />
+              {t('edit')}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setDeleteOpen(true)}>
+              <Trash2Icon className="mr-2 h-4 w-4" />
+              {t('delete')}
             </Button>
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label={t('receiveNotifications')}
-              aria-checked={group?.notify_enabled ?? false}
-              checked={group?.notify_enabled ?? false}
-              disabled={!telegramStatus.data?.connected}
-              onChange={(e) => handleToggleNotify(e.target.checked)}
-            />
-            <span>{t('receiveNotifications')}</span>
-          </label>
-          {!telegramStatus.data?.connected && (
-            <span className="text-muted-foreground text-xs">{t('telegramNotConnectedHint')}</span>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => setFormOpen(true)}>
-            <PencilIcon className="mr-2 h-4 w-4" />
-            {t('edit')}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setDeleteOpen(true)}>
-            <Trash2Icon className="mr-2 h-4 w-4" />
-            {t('delete')}
-          </Button>
-        </div>
-      </div>
+      </header>
 
       <div
-        className="flex [scrollbar-width:none] gap-2 overflow-x-auto border-b pb-1 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="border-border-subtle flex [scrollbar-width:none] gap-1 overflow-x-auto border-b [&::-webkit-scrollbar]:hidden"
         role="tablist"
-        aria-label={t('title')}
+        aria-label={t('detail')}
       >
-        {(['overview', 'positions', 'members', 'activity', 'alerts'] as const).map((id) => (
-          <Button
-            key={id}
-            role="tab"
-            aria-selected={tab === id}
-            variant={tab === id ? 'default' : 'ghost'}
-            size="sm"
-            className="shrink-0"
-            onClick={() => {
-              setTab(id);
-              router.replace(`/groups/${groupId}?tab=${id}`);
-            }}
-          >
-            {t(id)}
-          </Button>
-        ))}
+        {TABS.map((id) => {
+          const active = tab === id;
+          const count = id === 'members' ? group.member_count : null;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setTab(id);
+                router.replace(`/groups/${groupId}?tab=${id}`);
+              }}
+              className={cn(
+                'relative -mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors',
+                active
+                  ? 'border-primary text-foreground'
+                  : 'text-muted-foreground hover:text-foreground border-transparent',
+              )}
+            >
+              {t(id)}
+              {count != null && count > 0 ? (
+                <span className="bg-muted text-muted-foreground ml-1.5 rounded-full px-1.5 text-[11px] tabular-nums">
+                  {count}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {tab === 'overview' && (
         <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {(['1D', '7D', '30D', '90D', 'ALL'] as const).map((p) => (
-              <Button
-                key={p}
-                variant={statsPeriod === p ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setStatsPeriod(p)}
-              >
-                {p === 'ALL' ? t('rangeAll') : p}
-              </Button>
-            ))}
-          </div>
-          <GroupExposure groupId={groupId} period={statsPeriod} />
-          {isLoadingStats ? (
-            <Skeleton className="h-20 w-full" />
-          ) : statsError ? (
-            <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
-              {t('unknownError')}{' '}
-              <Button variant="link" size="sm" onClick={() => setStatsRefresh((n) => n + 1)}>
-                {t('retry')}
-              </Button>
-            </div>
-          ) : groupStats ? (
-            <>
-              <div className="text-muted-foreground flex flex-wrap gap-3 text-xs">
-                <span>
-                  {t('status')}: {groupStats.data_status}
-                </span>
-                {groupStats.partial ? <span>{t('partialData')}</span> : null}
-                <span>
-                  {t('missingWallets') ?? 'Missing'}: {groupStats.missing_wallets}
-                </span>
-                <span>
-                  {t('membersTotal') ?? 'Members'}: {groupStats.members_total}/
-                  {groupStats.members_with_data}
-                </span>
-                <span>
-                  {t('roiCoverage') ?? 'ROI coverage'}:{' '}
-                  {groupStats.roi_coverage?.with_data ?? groupStats.members_with_data}/
-                  {groupStats.roi_coverage?.total ?? groupStats.members_total}
-                </span>
-                <span>
-                  {t('window') ?? 'Window'}: {groupStats.window_days ?? '—'} {t('days') ?? 'days'}
-                </span>
-                <span>
-                  {t('asOf') ?? 'As of'}: {groupStats.as_of ?? '—'}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(
-                  [
-                    [t('accountValue'), formatUsd(groupStats.account_value) ?? NULL_DISPLAY],
-                    [
-                      t('unrealizedPnl'),
-                      groupStats.unrealized_pnl != null
-                        ? formatSignedUsd(groupStats.unrealized_pnl)
-                        : 'N/A',
-                    ],
-                    [t('realizedPnl'), formatSignedUsd(groupStats.realized_pnl)],
-                    [
-                      t('funding'),
-                      groupStats.funding != null
-                        ? formatSignedUsd(groupStats.funding)
-                        : NULL_DISPLAY,
-                    ],
-                    [
-                      t('roi'),
-                      formatSignedPercent(
-                        groupStats.roi != null ? groupFractionToPercent(groupStats.roi) : null,
-                      ) ?? NULL_DISPLAY,
-                    ],
-                    [t('volume'), formatUsd(groupStats.volume) ?? NULL_DISPLAY],
-                    [
-                      t('winRate'),
-                      groupStats.win_rate != null
-                        ? groupStats.win_count != null && groupStats.loss_count != null
-                          ? `${formatPercent(groupFractionToPercent(groupStats.win_rate)) ?? NULL_DISPLAY} (${groupStats.win_count}/${groupStats.win_count + groupStats.loss_count})`
-                          : (formatPercent(groupFractionToPercent(groupStats.win_rate)) ??
-                            NULL_DISPLAY)
-                        : NULL_DISPLAY,
-                    ],
-                    [
-                      t('profitFactor'),
-                      groupStats.profit_factor != null
-                        ? (formatDecimal(groupStats.profit_factor) ?? NULL_DISPLAY)
-                        : groupStats.loss_count === 0
-                          ? t('profitFactorNoLoss')
-                          : t('profitFactorNa'),
-                    ],
-                    [t('maxDrawdown'), formatPercent(groupStats.max_drawdown_pct) ?? NULL_DISPLAY],
-                  ] as [string, string][]
-                ).map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="rounded-md border p-2"
-                    title={
-                      label === t('unrealizedPnl') && groupStats.unrealized_pnl == null
-                        ? t('upnlNaTooltip')
-                        : undefined
-                    }
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="border-input bg-background inline-flex overflow-hidden rounded-lg border">
+              {RANGES.map((period) => {
+                const active = statsPeriod === period;
+                return (
+                  <button
+                    key={period}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setStatsPeriod(period)}
+                    className={cn(
+                      'px-2.5 py-1 text-xs font-medium transition-colors',
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                    )}
                   >
-                    <div className="text-muted-foreground text-xs">{label}</div>
-                    <div className="font-medium tabular-nums">{value}</div>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="text-muted-foreground text-sm">{t('noMembers')}</div>
-          )}
+                    {t(period === '1D' ? 'range1D' : period === '7D' ? 'range7D' : 'range30D')}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="text-muted-foreground flex items-center gap-2 text-xs">
+              {groupStats ? (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium',
+                    STATUS_TONE[groupStats.data_status] ?? 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+                  {t(STATUS_LABEL[groupStats.data_status])}
+                </span>
+              ) : null}
+              {groupStats?.as_of ? (
+                <span>
+                  {t('asOf')}: {groupStats.as_of}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          <GroupKpiStrip
+            stats={groupStats}
+            isLoading={isLoadingStats}
+            error={statsError}
+            onRetry={() => setStatsRefresh((n) => n + 1)}
+          />
+
           <GroupPerformanceChart groupId={groupId} period={statsPeriod} />
+
+          <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+            <SectionPanel title={t('exposure')} className="lg:col-span-2">
+              <GroupExposure groupId={groupId} period={statsPeriod} />
+            </SectionPanel>
+            <GroupDetailSidebar
+              stats={groupStats}
+              isLoading={isLoadingStats}
+              error={statsError}
+              onRetry={() => setStatsRefresh((n) => n + 1)}
+            />
+          </div>
         </div>
       )}
 
       {tab === 'positions' && (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <h2 className="text-lg font-semibold">{t('positions')}</h2>
-            {isLoadingPositions ? (
-              <Skeleton className="h-16 w-full" />
-            ) : positions && positions.positions.length > 0 ? (
+        <SectionPanel title={t('positions')} bodyClassName="flex flex-col gap-3">
+          {isLoadingPositions ? (
+            <Skeleton className="h-24 w-full" />
+          ) : positions && positions.positions.length > 0 ? (
+            <>
+              <div className="text-muted-foreground flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <span>
+                  {t('openPositions')}:{' '}
+                  <span className="text-foreground font-semibold tabular-nums">
+                    {positions.totals.open_positions}
+                  </span>
+                </span>
+                <span>
+                  {t('grossNtl')}:{' '}
+                  <span className="text-foreground font-semibold tabular-nums">
+                    {formatUsd(positions.totals.gross_ntl) ?? NULL_DISPLAY}
+                  </span>
+                </span>
+                <span>
+                  {t('netExposure')}:{' '}
+                  <span className="text-foreground font-semibold tabular-nums">
+                    {formatUsd(positions.totals.net_ntl) ?? NULL_DISPLAY}
+                  </span>
+                </span>
+              </div>
               <div className="overflow-x-auto rounded-lg border">
                 <table className="w-full text-sm">
                   <thead>
@@ -717,15 +751,17 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                   </tbody>
                 </table>
               </div>
-            ) : (
-              <div className="text-muted-foreground text-sm">{t('noOpenPositions')}</div>
-            )}
-          </div>
-        </div>
+            </>
+          ) : (
+            <div className="text-muted-foreground py-8 text-center text-sm">
+              {t('noOpenPositions')}
+            </div>
+          )}
+        </SectionPanel>
       )}
 
       {tab === 'members' && (
-        <>
+        <SectionPanel title={t('members')} bodyClassName="flex flex-col gap-3">
           <div className="flex flex-wrap items-end gap-2">
             <Input
               value={search}
@@ -736,18 +772,6 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
               placeholder={t('searchPlaceholder')}
               className="w-56"
             />
-            <select
-              aria-label="Follow filter"
-              value={followFilter}
-              onChange={(e) =>
-                setFollowFilter(e.target.value as 'all' | 'following' | 'not_following')
-              }
-              className="bg-background h-8 rounded-md border px-2 text-sm"
-            >
-              <option value="all">All</option>
-              <option value="following">Following</option>
-              <option value="not_following">Not following</option>
-            </select>
             <Link href={`/traders?group=${group.id}`}>
               <Button variant="outline" size="sm">
                 <RadarIcon className="mr-2 h-4 w-4" />
@@ -880,31 +904,30 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                                 <Button
                                   variant="ghost"
                                   size="icon-xs"
-                                  aria-label={m.is_followed ? 'Unfollow' : 'Follow'}
-                                  onClick={() => {
-                                    if (m.is_followed) {
-                                      unfollowConfirm.requestUnfollow(
-                                        {
-                                          venue: m.venue,
-                                          wallet: m.wallet_address,
-                                          label: m.display_name ?? m.wallet_address,
-                                        },
-                                        () =>
-                                          unfollow.mutate(
-                                            [{ venue: m.venue, wallet_address: m.wallet_address }],
-                                            { onSuccess: () => fetchMembers() },
-                                          ),
-                                      );
-                                    } else {
-                                      setFollowTarget(m);
-                                    }
-                                  }}
+                                  aria-label={
+                                    m.notify_enabled
+                                      ? 'Mute Telegram alerts'
+                                      : 'Enable Telegram alerts'
+                                  }
+                                  title={
+                                    m.notify_enabled ? 'Telegram alerts on' : 'Telegram alerts off'
+                                  }
+                                  onClick={() => toggleMemberNotify(m, !m.notify_enabled)}
                                 >
-                                  {m.is_followed ? (
-                                    <UserRoundCheckIcon className="h-4 w-4" />
+                                  {m.notify_enabled ? (
+                                    <BellIcon className="h-4 w-4" />
                                   ) : (
-                                    <UserRoundPlusIcon className="h-4 w-4" />
+                                    <BellOffIcon className="h-4 w-4" />
                                   )}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  aria-label={t('addToGroupTitle')}
+                                  title={t('addToGroupTitle')}
+                                  onClick={() => setAddTarget(m)}
+                                >
+                                  <FolderPlusIcon className="h-4 w-4" />
                                 </Button>
                                 <Button
                                   variant="ghost"
@@ -931,7 +954,7 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
               />
             </>
           )}
-        </>
+        </SectionPanel>
       )}
 
       {tab === 'activity' && <GroupActivityTimeline groupId={groupId} />}
@@ -945,28 +968,15 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
         group={group}
         onSuccess={() => router.push('/groups')}
       />
-      <UnfollowConfirmDialog
-        target={unfollowConfirm.target}
-        skipChecked={unfollowConfirm.skipChecked}
-        onSkipChange={unfollowConfirm.setSkipChecked}
-        onConfirm={unfollowConfirm.confirm}
-        onCancel={unfollowConfirm.cancel}
-      />
-
-      <FollowGroupDialog
-        open={followTarget !== null}
+      <AddToTraderGroupModal
+        open={addTarget !== null}
         onOpenChange={(open) => {
-          if (!open) setFollowTarget(null);
+          if (!open) setAddTarget(null);
         }}
-        inGroupIds={[groupId]}
-        onConfirm={async (groupId) => {
-          if (!followTarget) return;
-          await follow.mutateAsync({
-            wallets: [{ venue: followTarget.venue, wallet_address: followTarget.wallet_address }],
-            groupId,
-          });
-          fetchMembers();
-        }}
+        members={
+          addTarget ? [{ venue: addTarget.venue, wallet_address: addTarget.wallet_address }] : []
+        }
+        onSuccess={() => setAddTarget(null)}
       />
     </div>
   );

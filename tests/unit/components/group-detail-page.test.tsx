@@ -44,8 +44,10 @@ vi.mock('@/i18n/navigation', () => ({
   ),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
+const nav = vi.hoisted(() => ({ tab: 'members' }));
+
 vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams('tab=members'),
+  useSearchParams: () => new URLSearchParams(`tab=${nav.tab}`),
 }));
 
 vi.mock('@/lib/stores/auth', () => {
@@ -139,6 +141,7 @@ async function renderDetail() {
 describe('GroupDetailPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    nav.tab = 'members';
     vi.mocked(getTraderGroup).mockResolvedValue(group);
     vi.mocked(listTraderGroups).mockResolvedValue([group]);
     vi.mocked(listGroupMembers).mockResolvedValue(members);
@@ -172,6 +175,52 @@ describe('GroupDetailPage', () => {
     } as never);
   });
 
+  it('renders the redesigned overview with 1D/7D/30D and the KPI strip', async () => {
+    nav.tab = 'overview';
+    vi.mocked(getGroupStats).mockResolvedValue({
+      period: '30D',
+      from: '2026-01-01T00:00:00Z',
+      to: '2026-01-31T00:00:00Z',
+      as_of: '2026-01-31T00:00:00Z',
+      evaluated_at: '2026-01-31T00:00:00Z',
+      data_status: 'ready',
+      partial: false,
+      members_total: 2,
+      members_with_data: 2,
+      missing_wallets: 0,
+      account_value: 10000,
+      total_notional: 5000,
+      unrealized_pnl: 120,
+      realized_pnl: 480,
+      funding: -10,
+      roi: 0.048,
+      win_count: 4,
+      loss_count: 2,
+      breakeven_count: 0,
+      trade_count: 12,
+      win_rate: 0.667,
+      volume: 250000,
+      profit_factor: 1.8,
+      max_drawdown_pct: 6.5,
+      open_positions: 3,
+      definitions_version: 1,
+      roi_coverage: { with_data: 2, total: 2 },
+      window_days: 30,
+    } as never);
+
+    await renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Main' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1D' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '7D' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '30D' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '90D' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'ALL' })).not.toBeInTheDocument();
+    expect(screen.getByText('Performance')).toBeInTheDocument();
+    expect(screen.getByText('Group details')).toBeInTheDocument();
+    expect(screen.getAllByText('Account Value').length).toBeGreaterThan(0);
+  });
+
   it('renders group header and member rows', async () => {
     await renderDetail();
     expect(await screen.findByRole('heading', { name: 'Main' })).toBeInTheDocument();
@@ -188,6 +237,19 @@ describe('GroupDetailPage', () => {
     expect(screen.getByText('+$5.00K')).toBeInTheDocument();
     const dashes = screen.getAllByText('—');
     expect(dashes.length).toBeGreaterThan(0);
+  });
+
+  it('members tab has no follow filter and exposes notify + add-to-group', async () => {
+    await renderDetail();
+    await screen.findByText('0xaaaa...aaaa');
+
+    expect(screen.queryByLabelText('Follow filter')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Follow' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unfollow' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Telegram alerts/ }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Add wallets to group' }).length).toBeGreaterThan(
+      0,
+    );
   });
 
   it('filters members by local search', async () => {

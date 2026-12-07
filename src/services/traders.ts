@@ -545,6 +545,7 @@ export async function listGroupMembers(
 ): Promise<TraderMember[]> {
   const params = new URLSearchParams();
   params.set('period', period);
+  params.set('page_size', '100');
   const res = await apiClient<ApiResponse<TraderMember[]>>(
     `${TRADER_GROUPS_BASE}/${groupId}/members?${params.toString()}`,
   );

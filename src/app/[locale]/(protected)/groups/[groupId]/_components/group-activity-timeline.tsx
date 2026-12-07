@@ -11,6 +11,16 @@ import { mapErrorCode } from '@/lib/error-mapping';
 import { getGroupActivity } from '@/services/traders';
 import type { GroupActivityEvent } from '@/types/trader';
 import { shortAddress, formatSignedUsd, formatRelativeTime } from '@/lib/trader-format';
+import { cn } from 'cn';
+
+const EVENT_LABEL = {
+  position_opened: 'event_position_opened',
+  position_increased: 'event_position_increased',
+  position_reduced: 'event_position_reduced',
+  position_closed: 'event_position_closed',
+  added: 'event_added',
+  removed: 'event_removed',
+} as const;
 
 export interface GroupActivityTimelineProps {
   groupId: string;
@@ -19,6 +29,10 @@ export interface GroupActivityTimelineProps {
 export function GroupActivityTimeline({ groupId }: GroupActivityTimelineProps) {
   const t = useTranslations('groups');
   const te = useTranslations();
+  const eventLabel = (type: string) => {
+    const key = EVENT_LABEL[type as keyof typeof EVENT_LABEL];
+    return key ? t(key) : type;
+  };
   const [items, setItems] = useState<GroupActivityEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
@@ -117,12 +131,12 @@ export function GroupActivityTimeline({ groupId }: GroupActivityTimelineProps) {
           className="bg-background h-8 rounded-md border px-2 text-sm"
         >
           <option value="">{t('eventType')}</option>
-          <option value="position_opened">position_opened</option>
-          <option value="position_increased">position_increased</option>
-          <option value="position_reduced">position_reduced</option>
-          <option value="position_closed">position_closed</option>
-          <option value="added">added</option>
-          <option value="removed">removed</option>
+          <option value="position_opened">{eventLabel('position_opened')}</option>
+          <option value="position_increased">{eventLabel('position_increased')}</option>
+          <option value="position_reduced">{eventLabel('position_reduced')}</option>
+          <option value="position_closed">{eventLabel('position_closed')}</option>
+          <option value="added">{eventLabel('added')}</option>
+          <option value="removed">{eventLabel('removed')}</option>
         </select>
       </div>
 
@@ -144,25 +158,34 @@ export function GroupActivityTimeline({ groupId }: GroupActivityTimelineProps) {
         <div className="text-muted-foreground py-8 text-center text-sm">{t('noMembers')}</div>
       ) : (
         <>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col">
             {items.map((e) => (
               <li
                 key={e.id}
-                className="flex flex-wrap items-center gap-2 rounded-md border px-2 py-1 text-sm"
+                className="border-border-subtle flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-2 text-sm last:border-0"
               >
                 <span
                   aria-label={t('eventType')}
-                  className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium"
+                  className="bg-muted text-foreground rounded px-1.5 py-0.5 text-[11px] font-medium"
                 >
-                  {e.type}
+                  {eventLabel(e.type)}
                 </span>
                 <Link href={`/traders/${e.wallet_address}`} className="font-medium hover:underline">
                   {shortAddress(e.wallet_address)}
                 </Link>
-                {e.coin ? <span>{e.coin}</span> : null}
-                <span className="tabular-nums">{e.size_delta ?? '—'}</span>
-                <span className="tabular-nums">{formatSignedUsd(e.realized_pnl)}</span>
-                <span aria-label={t('eventTime')} className="text-muted-foreground text-xs">
+                {e.coin ? <span className="font-medium">{e.coin}</span> : null}
+                <span className="text-muted-foreground text-xs tabular-nums">
+                  {e.size_delta ?? '—'}
+                </span>
+                <span
+                  className={cn(
+                    'text-xs tabular-nums',
+                    (e.realized_pnl ?? 0) >= 0 ? 'text-financial-positive' : 'text-destructive',
+                  )}
+                >
+                  {formatSignedUsd(e.realized_pnl)}
+                </span>
+                <span aria-label={t('eventTime')} className="text-muted-foreground ml-auto text-xs">
                   {formatRelativeTime(e.occurred_at) ?? e.occurred_at}
                 </span>
               </li>

@@ -423,6 +423,7 @@ export interface TraderMember {
   note: string | null;
   metrics: PeriodMetrics | null;
   is_followed?: boolean;
+  notify_enabled?: boolean;
 }
 
 export type PositionSide = 'LONG' | 'SHORT';

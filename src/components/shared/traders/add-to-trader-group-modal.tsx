@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Dialog,
   DialogContent,
@@ -22,7 +21,6 @@ import {
   useCreateTraderGroup,
   useTraderGroups,
 } from '@/hooks/use-trader-groups';
-import { followWallets } from '@/services/follows';
 import { GROUP_NAME_MAX_RUNES, type MemberInput } from '@/types/trader';
 import { Loader2Icon, PlusIcon } from 'lucide-react';
 
@@ -66,7 +64,6 @@ export function AddToTraderGroupModal({
   const [newName, setNewName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<number | null>(null);
-  const [followToo, setFollowToo] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
@@ -124,13 +121,6 @@ export function AddToTraderGroupModal({
         members: submitMembers,
       });
       setAdded(res.added);
-      if (followToo && submitMembers.length > 0) {
-        try {
-          await followWallets(submitMembers, undefined, selectedGroupId);
-        } catch {
-          // ignore follow errors; group add already succeeded
-        }
-      }
       const selectedGroup = groups.find((g) => g.id === selectedGroupId);
       onSuccess?.({ groupId: selectedGroupId, groupName: selectedGroup?.name });
     } catch {
@@ -218,10 +208,6 @@ export function AddToTraderGroupModal({
               ))}
             </div>
           )}
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={followToo} onChange={(e) => setFollowToo(e.target.checked)} />
-            <span>Also follow these wallets</span>
-          </label>
           <div className="flex gap-2">
             <Input
               value={newName}
