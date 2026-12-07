@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,10 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { deleteTraderGroup } from '@/services/traders';
+import { useDeleteTraderGroup } from '@/hooks/use-trader-groups';
 import { useAuthStore } from '@/lib/stores/auth';
-import { ApiError } from '@/infrastructure/api-client';
-import { mapErrorCode } from '@/lib/error-mapping';
 import type { TraderGroup } from '@/types/trader';
 import { Loader2Icon } from 'lucide-react';
 
@@ -35,27 +32,18 @@ export function DeleteGroupDialog({
 }: DeleteGroupDialogProps) {
   const t = useTranslations('groups');
   const te = useTranslations();
-  const [error, setError] = useState<string | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const deleteGroup = useDeleteTraderGroup();
+  const isDeleting = deleteGroup.isPending;
 
   async function handleDelete() {
     if (!group) return;
     if (!useAuthStore.getState().requireAuth()) return;
-    setError(null);
-    setIsDeleting(true);
     try {
-      await deleteTraderGroup(group.id);
+      await deleteGroup.mutateAsync(group.id);
       onSuccess(group.id);
       onOpenChange(false);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        const key = mapErrorCode(err.code);
-        setError(key && key !== 'errors.unknown' ? te(key) : te('errors.unknown'));
-      } else {
-        setError(t('unknownError'));
-      }
-    } finally {
-      setIsDeleting(false);
+    } catch {
+      // Delete mutation surfaces the API error as a toast.
     }
   }
 
@@ -66,10 +54,6 @@ export function DeleteGroupDialog({
           <DialogTitle>{t('deleteTitle')}</DialogTitle>
           <DialogDescription>{t('deleteConfirm', { name: group?.name ?? '' })}</DialogDescription>
         </DialogHeader>
-
-        {error && (
-          <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">{error}</div>
-        )}
 
         {isLastGroup && (
           <div className="bg-warning/10 text-warning rounded-md p-3 text-sm">

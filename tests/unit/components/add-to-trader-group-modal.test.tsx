@@ -1,19 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AddToTraderGroupModal } from '@/components/shared/traders/add-to-trader-group-modal';
 import { addGroupMembers, createTraderGroup, listTraderGroups } from '@/services/traders';
+import { ApiError } from '@/infrastructure/api-client';
+import { useAuthStore } from '@/lib/stores/auth';
 import enMessages from '@/messages/en.json';
+
+const toast = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }));
+
+vi.mock('@/components/ui/toast', () => ({ useToast: () => toast }));
 
 vi.mock('@/services/traders', () => ({
   listTraderGroups: vi.fn(),
   createTraderGroup: vi.fn(),
+  updateTraderGroup: vi.fn(),
+  deleteTraderGroup: vi.fn(),
   addGroupMembers: vi.fn(),
-}));
-
-vi.mock('@/lib/stores/auth', () => ({
-  useAuthStore: { getState: () => ({ requireAuth: () => true }) },
 }));
 
 const groups = [
@@ -31,16 +36,21 @@ const members = [
 ];
 
 function renderModal(props: Partial<React.ComponentProps<typeof AddToTraderGroupModal>> = {}) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <NextIntlClientProvider locale="en" messages={enMessages}>
-      <AddToTraderGroupModal open onOpenChange={vi.fn()} members={members} {...props} />
-    </NextIntlClientProvider>,
+    <QueryClientProvider client={client}>
+      <NextIntlClientProvider locale="en" messages={enMessages}>
+        <AddToTraderGroupModal open onOpenChange={vi.fn()} members={members} {...props} />
+      </NextIntlClientProvider>
+    </QueryClientProvider>,
   );
 }
 
 describe('AddToTraderGroupModal', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    toast.showError.mockReset();
+    useAuthStore.setState({ isAuthenticated: true, connectModalOpen: false });
     vi.mocked(listTraderGroups).mockResolvedValue(groups);
   });
 
@@ -52,7 +62,7 @@ describe('AddToTraderGroupModal', () => {
     await screen.findByText('Main');
     await user.click(screen.getByRole('radio', { name: /Main/ }));
     await user.click(screen.getByRole('button', { name: 'Add 1' }));
-    expect(addGroupMembers).toHaveBeenCalledWith('g1', members);
+    await waitFor(() => expect(addGroupMembers).toHaveBeenCalledWith('g1', members));
     expect(await screen.findByText('Added 1')).toBeInTheDocument();
     expect(onSuccess).toHaveBeenCalled();
   });
@@ -84,9 +94,8 @@ describe('AddToTraderGroupModal', () => {
     ]);
   });
 
-  it('blocks over-long names and surfaces duplicates', async () => {
+  it('blocks over-long names and toasts duplicates', async () => {
     const user = userEvent.setup();
-    const { ApiError } = await import('@/infrastructure/api-client');
     renderModal();
     await screen.findByText('Main');
     await user.type(screen.getByPlaceholderText('e.g. Main watchlist'), 'x'.repeat(101));
@@ -100,7 +109,7 @@ describe('AddToTraderGroupModal', () => {
     await user.type(screen.getByPlaceholderText('e.g. Main watchlist'), 'Main');
     vi.mocked(createTraderGroup).mockRejectedValue(new ApiError(409, 'GROUP-002', 'dup'));
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    expect(await screen.findByText('Group name already exists')).toBeInTheDocument();
+    await waitFor(() => expect(toast.showError).toHaveBeenCalledWith('Group already exists'));
   });
 
   it('reports zero additions for duplicate members', async () => {

@@ -15,6 +15,7 @@ import {
   getGroupPositions,
   getGroupPerformance,
   getGroupExposure,
+  listTraderGroups,
 } from '@/services/traders';
 import { getStatus } from '@/services/telegram';
 import enMessages from '@/messages/en.json';
@@ -25,6 +26,7 @@ vi.mock('@/services/traders', () => ({
   removeGroupMembers: vi.fn(),
   updateGroupMembers: vi.fn(),
   updateTraderGroup: vi.fn(),
+  listTraderGroups: vi.fn(),
   getGroupStats: vi.fn(),
   getGroupPositions: vi.fn(),
   getGroupPerformance: vi.fn(),
@@ -138,6 +140,7 @@ describe('GroupDetailPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(getTraderGroup).mockResolvedValue(group);
+    vi.mocked(listTraderGroups).mockResolvedValue([group]);
     vi.mocked(listGroupMembers).mockResolvedValue(members);
     vi.mocked(getGroupStats).mockResolvedValue(null as never);
     vi.mocked(getGroupPositions).mockResolvedValue(null as never);

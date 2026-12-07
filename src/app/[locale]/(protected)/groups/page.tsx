@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/infrastructure/api-client';
 import { mapErrorCode } from '@/lib/error-mapping';
-import { getGroupsOverview, listTraderGroupsDetailed, updateTraderGroup } from '@/services/traders';
+import { getGroupsOverview, listTraderGroupsDetailed } from '@/services/traders';
+import { useTraderGroups, useUpdateTraderGroup } from '@/hooks/use-trader-groups';
 import type { GroupListItem, GroupsOverview, TraderGroup } from '@/types/trader';
 import { useAuthGate } from '@/hooks/use-auth-gate';
 import { useAuthStore } from '@/lib/stores/auth';
@@ -62,6 +63,9 @@ function GroupsPageContent() {
   const [deleting, setDeleting] = useState<TraderGroup | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const gate = useAuthGate({ isAuthenticated, isLoading, error });
+  // Warm the shared group cache on entry so pickers/modals open instantly.
+  useTraderGroups();
+  const updateGroup = useUpdateTraderGroup();
 
   const fetchGroups = useCallback(async () => {
     setIsLoading(true);
@@ -123,11 +127,11 @@ function GroupsPageContent() {
   }
 
   async function handleToggleFavorite(id: string, next: boolean) {
-    setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, is_favorite: next } : g)));
     try {
-      await updateTraderGroup(id, { is_favorite: next });
+      await updateGroup.mutateAsync({ id, patch: { is_favorite: next } });
+      setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, is_favorite: next } : g)));
     } catch {
-      void fetchGroups();
+      // Update mutation surfaces the API error as a toast.
     }
   }
 

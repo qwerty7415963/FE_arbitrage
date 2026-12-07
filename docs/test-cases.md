@@ -1092,7 +1092,7 @@ Contract: `plans/follow-groups-notifications/contract.md` v1.0.
 | File                                                 | Tests | Covers                                                                                                                               |
 | ---------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `tests/unit/components/settings-page.test.tsx`       | 10    | Preferences/Alerts tabs only; TELEGRAM ONLY badge; three notification toggles PATCH; Telegram connect/relink/disconnect + auth gates |
-| `tests/unit/components/follow-group-dialog.test.tsx` | 3     | first-group preselection; in-group preselection; inline create (default `Main`)                                                      |
+| `tests/unit/components/follow-group-dialog.test.tsx` | 5     | one-tap group pills; no default target (nothing auto-follows); current-group hint only; inline create+follo…                         |
 | `tests/unit/services/follows.test.ts`                | 3     | `group_id` sent on bulk/single follow, omitted when absent                                                                           |
 
 ### E2E cases (`tests/e2e/follow-groups-notifications.spec.ts`)
@@ -1100,8 +1100,10 @@ Contract: `plans/follow-groups-notifications/contract.md` v1.0.
 | #          | Case                      | Expected                                                                                                         |
 | ---------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | FGN-E2E-01 | Settings Alerts tab       | Tabs are Preferences/Alerts only; TELEGRAM ONLY badge; Liquidation toggle PATCHes `{liquidation_warnings:false}` |
-| FGN-E2E-02 | Follow from wallet header | Group selector opens with first group preselected; Confirm PUTs `{group_id:"g1"}`                                |
+| FGN-E2E-02 | Follow from wallet header | Group picker opens with no default; tapping a group PUTs `{group_id:"g1"}`                                       |
 
 ### Changelog
 
 - 2026-12-04: Settings split into Preferences + Alerts tabs; Telegram connection moved under Alerts with TELEGRAM ONLY badge; three notification preference toggles wired to `/notification-preferences`. Follow entry points (wallet header, scanner bulk, group detail, add-to-group "also follow") open a group selector and send `group_id`; `GROUP-004` last-group error mapped; en/vi keys added.
+- 2026-12-07: Follow group picker reworked to a compact one-tap pill grid with no default target — following never silently lands in `Main`; tapping a pill (or creating a group) follows immediately. Added `followGroupHint`, `newGroupPlaceholder` (en/vi).
+- 2026-12-07: Group list calls optimized — shared React Query cache `use-trader-groups` (`['trader-groups']`, 5-min staleTime) prefetched on `/groups`, `/groups/[groupId]`, `/traders/[address]`; pickers consume the cache instead of fetching on every open. Group create/update/delete/add-members update the cache only on API success and surface failures as toasts (no inline API error). Unit `use-trader-groups.test.tsx` added; group dialog/form/modal/page tests wrapped with QueryClient + toast spies.

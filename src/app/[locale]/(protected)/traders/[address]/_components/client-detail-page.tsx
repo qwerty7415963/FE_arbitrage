@@ -9,6 +9,7 @@ import { ApiError } from '@/infrastructure/api-client';
 import { useTraderActivity } from '@/hooks/use-trader-activity';
 import { useTraderDetail } from '@/hooks/use-trader-detail';
 import { useFollowStatus, useWalletFollowActions } from '@/hooks/use-follows';
+import { useTraderGroups } from '@/hooks/use-trader-groups';
 import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
 import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
 import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
@@ -75,6 +76,8 @@ export default function ClientDetailPage({
   const resolvedVenue = venueProp ?? detail?.registry?.venue ?? DEFAULT_VENUE;
   const followStatus = useFollowStatus(resolvedVenue, wallet);
   const { follow, unfollow, toggleNotify, rename } = useWalletFollowActions(resolvedVenue, wallet);
+  // Warm the shared group cache on entry so the follow picker opens instantly.
+  useTraderGroups();
   const unfollowConfirm = useUnfollowConfirm();
   const requireAuth = useAuthStore((s) => s.requireAuth);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);

@@ -16,8 +16,8 @@ import {
   listGroupMembers,
   removeGroupMembers,
   updateGroupMembers,
-  updateTraderGroup,
 } from '@/services/traders';
+import { useTraderGroups, useUpdateTraderGroup } from '@/hooks/use-trader-groups';
 import { useAuthStore } from '@/lib/stores/auth';
 import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
 import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
@@ -65,6 +65,9 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
   const router = useRouter();
   const unfollowConfirm = useUnfollowConfirm();
   const { follow, unfollow } = useFollowMutations();
+  // Warm the shared group cache on entry so the follow picker opens instantly.
+  useTraderGroups();
+  const updateGroup = useUpdateTraderGroup();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const setConnectModalOpen = useAuthStore((s) => s.setConnectModalOpen);
   const [group, setGroup] = useState<TraderGroup | null>(null);
@@ -250,10 +253,13 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
     if (!group) return;
     if (!telegramStatus.data?.connected) return;
     try {
-      const updated = await updateTraderGroup(group.id, { notify_enabled: next });
+      const updated = await updateGroup.mutateAsync({
+        id: group.id,
+        patch: { notify_enabled: next },
+      });
       setGroup(updated);
-    } catch (err) {
-      setGroupError(err);
+    } catch {
+      // Update mutation surfaces the API error as a toast.
     }
   }
 

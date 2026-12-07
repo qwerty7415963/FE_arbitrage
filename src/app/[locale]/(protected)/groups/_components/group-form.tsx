@@ -13,8 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ApiError } from '@/infrastructure/api-client';
-import { createTraderGroup, updateTraderGroup } from '@/services/traders';
+import { useCreateTraderGroup, useUpdateTraderGroup } from '@/hooks/use-trader-groups';
 import { useAuthStore } from '@/lib/stores/auth';
 import { GROUP_NAME_MAX_RUNES, type TraderGroup } from '@/types/trader';
 import { Loader2Icon } from 'lucide-react';
@@ -26,17 +25,16 @@ interface GroupFormProps {
   onSuccess: (group: TraderGroup) => void;
 }
 
-const GROUP_DUPLICATE_CODE = 'GROUP-002';
-
 export function GroupForm({ open, onOpenChange, group, onSuccess }: GroupFormProps) {
   const t = useTranslations('groups');
-  const te = useTranslations();
+  const createGroup = useCreateTraderGroup();
+  const updateGroup = useUpdateTraderGroup();
   const [name, setName] = useState(group?.name ?? '');
   const [description, setDescription] = useState(group?.description ?? '');
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isEdit = Boolean(group);
+  const isSubmitting = createGroup.isPending || updateGroup.isPending;
 
   function reset() {
     setName(group?.name ?? '');
@@ -60,28 +58,19 @@ export function GroupForm({ open, onOpenChange, group, onSuccess }: GroupFormPro
       return;
     }
 
-    setIsSubmitting(true);
+    const payload = {
+      name: trimmedName,
+      description: description.trim() ? description.trim() : undefined,
+    };
     try {
-      const payload = {
-        name: trimmedName,
-        description: description.trim() ? description.trim() : undefined,
-      };
       const saved = isEdit
-        ? await updateTraderGroup(group!.id, payload)
-        : await createTraderGroup(payload);
+        ? await updateGroup.mutateAsync({ id: group!.id, patch: payload })
+        : await createGroup.mutateAsync(payload);
       onSuccess(saved);
       onOpenChange(false);
       reset();
-    } catch (err) {
-      if (err instanceof ApiError && err.code === GROUP_DUPLICATE_CODE) {
-        setError(t('duplicateName'));
-      } else if (err instanceof Error) {
-        setError(te('errors.unknown'));
-      } else {
-        setError(t('unknownError'));
-      }
-    } finally {
-      setIsSubmitting(false);
+    } catch {
+      // Mutation hooks surface the API error as a toast.
     }
   }
 

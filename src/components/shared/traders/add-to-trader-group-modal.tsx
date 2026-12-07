@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,15 +15,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Label } from '@/components/ui/label';
-import { ApiError } from '@/infrastructure/api-client';
 import { useAuthStore } from '@/lib/stores/auth';
 import { isValidWalletAddress } from '@/lib/trader-validation';
-import { addGroupMembers, createTraderGroup, listTraderGroups } from '@/services/traders';
+import {
+  useAddGroupMembers,
+  useCreateTraderGroup,
+  useTraderGroups,
+} from '@/hooks/use-trader-groups';
 import { followWallets } from '@/services/follows';
-import { GROUP_NAME_MAX_RUNES, type MemberInput, type TraderGroup } from '@/types/trader';
+import { GROUP_NAME_MAX_RUNES, type MemberInput } from '@/types/trader';
 import { Loader2Icon, PlusIcon } from 'lucide-react';
-
-const GROUP_DUPLICATE_CODE = 'GROUP-002';
 
 interface AddToTraderGroupModalProps {
   open: boolean;
@@ -56,17 +57,16 @@ export function AddToTraderGroupModal({
 }: AddToTraderGroupModalProps) {
   const t = useTranslations('groups');
   const te = useTranslations();
+  const groupsQuery = useTraderGroups({ enabled: open });
+  const createGroup = useCreateTraderGroup();
+  const addMembers = useAddGroupMembers();
   const [tab, setTab] = useState<'search' | 'paste'>('search');
-  const [groups, setGroups] = useState<TraderGroup[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<string | undefined>(defaultGroupId);
-  const [isLoadingGroups, setIsLoadingGroups] = useState(false);
   const [pasted, setPasted] = useState('');
   const [newName, setNewName] = useState('');
-  const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<number | null>(null);
   const [followToo, setFollowToo] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [prevOpen, setPrevOpen] = useState(open);
 
   if (open !== prevOpen) {
@@ -79,26 +79,7 @@ export function AddToTraderGroupModal({
     }
   }
 
-  useEffect(() => {
-    if (!open) return;
-    let cancelled = false;
-    async function load() {
-      setIsLoadingGroups(true);
-      try {
-        const data = await listTraderGroups();
-        if (!cancelled) setGroups(data);
-      } catch {
-        if (!cancelled) setGroups([]);
-      } finally {
-        if (!cancelled) setIsLoadingGroups(false);
-      }
-    }
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [open]);
-
+  const groups = groupsQuery.data ?? [];
   const { valid: pastedAddresses, invalid: pastedInvalid } = parsePasted(pasted);
   const submitMembers: MemberInput[] =
     tab === 'search'
@@ -115,21 +96,13 @@ export function AddToTraderGroupModal({
       setError(t('nameTooLong'));
       return;
     }
-    setIsCreating(true);
     setError(null);
     try {
-      const created = await createTraderGroup({ name });
-      setGroups((prev) => [created, ...prev]);
+      const created = await createGroup.mutateAsync({ name });
       setSelectedGroupId(created.id);
       setNewName('');
-    } catch (err) {
-      if (err instanceof ApiError && err.code === GROUP_DUPLICATE_CODE) {
-        setError(t('duplicateName'));
-      } else {
-        setError(err instanceof Error ? te('errors.unknown') : t('unknownError'));
-      }
-    } finally {
-      setIsCreating(false);
+    } catch {
+      // Create mutation surfaces its own error toast.
     }
   }
 
@@ -145,9 +118,11 @@ export function AddToTraderGroupModal({
       setError(t('noWalletsToAdd'));
       return;
     }
-    setIsSubmitting(true);
     try {
-      const res = await addGroupMembers(selectedGroupId, submitMembers);
+      const res = await addMembers.mutateAsync({
+        groupId: selectedGroupId,
+        members: submitMembers,
+      });
       setAdded(res.added);
       if (followToo && submitMembers.length > 0) {
         try {
@@ -158,12 +133,12 @@ export function AddToTraderGroupModal({
       }
       const selectedGroup = groups.find((g) => g.id === selectedGroupId);
       onSuccess?.({ groupId: selectedGroupId, groupName: selectedGroup?.name });
-    } catch (err) {
-      setError(err instanceof Error ? te('errors.unknown') : t('unknownError'));
-    } finally {
-      setIsSubmitting(false);
+    } catch {
+      // Add-members mutation surfaces its own error toast.
     }
   }
+
+  const isSubmitting = addMembers.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -211,12 +186,14 @@ export function AddToTraderGroupModal({
 
         <div className="space-y-2">
           <Label>{t('chooseGroup')}</Label>
-          {isLoadingGroups ? (
+          {groupsQuery.isLoading ? (
             <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-full" />
             </div>
+          ) : groupsQuery.isError ? (
+            <p className="text-destructive text-sm">{te('errors.unknown')}</p>
           ) : groups.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('empty')}</p>
           ) : (
@@ -255,10 +232,10 @@ export function AddToTraderGroupModal({
               variant="outline"
               size="sm"
               onClick={handleCreateInline}
-              disabled={isCreating}
+              disabled={createGroup.isPending}
               aria-label={t('create')}
             >
-              {isCreating ? (
+              {createGroup.isPending ? (
                 <Loader2Icon className="h-4 w-4 animate-spin" />
               ) : (
                 <PlusIcon className="h-4 w-4" />
