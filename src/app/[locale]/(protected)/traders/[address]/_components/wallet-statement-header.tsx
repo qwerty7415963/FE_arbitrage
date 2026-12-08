@@ -24,6 +24,7 @@ import {
   shortAddress,
 } from '@/lib/trader-format';
 import type {
+  BalancesSnapshot,
   DiscoverySource,
   OpenPosition,
   PerformanceMetrics,
@@ -67,10 +68,11 @@ export interface WalletStatementHeaderProps {
   summary: PositionSummary | null;
   positions: OpenPosition[];
   metrics: PeriodMetrics | PerformanceMetrics | null;
+  /** Live perp + spot balances; total account value comes from here. */
+  balances?: BalancesSnapshot | null;
+  metricsSource?: string | null;
   /** positions.as_of ?? positions.summary.as_of ?? metrics.metrics_as_of. */
   lastUpdated: string | null;
-  live?: string;
-  wsStatus?: string;
   isRefreshing?: boolean;
   refreshing?: boolean;
   onAdd?: () => void;
@@ -107,9 +109,9 @@ export function WalletStatementHeader({
   summary,
   positions,
   metrics,
+  balances,
+  metricsSource,
   lastUpdated,
-  live,
-  wsStatus,
   isRefreshing,
   refreshing,
   onAdd,
@@ -162,10 +164,14 @@ export function WalletStatementHeader({
         | (Record<string, unknown> & (PeriodMetrics | PerformanceMetrics))
       )
     | null;
-  const accountValue =
+  const metricsAccountValue =
     (metricsAny as Record<string, unknown> | null)?.account_value !== undefined
       ? ((metricsAny as Record<string, unknown>).account_value as number | null)
-      : (summary?.account_value ?? null);
+      : null;
+  const perpAccountValue = balances?.perp?.account_value ?? summary?.account_value ?? null;
+  const spotAvailable = balances?.spot?.available_usd ?? null;
+  const totalAccountValue =
+    balances?.total_account_value ?? metricsAccountValue ?? summary?.account_value ?? null;
   const totalNotional =
     (metricsAny as Record<string, unknown> | null)?.total_ntl_pos !== undefined
       ? ((metricsAny as Record<string, unknown>).total_ntl_pos as number | null)
@@ -174,10 +180,18 @@ export function WalletStatementHeader({
     (metricsAny as Record<string, unknown> | null)?.total_margin_used !== undefined
       ? ((metricsAny as Record<string, unknown>).total_margin_used as number | null)
       : (summary?.total_margin_used ?? null);
-  const hasAccountValue = accountValue !== null && accountValue > 0;
+  const perpAccountForRatio = perpAccountValue ?? metricsAccountValue;
+  const hasAccountValue = perpAccountForRatio !== null && perpAccountForRatio > 0;
 
-  const available =
-    accountValue === null || totalMargin === null ? null : accountValue - totalMargin;
+  const available = (() => {
+    const withdrawable = balances?.perp?.withdrawable;
+    if (withdrawable != null || spotAvailable != null) {
+      return (withdrawable ?? 0) + (spotAvailable ?? 0);
+    }
+    return totalAccountValue === null || totalMargin === null
+      ? null
+      : totalAccountValue - totalMargin;
+  })();
   const unrealized =
     (metricsAny as Record<string, unknown> | null)?.unrealized_pnl !== undefined
       ? ((metricsAny as Record<string, unknown>).unrealized_pnl as number | null)
@@ -189,30 +203,20 @@ export function WalletStatementHeader({
         ? 'text-financial-positive'
         : 'text-destructive';
   const marginUsage =
-    hasAccountValue && totalMargin !== null ? (totalMargin / accountValue) * 100 : null;
+    hasAccountValue && totalMargin !== null ? (totalMargin / perpAccountForRatio) * 100 : null;
   const accountLeverage =
-    hasAccountValue && totalNotional !== null ? totalNotional / accountValue : null;
+    hasAccountValue && totalNotional !== null ? totalNotional / perpAccountForRatio : null;
   const pnlSource = metrics && 'pnl_source' in metrics ? metrics.pnl_source : undefined;
   const roiSource = metrics && 'roi_source' in metrics ? metrics.roi_source : undefined;
 
-  const wsState = (wsStatus ?? live ?? '').toUpperCase();
-  const syncBadge =
-    wsState === 'CONNECTED' || wsState === 'LIVE'
-      ? 'LIVE'
-      : wsState === 'RECONNECTING'
-        ? 'RECONNECTING'
-        : lastUpdated && updatedAgo
-          ? `Synced ${updatedAgo}`
-          : null;
-
   const statusParts = [
-    syncBadge,
     isUpdating ? t('updating') : null,
     metrics ? t(metrics.data_status === 'error' ? 'statusError' : 'statusReady') : null,
     updatedAgo ? t('lastUpdated', { time: updatedAgo }) : null,
     metrics?.metrics_as_of
       ? t('metricsAsOf', { time: formatRelativeTime(metrics.metrics_as_of) ?? '' })
       : null,
+    metricsSource === 'synced' ? t('syncedMetrics') : null,
     metrics?.is_partial ? t('partialData') : null,
   ].filter((part): part is string => part !== null);
 
@@ -389,10 +393,26 @@ export function WalletStatementHeader({
 
         <div className="flex min-w-0 flex-col gap-3 border-t pt-3 lg:items-end lg:border-t-0 lg:pt-0 lg:text-right">
           <div className="min-w-0">
-            <span className="text-label block text-[13px] font-medium">{t('accountValue')}</span>
-            <span className="block text-[clamp(1.75rem,8vw,2.5rem)] leading-none font-semibold tracking-tight tabular-nums">
-              {formatUsd(accountValue) ?? NULL_GLYPH}
+            <span className="text-label block text-[13px] font-medium">
+              {t('totalAccountValue')}
             </span>
+            <span className="block text-[clamp(1.75rem,8vw,2.5rem)] leading-none font-semibold tracking-tight tabular-nums">
+              {formatUsd(totalAccountValue) ?? NULL_GLYPH}
+            </span>
+            {(perpAccountValue !== null || spotAvailable !== null) && (
+              <span className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] tabular-nums">
+                {perpAccountValue !== null && (
+                  <span>
+                    {t('perpAccount')}: {formatUsd(perpAccountValue) ?? NULL_GLYPH}
+                  </span>
+                )}
+                {spotAvailable !== null && (
+                  <span>
+                    {t('spotAvailable')}: {formatUsd(spotAvailable) ?? NULL_GLYPH}
+                  </span>
+                )}
+              </span>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2 lg:justify-end">
             <div className="min-w-0">

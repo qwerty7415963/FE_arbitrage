@@ -54,14 +54,12 @@ function renderSection(props: Partial<React.ComponentProps<typeof PositionsSecti
 }
 
 describe('PositionsSection (contract v1.2)', () => {
-  it('renders a position row with the context line', () => {
-    const { container } = renderSection();
-    expect(screen.getByText('Open Positions')).toBeInTheDocument();
+  it('renders a position row without a heading or context line', () => {
+    renderSection();
+    expect(screen.queryByText('Open Positions')).not.toBeInTheDocument();
+    expect(screen.queryByText(/position lev/)).not.toBeInTheDocument();
     expect(screen.getByText('BTC')).toBeInTheDocument();
     expect(screen.getByText('LONG')).toBeInTheDocument();
-    expect(container.querySelector('p')).toHaveTextContent(
-      '2 positions · 50% long · 2× position lev',
-    );
   });
 
   it('does not repeat account value, notional or margin inside positions', () => {
@@ -74,21 +72,6 @@ describe('PositionsSection (contract v1.2)', () => {
   it('renders the empty state when there are no positions', () => {
     renderSection({ snapshot: { ...snapshot, positions: [] } });
     expect(screen.getByText('No open positions')).toBeInTheDocument();
-  });
-
-  it('falls back to count-based long % when position values are missing', () => {
-    const { container } = renderSection({
-      snapshot: {
-        ...snapshot,
-        positions: [
-          position({ coin: 'BTC', side: 'LONG', position_value: null }),
-          position({ coin: 'ETH', side: 'SHORT', position_value: null, leverage: 1 }),
-        ],
-      },
-    });
-    expect(container.querySelector('p')).toHaveTextContent(
-      '2 positions · 50% long · 2× position lev',
-    );
   });
 
   it('shows only an inline error status for data_status error', () => {

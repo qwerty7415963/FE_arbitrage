@@ -64,16 +64,14 @@
 | `lib/funding-format.ts`                                                                   | `tests/unit/lib/funding-format.test.ts`                    | 16      | âœ…    |
 | `infrastructure/api-client.ts` (401 emits unauthorized once)                              | `tests/unit/infrastructure/api-client.test.ts`             | 17      | âœ…    |
 | `lib/trader-activity-ws.ts` (v1.2 wallet.* + SIDEBAR-3EVENTS order.created)               | `tests/unit/lib/trader-activity-ws.test.ts`                | 21      | âœ…    |
-| `hooks/use-trader-activity.ts` (SIDEBAR-3EVENTS WS-only merge/sort/cap)                   | `tests/unit/hooks/use-trader-activity.test.tsx`            | 5       | âœ…    |
-| `traders/[address]/_components/positions-section.tsx` (live, statement context)           | `tests/unit/components/positions-section.test.tsx`         | 11      | âœ…    |
-| `traders/[address]/_components/activity-feed.tsx` (SIDEBAR-3EVENTS 3 renderers)           | `tests/unit/components/activity-feed.test.tsx`             | 12      | âœ…    |
+| `traders/[address]/_components/positions-section.tsx` (live table)                        | `tests/unit/components/positions-section.test.tsx`         | 10      | âœ…    |
 | `lib/wallet-tab-state.ts`                                                                 | `tests/unit/lib/wallet-tab-state.test.ts`                  | 8       | âœ…    |
 | `hooks/use-trader-{positions,balances,fills,orders,transfers,performance}.ts`             | `tests/unit/hooks/wallet-tab-hooks.test.tsx`               | 9       | ?      |
 | `traders/[address]/_components/trades-section.tsx` (live FUNDING + as_of)                 | `tests/unit/components/trades-section.test.tsx`            | 9       | âœ…    |
 | `traders/[address]/_components/wallet-tabs.tsx`                                           | `tests/unit/components/wallet-tabs.test.tsx`               | 5       | âœ…    |
 | `traders/[address]/_components/{balances,orders,fills,transfers,performance}-section.tsx` | `tests/unit/components/wallet-tab-sections.test.tsx`       | 10      | âœ…    |
 | `traders/[address]/_components/portfolio-chart.tsx` (SVG PnL/value, 4 ranges, 2 modes)    | `tests/unit/components/portfolio-chart.test.tsx`           | 6       | âœ…    |
-| `lib/trader-poll.ts` + 8 REST hooks + WS-only activity (30s poll, error stop)             | `tests/unit/hooks/trader-polling.test.tsx`                 | 14      | âœ…    |
+| `lib/trader-poll.ts` + 8 REST hooks (30s poll, error stop)                                | `tests/unit/hooks/trader-polling.test.tsx`                 | 13      | âœ…    |
 | `lib/trader-retry.ts` (selective retry 429/408/5xx, max 2, backoff 1sâ†’5s cap)           | `tests/unit/lib/trader-retry.test.ts`                      | 14      | âœ…    |
 | `traders/[address]/_components/wallet-statement-header.tsx` (Layout C statement)          | `tests/unit/components/wallet-statement-header.test.tsx`   | 10      | âœ…    |
 | `traders/[address]/_components/wallet-performance-strip.tsx` (Layout C statement)         | `tests/unit/components/wallet-performance-strip.test.tsx`  | 4       | âœ…    |
@@ -185,24 +183,13 @@
 | reconnect after close                   | `reconnecting` + new socket after 1s         |
 | hidden suspends (M4)                    | `visibilitychange` closes + resubscribes     |
 
-#### `hooks/use-trader-activity.ts` (5 tests, SIDEBAR-3EVENTS WS-only)
-
-| Test                         | Description                                              |
-| ---------------------------- | -------------------------------------------------------- |
-| no REST, starts disconnected | `fetchTraderActivity` never called, `isLoading=true`     |
-| merges 3 kinds sorted DESC   | limit + open fill + close â†’ newest first, 3 rows       |
-| skips Close-dir fills        | `Close Long`/`close short` dropped, open kept            |
-| caps merged timeline at 50   | 60 fills â†’ 50 newest kept                              |
-| keeps WS status/reconnect    | `live` + `connection` surface, `isLoading` gates loading |
-
-#### `traders/[address]/_components/positions-section.tsx` (11 tests, live statement)
+#### `traders/[address]/_components/positions-section.tsx` (10 tests, live table)
 
 | Test                        | Description                                      |
 | --------------------------- | ------------------------------------------------ |
-| row + context line          | BTC/ETH rows + `2 positions Â· 50% long Â· 2Ã—`  |
+| position row (no chrome)    | BTC/ETH rows; no heading or context line         |
 | no duplicated account stats | No Account value / Total notional / Total margin |
 | empty state                 | `noOpenPositions` when `[]`                      |
-| count-based long % fallback | Missing `position_value` â†’ 50% from counts     |
 | inline error status         | `data_status=error` â†’ Error only               |
 | no old ready/as-of line     | No `Ready`/`Syncing`/`Stale`                     |
 | retry after error           | Button calls `onRetry`                           |
@@ -210,23 +197,6 @@
 | TP/SL headers               | TP + SL column headers                           |
 | TP/SL overflow + title      | Truncated list with full-price title             |
 | TP/SL dash                  | Empty lists render `â€”`                         |
-
-#### `traders/[address]/_components/activity-feed.tsx` (12 tests, SIDEBAR-3EVENTS)
-
-| Test                         | Description                                       |
-| ---------------------------- | ------------------------------------------------- |
-| loading while connecting     | `reconnecting` + empty â†’ skeleton `role=status` |
-| waiting copy once connected  | empty â†’ `activityWaiting`, zero buttons         |
-| limit/fill/close rows        | LIMIT/BTC + LONG/ETH + CLOSED/SOL +$195           |
-| spot fallback BUY/SELL       | `Sell` dir â†’ SELL (not SHORT)                   |
-| LIVE gated on connection     | RECONNECTING/ERROR â†’ no badge                   |
-| no badge while disconnected  | transport down â†’ no badge even with LIVE state  |
-| legacy connected badge       | `connected` + null connection â†’ LIVE            |
-| no Load more/Retry (WS-only) | zero buttons, dead props removed                  |
-| notional both present        | limit $30.00K + fill $2.77K `approx` lines        |
-| notional hides without size  | missing size â†’ no `approx` line                 |
-| notional hides without price | missing price â†’ no `approx` line                |
-| notional zero shows $0.00    | size 0 â†’ `approx $0.00`                         |
 
 #### `lib/wallet-tab-state.ts` (8 tests)
 
@@ -655,10 +625,9 @@
 | E53 | `scanner-pagination.spec.ts` | Axe on paginated list            | wcag2a+aa                             | No violations                                                             |
 | E54 | `scanner-pagination.spec.ts` | Keyboard pagination              | Focus Page 2 + Enter                  | Trader 2 visible                                                          |
 | E55 | `scanner-pagination.spec.ts` | Narrow no overflow               | 640px, 10 pages                       | Pagination visible, no overflow                                           |
-| E56 | `trader-detail.spec.ts`      | Positions + waiting sidebar      | Mock positions â†’ detail (WS-only)   | BTC row + Waiting copy, activity 0                                        |
-| E57 | `trader-detail.spec.ts`      | Empty positions + waiting        | Mock [] â†’ detail (WS-only)          | No open positions + Waiting, 0Ã— Load more                                |
+| E56 | `trader-detail.spec.ts`      | Positions table                  | Mock positions â†’ detail             | BTC row, activity 0                                                       |
+| E57 | `trader-detail.spec.ts`      | Empty positions                  | Mock [] â†’ detail                    | No open positions, 0Ã— Load more                                          |
 | E58 | `trader-detail.spec.ts`      | Ready, never syncing (v1.2)      | ready + empty                         | Ready visible, 0Ã— Syncing, 0Ã— Sync now                                  |
-| E59 | `trader-detail.spec.ts`      | Sidebar 3-event merge (C1+C3)    | limit+open fill+close broadcast       | LIMIT/BTC + LONG/ETH + CLOSED/SOL, 3 rows, funding ignored, activity 0    |
 | E60 | `trader-detail.spec.ts`      | Positions 500 keeps overview     | positions 500 â†’ detail              | Heading + Open Positions visible                                          |
 | E61 | `wallet-tabs.spec.ts`        | Nine tabs default                | Navigate detail (mock fixtures)       | 9 tabs, Positions active, BTC row                                         |
 | E62 | `wallet-tabs.spec.ts`        | Deep link ?tab=balances          | Goto ?tab=balances                    | Balances active, HYPE visible                                             |
@@ -952,6 +921,8 @@ reviewing diffs â€” never blindly.
 - 2026-11-17: Wallet statement header action button changed from icon-only ellipsis to labeled outline button (UserPlusIcon + Add to group text); unit assertion added for visible text; visual baselines trader-detail.png / trader-detail-narrow.png regenerated.
 - 2026-11-18: Contract v2.4 overview split: /overview returns cards without series; new /overview/series endpoint; FE adds fetchTraderOverviewSeries, useTraderOverviewSeries, OverviewTab series skeleton; cards render before series. Tests: services/traders, use-trader-overview, trader-overview.
 - 2026-12-03: Overview fixed to a single 30D realized-PnL view. Removed the period selector and period/pnl_metric/series_days query params from `/overview` and `/overview/series`; FE now calls each with `venue` only. Tests: services/traders, use-trader-overview, trader-overview E2E (no period selector, no period param).
+- 2026-12-08: Wallet detail Recent Activity removed: `activity-feed` + WS-only `useTraderActivity` + `Live*Item` types + en/vi keys (`recentActivity`, `noActivity`, `activityWaiting`, `live`) deleted; strip + tabs now full width (no right column); statement header drops `live`/`wsStatus` and the LIVE/RECONNECTING badge. Orders/Positions/Trades/Fills WS unchanged. Unit specs `activity-feed` (12) and `use-trader-activity` (5) deleted, polling 14→13; E2E `trader-detail.spec.ts` E56/E57 updated, E59 removed; `wallet-live.spec.ts` L2/L4 removed; visual baselines `trader-detail.png` / `trader-detail-narrow.png` regenerated (approved).
+- 2026-12-08: Positions tab count badge: `WalletTabs` renders the open-position count next to the `Positions` tab (aria-hidden pill, updates from live snapshot); `PositionsSection` drops the `Open Positions` heading and the `N positions · X% long · L×` context line along with `positionsContext` (en/vi); removes its outer card border/padding so the table keeps a single border. Table, empty/error/Updating states unchanged. Tests: `wallet-tabs.test.tsx` badge, `positions-section.test.tsx` 11→10, `trader-detail.spec.ts` context line → badge/region assertions; visual baselines `trader-detail.png` / `trader-detail-narrow.png` regenerated (approved).
 
 ### Market detail stable date range (2026-12-03)
 
@@ -1109,3 +1080,4 @@ Contract: `plans/follow-groups-notifications/contract.md` v1.0.
 - 2026-12-07: Group list calls optimized — shared React Query cache `use-trader-groups` (`['trader-groups']`, 5-min staleTime) prefetched on `/groups`, `/groups/[groupId]`, `/traders/[address]`; pickers consume the cache instead of fetching on every open. Group create/update/delete/add-members update the cache only on API success and surface failures as toasts (no inline API error). Unit `use-trader-groups.test.tsx` added; group dialog/form/modal/page tests wrapped with QueryClient + toast spies.
 - 2026-12-07: Group detail redesign — identity header with status badge + actions, underline tabs with member count, range-scoped KPI strip (1D/7D/30D only), chart-first overview with labeled Y ticks/gridlines and time-based X ticks, ROI rendered as % return since the first index point, exposure + group-details two-column layout, positions summary, localized activity event labels, dialog-based alert delete. New `SectionPanel`, `GroupKpiStrip`, `GroupDetailSidebar`; new `group-performance-chart.test.tsx`; group-detail-page tests cover the overview/range.
 - 2026-12-07: Following merged into group Members (contract v1.0, `plans/following-into-members/contract.md`): Watchlist drops the Following tab (Groups only); Members has no follow filter or follow/unfollow toggle — it shows notify, add-to-group, note and remove. Add-to-group always follows (the "Also follow" checkbox is gone); removing from the last group unfollows, other groups keep the follow; wallet-detail unfollow removes the wallet from all groups (copy updated). BE: `AddMembers` follows, `RemoveMembers` auto-unfollows on last group, global unfollow clears memberships, `MemberRow` exposes `notify_enabled`.
+- 2026-12-08: Wallet data consistency (contract v1.0, `plans/data-consistency/contract.md`): header Account value is now the total (perp + spot available) with a Perp/Spot breakdown and Synced badge; Balances shows per-token USD values and spot total/available; wallet detail and performance read the synced DB read model (`sync=1`, refetch 60s); period metrics are canonical from the DB across scanner/follows/groups/detail; group/follows/overview remain perps-only. BE migration 000056 stores perps and combined equity separately; hot sync cadence 30m.

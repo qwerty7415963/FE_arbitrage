@@ -6,10 +6,10 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/infrastructure/api-client';
-import { useTraderActivity } from '@/hooks/use-trader-activity';
 import { useTraderDetail } from '@/hooks/use-trader-detail';
 import { useFollowStatus, useWalletFollowActions } from '@/hooks/use-follows';
 import { useTraderGroups } from '@/hooks/use-trader-groups';
+import { useTraderBalances } from '@/hooks/use-trader-balances';
 import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
 import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
 import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
@@ -19,7 +19,6 @@ import { useTelegramStatus } from '@/hooks/use-telegram';
 import { readLastScan } from '@/lib/trader-url-state';
 import { isValidWalletAddress } from '@/lib/trader-validation';
 import { WalletTabs } from './wallet-tabs';
-import { ActivityFeed } from './activity-feed';
 import { WalletStatementHeader } from './wallet-statement-header';
 import { WalletPerformanceStrip } from './wallet-performance-strip';
 import {
@@ -72,7 +71,6 @@ export default function ClientDetailPage({
     enabled: addressValid,
     initialData: initialDetail ?? undefined,
   });
-  const activity = useTraderActivity(wallet, { venue: requestedVenue });
   const resolvedVenue = venueProp ?? detail?.registry?.venue ?? DEFAULT_VENUE;
   const followStatus = useFollowStatus(resolvedVenue, wallet);
   const { follow, unfollow, toggleNotify, rename } = useWalletFollowActions(resolvedVenue, wallet);
@@ -81,6 +79,10 @@ export default function ClientDetailPage({
   const unfollowConfirm = useUnfollowConfirm();
   const requireAuth = useAuthStore((s) => s.requireAuth);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const balances = useTraderBalances(wallet, {
+    venue: resolvedVenue,
+    enabled: isAuthenticated && addressValid,
+  });
   const telegramStatus = useTelegramStatus({ enabled: isAuthenticated });
   const isFollowed = followStatus.data ? followStatus.data.is_followed : undefined;
   const notifyEnabled = followStatus.data?.notify_enabled ?? false;
@@ -138,10 +140,7 @@ export default function ClientDetailPage({
         <div className="flex flex-col gap-4" role="status" aria-label={t('loading')}>
           <Skeleton className="h-40 w-full rounded-xl" />
           <Skeleton className="h-10 w-full" />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Skeleton className="h-64 rounded-xl lg:col-span-2" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       ) : error ? (
         <div className="flex flex-col items-start gap-3">
@@ -160,8 +159,9 @@ export default function ClientDetailPage({
               summary={positionsSnapshot?.summary ?? null}
               positions={positionsSnapshot?.positions ?? []}
               metrics={metrics}
+              balances={balances.balances}
+              metricsSource={detail?.metrics_source}
               lastUpdated={lastUpdated}
-              live={activity.live}
               isFollowed={isFollowed}
               notifyEnabled={notifyEnabled}
               alias={walletAlias}
@@ -192,31 +192,20 @@ export default function ClientDetailPage({
               }}
             />
 
-            <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
-              <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-                <WalletPerformanceStrip
-                  period={period}
-                  onPeriodChange={setPeriod}
-                  metrics={metrics}
-                />
+            <div className="flex min-w-0 flex-col gap-4">
+              <WalletPerformanceStrip
+                period={period}
+                onPeriodChange={setPeriod}
+                metrics={metrics}
+              />
 
-                <WalletTabs
-                  walletAddress={address.toLowerCase()}
-                  period={period}
-                  venue={requestedVenue}
-                  onPeriodChange={setPeriod}
-                  onPositionsSnapshot={setPositionsSnapshot}
-                />
-              </div>
-              <div className="min-w-0 lg:col-span-1">
-                <div className="lg:sticky lg:top-4 lg:max-h-[80vh] lg:overflow-y-auto">
-                  <ActivityFeed
-                    items={activity.items}
-                    live={activity.live as 'connected' | 'disconnected' | 'reconnecting'}
-                    connection={activity.connection}
-                  />
-                </div>
-              </div>
+              <WalletTabs
+                walletAddress={address.toLowerCase()}
+                period={period}
+                venue={requestedVenue}
+                onPeriodChange={setPeriod}
+                onPositionsSnapshot={setPositionsSnapshot}
+              />
             </div>
           </div>
         )

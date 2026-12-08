@@ -117,6 +117,10 @@ export interface TraderDetail {
   registry: RegistryEntry;
   metrics: PeriodMetrics | null;
   period: TraderPeriod;
+  data_status?: DataStatus;
+  as_of?: string | null;
+  metrics_source?: 'live' | 'synced';
+  synced_at?: string | null;
 }
 
 export interface TraderGroup {
@@ -539,40 +543,9 @@ export interface ActivityFill {
   price: number;
   time: string;
   tid: number;
-  /**
-   * Fill direction (SIDEBAR-3EVENTS D1, additive over contract v1.2).
-   * `Open Long` / `Open Short` render as LONG/SHORT; `Buy`/`Sell` fall back
-   * to BUY/SELL; `Close*` fills are skipped by the sidebar (the completed
-   * cycle represents them).
-   */
+  /** Fill direction, e.g. `Open Long` / `Open Short` / `Buy` / `Sell`. */
   dir: string;
 }
-
-/**
- * Sidebar 3-event timeline (SIDEBAR-3EVENTS, frozen delta over v1.2).
- * Single merged timeline, time DESC, cap 50. `limit` comes from
- * `wallet.order.created`, `fill` from `wallet.fill.created` with an open
- * direction, `close` from `wallet.activity.created`.
- */
-export interface LiveLimitItem {
-  kind: 'limit';
-  time: string;
-  order: WalletOrderEvent;
-}
-
-export interface LiveFillItem {
-  kind: 'fill';
-  time: string;
-  fill: ActivityFill;
-}
-
-export interface LiveCloseItem {
-  kind: 'close';
-  time: string;
-  trade: ActivityTrade;
-}
-
-export type LiveActivityItem = LiveLimitItem | LiveFillItem | LiveCloseItem;
 
 export interface MemberInput {
   venue: string;
@@ -710,17 +683,21 @@ export interface SpotBalanceRow {
   total: number | null;
   hold: number | null;
   entry_ntl: number | null;
+  value_usd?: number | null;
 }
 
 export interface SpotBalances {
   balances: SpotBalanceRow[];
   as_of: string | null;
+  total_usd?: number | null;
+  available_usd?: number | null;
 }
 
 export interface BalancesSnapshot {
   perp: PerpBalances | null;
   spot: SpotBalances | null;
   data_status: PositionDataStatus;
+  total_account_value?: number | null;
 }
 
 export type FillSide = 'BUY' | 'SELL';
@@ -908,6 +885,7 @@ export interface PerformanceSnapshot {
   equity: EquityPoint[];
   mode?: PortfolioMode;
   series?: Partial<Record<PortfolioRange, PortfolioRangeSeries>>;
+  metrics_source?: 'live' | 'synced';
 }
 
 export interface PerformanceQuery {
@@ -915,6 +893,7 @@ export interface PerformanceQuery {
   period?: TraderPeriod;
   mode?: PortfolioMode;
   seriesOnly?: boolean;
+  sync?: boolean;
 }
 
 export type WalletTabId =

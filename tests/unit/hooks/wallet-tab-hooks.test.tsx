@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useTraderPositions } from '@/hooks/use-trader-positions';
@@ -176,6 +176,7 @@ describe('wallet tab hooks', () => {
       period: '7D',
       mode: 'perps',
       seriesOnly: false,
+      sync: true,
     });
     expect(result.current.performance?.period).toBe('7D');
   });
@@ -202,6 +203,7 @@ describe('wallet tab hooks', () => {
       period: '7D',
       mode: 'combined',
       seriesOnly: false,
+      sync: true,
     });
     const keys = client
       .getQueryCache()
@@ -232,6 +234,7 @@ describe('wallet tab hooks', () => {
       period: '7D',
       mode: 'perps',
       seriesOnly: true,
+      sync: true,
     });
     const keys = client
       .getQueryCache()
@@ -287,6 +290,7 @@ describe('wallet tab hooks', () => {
       period: '30D',
       mode: 'perps',
       seriesOnly: false,
+      sync: true,
       venue: 'binance',
     });
     const keys = client

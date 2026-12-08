@@ -79,10 +79,7 @@ export default async function TraderDetailPage({
         <div className="flex flex-col gap-4" role="status" aria-label={t('loading')}>
           <Skeleton className="h-40 w-full rounded-xl" />
           <Skeleton className="h-10 w-full" />
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Skeleton className="h-64 rounded-xl lg:col-span-2" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
+          <Skeleton className="h-64 w-full rounded-xl" />
         </div>
       }
     >

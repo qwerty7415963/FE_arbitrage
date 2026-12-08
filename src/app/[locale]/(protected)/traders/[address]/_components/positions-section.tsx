@@ -105,7 +105,6 @@ export function PositionsSection({
   if (isLoading && !snapshot) {
     return (
       <section aria-label={t('openPositions')}>
-        <h2 className="text-sm font-semibold">{t('openPositions')}</h2>
         <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
           <Skeleton className="h-6 w-48" />
           <Skeleton className="h-24 rounded-lg" />
@@ -117,7 +116,6 @@ export function PositionsSection({
   if (error && !snapshot) {
     return (
       <section aria-label={t('openPositions')}>
-        <h2 className="text-sm font-semibold">{t('openPositions')}</h2>
         <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
           {t('unknownError')}
         </div>
@@ -136,46 +134,8 @@ export function PositionsSection({
   // Live detail (contract v1.2 §1.1): ready|error only, never syncing/stale.
   const status = snapshot?.data_status ?? 'ready';
 
-  const longCount = positions.filter((p) => p.side === 'LONG').length;
-  let totalValue = 0;
-  let longValue = 0;
-  let valuedCount = 0;
-  for (const p of positions) {
-    if (p.position_value === null || p.position_value === undefined) continue;
-    totalValue += p.position_value;
-    valuedCount += 1;
-    if (p.side === 'LONG') longValue += p.position_value;
-  }
-  const longPct =
-    positions.length === 0
-      ? 0
-      : valuedCount > 0 && totalValue > 0
-        ? Math.round((longValue / totalValue) * 100)
-        : Math.round((longCount / positions.length) * 100);
-  const leverages = positions
-    .map((p) => p.leverage)
-    .filter((value): value is number => value !== null && value !== undefined);
-  const positionLeverage =
-    leverages.length === 0
-      ? '—'
-      : formatNumber(
-          positions.length === 1
-            ? leverages[0]
-            : leverages.reduce((sum, value) => sum + value, 0) / leverages.length,
-          2,
-        );
-
   return (
-    <section aria-label={t('openPositions')} className="flex flex-col gap-3 rounded-lg border p-4">
-      <h2 className="text-sm font-semibold">{t('openPositions')}</h2>
-      <p className="text-muted-foreground text-[13px]">
-        {t.rich('positionsContext', {
-          count: positions.length,
-          longPct,
-          lev: positionLeverage,
-          strong: (chunks) => <span className="text-foreground font-medium">{chunks}</span>,
-        })}
-      </p>
+    <section aria-label={t('openPositions')} className="flex flex-col gap-3">
       {status === 'error' && <p className="text-destructive text-xs">{t('statusError')}</p>}
       {isUpdating && (
         <p className="text-muted-foreground inline-flex items-center gap-1 text-xs">

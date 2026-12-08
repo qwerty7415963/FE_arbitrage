@@ -126,6 +126,7 @@ export async function fetchTraderDetail(
   const params = new URLSearchParams();
   params.set('venue', query.venue ?? DEFAULT_VENUE);
   params.set('period', query.period ?? DEFAULT_TRADER_PERIOD);
+  params.set('sync', '1');
   const res = await apiClient<ApiResponse<TraderDetail>>(
     `${TRADERS_BASE}/${walletAddress}?${params.toString()}`,
     { signal: options.signal, timeout: 60000 },
@@ -249,6 +250,7 @@ export async function fetchTraderPerformance(
   params.set('period', query.period ?? DEFAULT_TRADER_PERIOD);
   params.set('mode', query.mode ?? 'perps');
   if (query.seriesOnly) params.set('series_only', 'true');
+  if (query.sync) params.set('sync', '1');
   const res = await apiClient<ApiResponse<PerformanceSnapshot>>(
     `${TRADERS_BASE}/${walletAddress}/performance?${params.toString()}`,
     { signal: options.signal },

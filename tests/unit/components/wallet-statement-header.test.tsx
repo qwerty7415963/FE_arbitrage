@@ -126,8 +126,50 @@ describe('WalletStatementHeader', () => {
     expect(screen.getByRole('heading', { name: 'Smart Money' })).toBeInTheDocument();
     expect(screen.getByText('0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).toBeInTheDocument();
     expect(screen.getByText('hyperliquid')).toBeInTheDocument();
-    expect(screen.getByText('Account value')).toBeInTheDocument();
+    expect(screen.getByText('Total account value')).toBeInTheDocument();
     expect(screen.getByText('$12.35K')).toBeInTheDocument();
+  });
+
+  it('uses balances total account value with perp/spot breakdown and synced badge', () => {
+    stubMatchMedia(false);
+    renderHeader({
+      metricsSource: 'synced',
+      balances: {
+        perp: {
+          account_value: 31538.7,
+          total_ntl_pos: 626032.4,
+          total_margin_used: 31538.7,
+          withdrawable: 0,
+          cross_account_value: 0,
+          cross_total_ntl_pos: 0,
+          cross_total_margin_used: 0,
+          asset_positions_value: null,
+          as_of: '2026-12-08T00:00:00Z',
+        },
+        spot: {
+          balances: [
+            {
+              coin: 'USDC',
+              token: '0',
+              total: 164848.6,
+              hold: 31538.7,
+              entry_ntl: 0,
+              value_usd: 164848.6,
+            },
+          ],
+          as_of: '2026-12-08T00:00:00Z',
+          total_usd: 164848.6,
+          available_usd: 133309.9,
+        },
+        data_status: 'ready',
+        total_account_value: 164848.6,
+      },
+    });
+
+    expect(screen.getByText('$164.85K')).toBeInTheDocument();
+    expect(screen.getByText(/Perp: \$31.54K/)).toBeInTheDocument();
+    expect(screen.getByText(/Spot available: \$133.31K/)).toBeInTheDocument();
+    expect(screen.getByText(/Synced/)).toBeInTheDocument();
   });
 
   it('renders derived available margin, margin usage, leverage and summed uPnL', () => {

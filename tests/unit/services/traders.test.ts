@@ -148,7 +148,7 @@ describe('traders service', () => {
       });
       const detail = await fetchTraderDetail('0xabc', { period: '7D' });
       expect(vi.mocked(apiClient.apiClient).mock.calls[0][0]).toBe(
-        '/api/v1/traders/0xabc?venue=hyperliquid&period=7D',
+        '/api/v1/traders/0xabc?venue=hyperliquid&period=7D&sync=1',
       );
       expect(detail).toEqual({ period: '7D' });
     });

@@ -111,6 +111,20 @@ export function BalancesSection({ walletAddress, venue, enabled = true }: Balanc
       {spot && spot.balances.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold">{t('spotTitle')}</h3>
+          {(spot.total_usd != null || spot.available_usd != null) && (
+            <div className="text-muted-foreground flex flex-wrap gap-3 text-xs tabular-nums">
+              {spot.total_usd != null && (
+                <span>
+                  {t('spotTotal')}: {usd(spot.total_usd)}
+                </span>
+              )}
+              {spot.available_usd != null && (
+                <span>
+                  {t('spotAvailable')}: {usd(spot.available_usd)}
+                </span>
+              )}
+            </div>
+          )}
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -119,6 +133,7 @@ export function BalancesSection({ walletAddress, venue, enabled = true }: Balanc
                   <TableHead className="text-right">{t('colToken')}</TableHead>
                   <TableHead className="text-right">{t('colTotal')}</TableHead>
                   <TableHead className="text-right">{t('colHold')}</TableHead>
+                  <TableHead className="text-right">{t('colValueUsd')}</TableHead>
                   <TableHead className="text-right">{t('colEntryNtl')}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -138,6 +153,7 @@ export function BalancesSection({ walletAddress, venue, enabled = true }: Balanc
                     <TableCell className="text-right tabular-nums">
                       {formatNumber(row.hold)}
                     </TableCell>
+                    <TableCell className="text-right tabular-nums">{usd(row.value_usd)}</TableCell>
                     <TableCell className="text-right tabular-nums">{usd(row.entry_ntl)}</TableCell>
                   </TableRow>
                 ))}
