@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WalletTabs } from '@/app/[locale]/(protected)/traders/[address]/_components/wallet-tabs';
@@ -160,6 +160,13 @@ describe('WalletTabs', () => {
     }
     expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('BTC')).toBeInTheDocument();
+  });
+
+  it('shows the open-position count as a badge on the Positions tab', () => {
+    renderTabs();
+    const tab = screen.getByRole('tab', { name: 'Positions' });
+    expect(within(tab).getByText('1')).toBeInTheDocument();
+    expect(within(screen.getByRole('tab', { name: 'Balances' })).queryByText('1')).toBeNull();
   });
 
   it('writes ?tab= to the URL when a tab is picked', () => {

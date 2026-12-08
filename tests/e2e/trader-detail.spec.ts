@@ -1,8 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// SIDEBAR-3EVENTS (frozen delta over contract v1.2): sidebar is WS-only,
-// three events (limit / open-fill / close), time DESC, cap 50. No REST
-// (`/activity` counter stays 0), no fundings, Close-dir fills skipped.
+// Wallet detail: statement header + full-width strip/tabs + positions.
+// No Recent Activity sidebar; `/activity` REST counter stays 0 on load.
 const WALLET = '0x1234567890abcdef1234567890abcdef12345678';
 
 const mockDetail = {
@@ -94,15 +93,6 @@ async function seedAuthAndWs(page: Page) {
     localStorage.setItem('access_token', 'test-token');
     localStorage.setItem('refresh_token', 'test-refresh');
     const RealWS = window.WebSocket;
-    const win = window as unknown as Record<string, unknown>;
-    const instances: Array<{
-      onopen: ((ev: unknown) => void) | null;
-      onmessage: ((ev: { data: string }) => void) | null;
-    }> = [];
-    win.__wsInstances = instances;
-    win.__wsBroadcast = (msg: unknown) => {
-      for (const ws of instances) ws.onmessage?.({ data: JSON.stringify(msg) });
-    };
     class FakeWS {
       static OPEN = 1;
       static CONNECTING = 0;
@@ -122,7 +112,6 @@ async function seedAuthAndWs(page: Page) {
           return new RealWS(url, protocols as never) as unknown as FakeWS;
         }
         this.url = url;
-        instances.push(this);
         setTimeout(() => {
           this.readyState = 1;
           this.onopen?.({});
@@ -199,24 +188,15 @@ async function mockTraderEndpoints(
   );
 }
 
-async function broadcast(page: Page, msg: unknown) {
-  await page.evaluate(
-    (m) => (window as unknown as { __wsBroadcast: (msg: unknown) => void }).__wsBroadcast(m),
-    msg,
-  );
-}
-
-test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () => {
-  test('renders positions table and a waiting sidebar', async ({ page }) => {
+test.describe('Trader Detail positions + statement header', () => {
+  test('renders positions table', async ({ page }) => {
     const counters = { activity: 0 };
     await seedAuthAndWs(page);
     await mockTraderEndpoints(page, counters);
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
-    await expect(page.getByText('Open Positions')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Open Positions' })).toBeVisible();
     await expect(page.getByText('BTC').first()).toBeVisible();
-    await expect(page.getByText('Recent Activity')).toBeVisible();
-    await expect(page.getByText('Waiting for live activity…')).toBeVisible();
     expect(counters.activity).toBe(0);
   });
 
@@ -229,7 +209,7 @@ test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () 
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
 
-    await expect(page.getByText('Account value', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Total account value', { exact: true })).toHaveCount(1);
     await expect(page.getByText('$12.35K', { exact: true })).toBeVisible();
     await expect(page.getByText('Total notional', { exact: true })).toHaveCount(1);
     await expect(page.getByText('Margin usage', { exact: true })).toBeVisible();
@@ -249,8 +229,7 @@ test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () 
       'true',
     );
 
-    await expect(page.getByText('1 position · 100% long · 3× position lev')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Recent Activity' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Positions' })).toContainText('1');
     expect(counters.activity).toBe(0);
   });
 
@@ -264,7 +243,7 @@ test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () 
     await expect(page.getByTitle('$123.40, $130.00, $140.00')).toBeVisible();
   });
 
-  test('shows empty positions with a waiting sidebar (no Load more)', async ({ page }) => {
+  test('shows empty positions (no Load more)', async ({ page }) => {
     const counters = { activity: 0 };
     await seedAuthAndWs(page);
     await mockTraderEndpoints(page, counters, {
@@ -272,7 +251,6 @@ test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () 
     });
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByText('No open positions')).toBeVisible();
-    await expect(page.getByText('Waiting for live activity…')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(0);
     expect(counters.activity).toBe(0);
   });
@@ -290,111 +268,13 @@ test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () 
     expect(counters.activity).toBe(0);
   });
 
-  test('sidebar merges limit + open fill + close into 3 rows, ignores fundings, never calls /activity', async ({
-    page,
-  }) => {
-    const counters = { activity: 0 };
-    await seedAuthAndWs(page);
-    await mockTraderEndpoints(page, counters);
-    await page.goto(`/en/traders/${WALLET}`);
-    await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
-    const feed = page.getByRole('region', { name: 'Recent Activity' });
-    await expect(feed.getByText('Waiting for live activity…')).toBeVisible();
-
-    await broadcast(page, {
-      type: 'wallet.order.created',
-      data: {
-        coin: 'BTC',
-        oid: 91490942,
-        status: 'open',
-        side: 'BUY',
-        limit_px: 60000,
-        size: 0.5,
-        timestamp: '2026-10-08T00:02:00Z',
-      },
-    });
-    await broadcast(page, {
-      type: 'wallet.fill.created',
-      data: {
-        coin: 'ETH',
-        side: 'BUY',
-        size: 1.2,
-        price: 2309.1,
-        time: '2026-10-08T00:01:00Z',
-        tid: 1101266132350103,
-        dir: 'Open Long',
-      },
-    });
-    await broadcast(page, {
-      type: 'wallet.activity.created',
-      data: {
-        market: 'SOL',
-        side: 'SHORT',
-        opened_at: '2026-10-04T00:00:00Z',
-        closed_at: '2026-10-08T00:00:00Z',
-        duration_sec: 86400,
-        volume: 5000,
-        entry_price: 100,
-        exit_price: 90,
-        pnl: 200,
-        fees: 5,
-        funding: 1.5,
-        net_pnl: 195,
-        fills: 2,
-      },
-    });
-
-    await expect(feed.getByText('LIMIT')).toBeVisible();
-    await expect(feed.getByText('BTC').first()).toBeVisible();
-    await expect(feed.getByText('LONG')).toBeVisible();
-    await expect(feed.getByText('ETH').first()).toBeVisible();
-    await expect(feed.getByText('CLOSED')).toBeVisible();
-    await expect(feed.getByText('SOL').first()).toBeVisible();
-    await expect(feed.getByText('+$195', { exact: true })).toBeVisible();
-    await expect(feed.locator('li')).toHaveCount(3);
-    expect(counters.activity).toBe(0);
-
-    // Funding frames never render in the sidebar (C3).
-    await broadcast(page, {
-      type: 'wallet.funding.created',
-      data: { coin: 'ETH', usdc: -3.44, time: '2026-10-08T00:00:00Z' },
-    });
-    await expect(feed.locator('li')).toHaveCount(3);
-    await expect(feed.getByText('-$3.44')).toHaveCount(0);
-    expect(counters.activity).toBe(0);
-  });
-
-  test('sidebar skips Close-direction fills (cycle represents them)', async ({ page }) => {
-    const counters = { activity: 0 };
-    await seedAuthAndWs(page);
-    await mockTraderEndpoints(page, counters);
-    await page.goto(`/en/traders/${WALLET}`);
-    const feed = page.getByRole('region', { name: 'Recent Activity' });
-    await expect(feed.getByText('Waiting for live activity…')).toBeVisible();
-    await broadcast(page, {
-      type: 'wallet.fill.created',
-      data: {
-        coin: 'ETH',
-        side: 'SELL',
-        size: 0.25,
-        price: 3000,
-        time: '2026-10-08T00:01:00Z',
-        tid: 999,
-        dir: 'Close Long',
-      },
-    });
-    await expect(feed.getByText('Waiting for live activity…')).toBeVisible();
-    await expect(feed.locator('li')).toHaveCount(0);
-    expect(counters.activity).toBe(0);
-  });
-
   test('keeps overview visible when positions fail', async ({ page }) => {
     const counters = { activity: 0 };
     await seedAuthAndWs(page);
     await mockTraderEndpoints(page, counters, { positionsStatus: 500 });
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
-    await expect(page.getByText('Open Positions')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Open Positions' })).toBeVisible();
   });
 
   test('polls overview + positions every 30s, inactive tabs stay silent', async ({ page }) => {
@@ -458,7 +338,7 @@ test.describe('Trader Detail positions + sidebar 3-event (SIDEBAR-3EVENTS)', () 
     // Read model + live channels: no 30s polling (WS LIVE => 0, read model no interval).
     await page.waitForTimeout(1_000);
     expect(balances).toBe(0);
-    // Sidebar is WS-only: no durable /activity reads from the detail page.
+    // No durable /activity reads from the detail page.
     expect(counters.activity).toBe(0);
   });
 });

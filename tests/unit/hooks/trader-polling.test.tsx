@@ -3,7 +3,6 @@ import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useTraderPositions } from '@/hooks/use-trader-positions';
 import { useTraderTrades } from '@/hooks/use-trader-trades';
-import { useTraderActivity } from '@/hooks/use-trader-activity';
 import { useTraderDetail } from '@/hooks/use-trader-detail';
 import { useTraderPerformance } from '@/hooks/use-trader-performance';
 import { useTraderBalances } from '@/hooks/use-trader-balances';
@@ -140,28 +139,18 @@ describe('trader-data polling (30s, FE-only)', () => {
     await vi.waitFor(() => expect(fetchTraderActivity).toHaveBeenCalledTimes(2));
   });
 
-  it('useTraderActivity never fetches (WS-only sidebar, SIDEBAR-3EVENTS)', async () => {
-    const { subscribeWalletLive } = await import('@/lib/wallet-live');
-    vi.mocked(subscribeWalletLive).mockClear();
-    vi.mocked(fetchTraderActivity).mockClear();
-    renderHook(() => useTraderActivity(WALLET), { wrapper: createWrapper() });
-    await vi.waitFor(() => expect(subscribeWalletLive).toHaveBeenCalledTimes(1));
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(vi.mocked(fetchTraderActivity)).not.toHaveBeenCalled();
-  });
-
-  it('useTraderDetail (overview) does not poll (read model)', async () => {
+  it('useTraderDetail (synced read model) refetches after 60s', async () => {
     renderHook(() => useTraderDetail(WALLET), { wrapper: createWrapper() });
     await vi.waitFor(() => expect(fetchTraderDetail).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(fetchTraderDetail).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(fetchTraderDetail).toHaveBeenCalledTimes(2));
   });
 
-  it('useTraderPerformance does not poll (read model)', async () => {
+  it('useTraderPerformance (synced read model) refetches after 60s', async () => {
     renderHook(() => useTraderPerformance(WALLET), { wrapper: createWrapper() });
     await vi.waitFor(() => expect(fetchTraderPerformance).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(fetchTraderPerformance).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(fetchTraderPerformance).toHaveBeenCalledTimes(2));
   });
 
   it('useTraderBalances refetches after 60s', async () => {

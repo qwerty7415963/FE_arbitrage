@@ -87,6 +87,8 @@ export function WalletTabs({
       >
         {WALLET_TABS.map((tabId) => {
           const active = tab === tabId;
+          const positionsCount =
+            tabId === 'positions' ? (positions.snapshot?.positions.length ?? null) : null;
           return (
             <button
               key={tabId}
@@ -108,13 +110,26 @@ export function WalletTabs({
               id={`wallet-tab-${tabId}`}
               onClick={() => setTab(tabId)}
               className={cn(
-                'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
                 active
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
               {t(TAB_LABEL_KEYS[tabId])}
+              {positionsCount !== null && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    'rounded-full px-1.5 text-[10px] leading-4 font-semibold tabular-nums',
+                    active
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  {positionsCount}
+                </span>
+              )}
             </button>
           );
         })}

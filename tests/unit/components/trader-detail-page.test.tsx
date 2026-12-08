@@ -6,12 +6,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ApiError } from '@/infrastructure/api-client';
 import ClientDetailPage from '@/app/[locale]/(protected)/traders/[address]/_components/client-detail-page';
 import {
+  fetchTraderBalances,
   fetchTraderDetail,
   fetchTraderPositions,
   fetchTraderPerformance,
   listTraderGroups,
 } from '@/services/traders';
-import { useTraderActivity } from '@/hooks/use-trader-activity';
 import { followWallet, unfollowWallet, updateFollowPreferences } from '@/services/follows';
 import type { TraderDetail } from '@/types/trader';
 import enMessages from '@/messages/en.json';
@@ -37,11 +37,9 @@ vi.mock('@/services/traders', () => ({
   listTraderGroups: vi.fn(),
   addGroupMembers: vi.fn(),
   createTraderGroup: vi.fn(),
+  fetchTraderBalances: vi.fn(),
 }));
 
-vi.mock('@/hooks/use-trader-activity', () => ({
-  useTraderActivity: vi.fn(),
-}));
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -146,6 +144,12 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     );
     nav.address = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     vi.mocked(fetchTraderDetail).mockResolvedValue(detail);
+    vi.mocked(fetchTraderBalances).mockResolvedValue({
+      perp: null,
+      spot: null,
+      data_status: 'ready',
+      total_account_value: null,
+    });
     vi.mocked(listTraderGroups).mockResolvedValue([
       {
         id: 'g1',
@@ -167,12 +171,6 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
       metrics: null,
       equity: [],
     });
-    vi.mocked(useTraderActivity).mockReturnValue({
-      items: [],
-      live: 'disconnected',
-      connection: null,
-      isLoading: true,
-    });
   });
 
   afterEach(() => {
@@ -186,7 +184,7 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     expect(fetchTraderDetail).not.toHaveBeenCalled();
   });
 
-  it('renders the statement header, performance strip, tabs and activity feed', async () => {
+  it('renders the statement header, performance strip and tabs', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Smart Money' })).toBeInTheDocument();
     expect(screen.getByText('Wallet Detail')).toBeInTheDocument();
@@ -198,11 +196,10 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     expect(screen.getByRole('button', { name: '7D' })).toBeInTheDocument();
     expect(screen.queryByText('Equity curve')).not.toBeInTheDocument();
     expect(screen.queryByText('Top Positions')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Account value')).toHaveLength(1);
+    expect(screen.getAllByText('Total account value')).toHaveLength(1);
     expect(screen.getAllByText('Total notional')).toHaveLength(1);
     expect(screen.getByText('Margin usage')).toBeInTheDocument();
     expect(screen.getByText('Account leverage')).toBeInTheDocument();
-    expect(screen.getByText('Recent Activity')).toBeInTheDocument();
     const card = screen.getByRole('region', { name: 'Smart Money' });
     expect(within(card).getByText(/Ready/)).toBeInTheDocument();
     expect(within(card).getByText(/Metrics as of/)).toBeInTheDocument();
@@ -212,16 +209,13 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     );
   });
 
-  it('passes the requested venue to detail and activity queries', async () => {
+  it('passes the requested venue to the detail query', async () => {
     renderPage({ venue: 'binance' });
     await screen.findByRole('heading', { name: 'Smart Money' });
     expect(fetchTraderDetail).toHaveBeenCalledWith(
       '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       expect.objectContaining({ period: '30D', venue: 'binance' }),
     );
-    expect(useTraderActivity).toHaveBeenCalledWith('0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', {
-      venue: 'binance',
-    });
   });
 
   it('refetches on period switch', async () => {
@@ -311,37 +305,5 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     await screen.findByRole('heading', { name: 'Smart Money' });
     expect(screen.queryByRole('button', { name: 'Sync now' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Syncing/)).not.toBeInTheDocument();
-  });
-
-  it('renders sidebar 3-event rows (limit/fill/close)', async () => {
-    vi.mocked(useTraderActivity).mockReturnValue({
-      items: [
-        {
-          kind: 'close',
-          time: '2026-10-06T08:30:00Z',
-          trade: {
-            market: 'BTC',
-            side: 'LONG',
-            opened_at: '2026-10-06T08:00:00Z',
-            closed_at: '2026-10-06T08:30:00Z',
-            duration_sec: 1800,
-            volume: 30000,
-            entry_price: 60000,
-            exit_price: 62000,
-            pnl: 1500,
-            fees: 30,
-            funding: -12.5,
-            net_pnl: 1470,
-            fills: 3,
-          },
-        },
-      ],
-      live: 'connected',
-      connection: 'LIVE',
-      isLoading: false,
-    });
-    renderPage();
-    await screen.findByRole('heading', { name: 'Smart Money' });
-    expect(screen.getByText('BTC')).toBeInTheDocument();
   });
 });

@@ -22,16 +22,14 @@ fields, no invented deltas or sparklines.
 │ $5.00K         │ $800.00     │                        │ 0.41×              │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-┌───────────────────────────────────────────┐ ┌──────────────────────────────┐
-│ [1D] [7D] [30D] [ALL]                     │ │ Recent Activity              │
-│ ROI +25.00%  Win Rate 70.00%  Volume …    │ │ (unchanged)                  │
-│ Trades 50  Profit Factor 2.10  Max DD —   │ │                              │
-│ ───────────────────────────────────────── │ │                              │
-│ [ Positions | Balances | … ]              │ │                              │
-│ Open Positions                             │ │                              │
-│ 2 positions · 50% long · 2× position lev  │ │                              │
-│ …table…                                    │ │                              │
-└───────────────────────────────────────────┘ └──────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ [1D] [7D] [30D] [ALL]                                                       │
+│ ROI +25.00%  Win Rate 70.00%  Volume …                                      │
+│ Trades 50  Profit Factor 2.10  Max DD —                                     │
+│ ─────────────────────────────────────────────────────────────────────────── │
+│ [ Positions (2) | Balances | … ]                                            │
+│ …table…                                                                     │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Mobile (< 1024px)
@@ -56,7 +54,7 @@ fields, no invented deltas or sparklines.
 [1D] [7D] [30D] [ALL]  ← wraps
 ROI +25.00%  Win Rate 70.00% …
 ─────────────────────────────
-tabs + positions (context line)
+tabs (Positions + count badge) + positions table
 ```
 
 ## Tokens
@@ -77,18 +75,14 @@ tracking-tight`.
 
 All inputs come from `PositionSnapshot.summary` / `OpenPosition[]`:
 
-| Value            | Formula                                                            | Null guard                                                 |
-| ---------------- | ------------------------------------------------------------------ | ---------------------------------------------------------- |
-| uPnL             | `Σ position.unrealized_pnl` over non-null rows                     | no non-null rows → `—`                                     |
-| Available margin | `summary.account_value − summary.total_margin_used`                | either operand null → `—`                                  |
-| Margin usage     | `total_margin_used / account_value × 100`                          | either null or `account_value ≤ 0` → `—`                   |
-| Account leverage | `total_ntl_pos / account_value`                                    | either null or `account_value ≤ 0` → `—`; 2 decimals + `×` |
-| Long %           | `Σ position_value` where side = LONG / `Σ position_value` × 100    | all `position_value` null → count-based; empty → 0         |
-| Position lev     | single position leverage when 1 row, else average of non-null levs | none → `—`                                                 |
+| Value            | Formula                                             | Null guard                                                 |
+| ---------------- | --------------------------------------------------- | ---------------------------------------------------------- |
+| uPnL             | `Σ position.unrealized_pnl` over non-null rows      | no non-null rows → `—`                                     |
+| Available margin | `summary.account_value − summary.total_margin_used` | either operand null → `—`                                  |
+| Margin usage     | `total_margin_used / account_value × 100`           | either null or `account_value ≤ 0` → `—`                   |
+| Account leverage | `total_ntl_pos / account_value`                     | either null or `account_value ≤ 0` → `—`; 2 decimals + `×` |
 
 Margin usage renders with one decimal (`40.0%`) via `formatPercent(value, 1)`.
-The positions context uses an ICU plural: `{count, plural, one {# position}
-other {# positions}} · {longPct}% long · {lev}× position lev`.
 
 ## Details disclosure
 
@@ -109,13 +103,15 @@ Behaviour:
 
 ## Responsive rules
 
-| Breakpoint | Statement header                                                                                  | Performance strip          | Positions           |
-| ---------- | ------------------------------------------------------------------------------------------------- | -------------------------- | ------------------- |
-| < 1024px   | single column; hero left-aligned; 2×2 balance grid; details open                                  | period + metrics wrap      | context line wraps  |
-| >= 1024px  | `grid-cols-[minmax(0,1fr)_auto] gap-6`; hero right-aligned; balance row 4 columns with `divide-x` | single row, metrics inline | context line inline |
+| Breakpoint | Statement header                                                                                  | Performance strip          | Positions                  |
+| ---------- | ------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| < 1024px   | single column; hero left-aligned; 2×2 balance grid; details open                                  | period + metrics wrap      | table scrolls horizontally |
+| >= 1024px  | `grid-cols-[minmax(0,1fr)_auto] gap-6`; hero right-aligned; balance row 4 columns with `divide-x` | single row, metrics inline | table scrolls horizontally |
 
-The page keeps `lg:grid-cols-3`: statement header full width, main column
-`lg:col-span-2` (strip + tabs), activity feed right `lg:col-span-1` unchanged.
+The page is a single full-width column: statement header, then the performance
+strip and wallet tabs. The Recent Activity sidebar was removed (2026-12-08), so
+there is no right rail; the statement status line no longer shows a
+LIVE/RECONNECTING badge (`Last updated` still renders).
 
 ## De-duplication map (removed values)
 
@@ -129,7 +125,7 @@ The page keeps `lg:grid-cols-3`: statement header full width, main column
 | ROI / WR / Vol / Trades / PF / Max DD | stat cards                            | performance strip (single row)                                                     |
 | Ready / as-of                         | identity card + positions status line | statement status line; positions only shows `Error` when `data_status === 'error'` |
 
-Recent Activity is untouched.
+The Recent Activity sidebar and its WS feed hook were removed (2026-12-08).
 
 ## Wallet action
 
@@ -153,32 +149,32 @@ Unit (`vitest`):
   - period buttons render with `aria-pressed`, click calls `onPeriodChange`
   - six metric values render; null metrics → `—`
 - `tests/unit/components/positions-section.test.tsx`
-  - context line (count / long % / average leverage)
+  - position rows; no `Open Positions` heading or context line
   - no Account value / Total notional / Total margin inside positions
   - error status only when `data_status === 'error'`; TP/SL and sorting kept
+- `tests/unit/components/wallet-tabs.test.tsx`
+  - nine tabs; `Positions` tab shows the open-position count badge
 - `tests/unit/components/trader-detail-page.test.tsx`
   - one Account value on the page, one Total notional, statement header,
-    performance strip, activity feed, period refetch
+    performance strip, period refetch
 
 E2E (`tests/e2e/trader-detail.spec.ts`):
 
 - Account value visible exactly once
 - Details toggles: click closes/opens `First seen`
 - period buttons visible in the main column
-- positions context line visible
-- recent activity visible
+- Positions tab shows the open-position count badge
 
 ## Typography scale v2
 
-| Token / size | Weight       | Color                | Usage                                                                              |
-| ------------ | ------------ | -------------------- | ---------------------------------------------------------------------------------- |
-| ext-[40px]   | ont-semibold | foreground           | Hero account value                                                                 |
-| ext-xl       | ont-semibold | foreground           | BalanceItem value, uPnL value, available margin value                              |
-| ext-lg       | ont-semibold | foreground           | Performance strip value                                                            |
-| ext-sm       | ont-semibold | foreground           | (retained) Open Positions heading                                                  |
-| ext-[13px]   | ont-medium   | ext-label (#a6b7ae)  | Labels: BalanceItem, account value, uPnL, available margin, positions context base |
-| ext-xs       | ont-medium   | ext-label (#a6b7ae)  | Performance strip label                                                            |
-| ext-xs       | —            | ext-muted-foreground | Status line and details summary (metadata, stays quiet)                            |
+| Token / size | Weight       | Color                | Usage                                                      |
+| ------------ | ------------ | -------------------- | ---------------------------------------------------------- |
+| ext-[40px]   | ont-semibold | foreground           | Hero account value                                         |
+| ext-xl       | ont-semibold | foreground           | BalanceItem value, uPnL value, available margin value      |
+| ext-lg       | ont-semibold | foreground           | Performance strip value                                    |
+| ext-[13px]   | ont-medium   | ext-label (#a6b7ae)  | Labels: BalanceItem, account value, uPnL, available margin |
+| ext-xs       | ont-medium   | ext-label (#a6b7ae)  | Performance strip label                                    |
+| ext-xs       | —            | ext-muted-foreground | Status line and details summary (metadata, stays quiet)    |
 
 Contrast note: label color #a6b7ae on card background #121714 is ≈ 8.7:1, exceeding WCAG AA for small text.
 

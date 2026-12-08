@@ -230,34 +230,6 @@ test.describe('Wallet live (contract v1.2 wallet.* envelope)', () => {
     expect(counters.syncPosts).toBe(0);
   });
 
-  test('L2 wallet.fill.created prepends a live fill without refetching activity', async ({
-    page,
-  }) => {
-    const counters: Counters = { activity: 0, positions: 0, syncPosts: 0 };
-    await seedAuthAndWs(page);
-    await mockLiveWallet(page, counters);
-    await page.goto(`/en/traders/${WALLET}`);
-    await expect(page.getByRole('heading', { name: 'Live Wallet' })).toBeVisible();
-    await expect(page.getByText('BTC').first()).toBeVisible();
-    const before = counters.activity;
-    await broadcast(page, {
-      type: 'wallet.fill.created',
-      data: {
-        coin: 'ETH',
-        side: 'BUY',
-        size: 1.2,
-        price: 2309.1,
-        time: '2026-10-08T00:00:00Z',
-        tid: 1101266132350103,
-      },
-    });
-    const feed = page.getByRole('region', { name: 'Recent Activity' });
-    await expect(feed.getByText('ETH').first()).toBeVisible();
-    await expect(feed.getByText('$2.31K').first()).toBeVisible();
-    expect(counters.activity).toBe(before);
-    expect(counters.syncPosts).toBe(0);
-  });
-
   test('L3 wallet.funding.created patches FUNDING without refetching', async ({ page }) => {
     const counters: Counters = { activity: 0, positions: 0, syncPosts: 0 };
     await seedAuthAndWs(page);
@@ -275,21 +247,6 @@ test.describe('Wallet live (contract v1.2 wallet.* envelope)', () => {
     // Net is unchanged by funding attribution.
     await expect(panel.getByText('+$1,470')).toBeVisible();
     expect(counters.activity).toBe(before);
-  });
-
-  test('L4 wallet.connection.updated states gate the LIVE badge', async ({ page }) => {
-    const counters: Counters = { activity: 0, positions: 0, syncPosts: 0 };
-    await seedAuthAndWs(page);
-    await mockLiveWallet(page, counters);
-    await page.goto(`/en/traders/${WALLET}`);
-    await expect(page.getByRole('heading', { name: 'Live Wallet' })).toBeVisible();
-    const feed = page.getByRole('region', { name: 'Recent Activity' });
-    for (const status of ['DISCONNECTED', 'RECONNECTING', 'RESYNCING', 'RECONCILING', 'ERROR']) {
-      await broadcast(page, { type: 'wallet.connection.updated', data: { status } });
-      await expect(feed.getByText('LIVE', { exact: true })).toHaveCount(0);
-    }
-    await broadcast(page, { type: 'wallet.connection.updated', data: { status: 'LIVE' } });
-    await expect(feed.getByText('LIVE').first()).toBeVisible();
   });
 
   test('L5 wallet.position.updated patches positions without refetching', async ({ page }) => {
@@ -325,7 +282,7 @@ test.describe('Wallet live (contract v1.2 wallet.* envelope)', () => {
     await mockLiveWallet(page, counters);
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByText('BTC').first()).toBeVisible();
-    await expect(page.getByText('$12.35K')).toBeVisible();
+    await expect(page.getByText('$12.35K', { exact: true })).toBeVisible();
 
     // A WS bootstrap can emit the same partial empty snapshot twice
     // (wallet.position.updated + wallet.bootstrap.positions). Because the
@@ -340,7 +297,7 @@ test.describe('Wallet live (contract v1.2 wallet.* envelope)', () => {
     await broadcast(page, { type: 'wallet.bootstrap.positions', data: partialEmpty });
 
     await expect(page.getByText('BTC').first()).toBeVisible();
-    await expect(page.getByText('$12.35K')).toBeVisible();
+    await expect(page.getByText('$12.35K', { exact: true })).toBeVisible();
     await expect(page.getByText('No open positions')).toHaveCount(0);
   });
 

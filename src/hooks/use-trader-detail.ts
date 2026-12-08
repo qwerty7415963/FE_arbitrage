@@ -39,10 +39,14 @@ export function useTraderDetail(
     queryFn: () => fetchTraderDetail(wallet, { period, ...(venue ? { venue } : {}) }),
     enabled,
     initialData: options.initialData,
+    // SSR may pass a synced read-model snapshot; mark it stale so the client
+    // refetches the canonical DB metrics immediately after first paint.
+    initialDataUpdatedAt: 0,
     // Selective retry on transient failures (429/408/5xx, max 2); otherwise fail fast to error UI with manual retry.
     retry: shouldRetryTraderQuery,
     retryDelay: traderRetryDelay,
-    staleTime: 180_000,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   });
 
   return {
