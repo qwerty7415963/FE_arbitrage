@@ -11,6 +11,7 @@ import {
   FolderIcon,
   RadarIcon,
   LayoutDashboardIcon,
+  ArrowLeftRightIcon,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -30,6 +31,11 @@ const navItems: NavItem[] = [
     href: '/groups',
     icon: FolderIcon,
     labelKey: 'groups',
+  },
+  {
+    href: '/copy-trade',
+    icon: ArrowLeftRightIcon,
+    labelKey: 'copyTrade',
   },
   {
     href: '/traders/overview',

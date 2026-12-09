@@ -1081,3 +1081,30 @@ Contract: `plans/follow-groups-notifications/contract.md` v1.0.
 - 2026-12-07: Group detail redesign — identity header with status badge + actions, underline tabs with member count, range-scoped KPI strip (1D/7D/30D only), chart-first overview with labeled Y ticks/gridlines and time-based X ticks, ROI rendered as % return since the first index point, exposure + group-details two-column layout, positions summary, localized activity event labels, dialog-based alert delete. New `SectionPanel`, `GroupKpiStrip`, `GroupDetailSidebar`; new `group-performance-chart.test.tsx`; group-detail-page tests cover the overview/range.
 - 2026-12-07: Following merged into group Members (contract v1.0, `plans/following-into-members/contract.md`): Watchlist drops the Following tab (Groups only); Members has no follow filter or follow/unfollow toggle — it shows notify, add-to-group, note and remove. Add-to-group always follows (the "Also follow" checkbox is gone); removing from the last group unfollows, other groups keep the follow; wallet-detail unfollow removes the wallet from all groups (copy updated). BE: `AddMembers` follows, `RemoveMembers` auto-unfollows on last group, global unfollow clears memberships, `MemberRow` exposes `notify_enabled`.
 - 2026-12-08: Wallet data consistency (contract v1.0, `plans/data-consistency/contract.md`): header Account value is now the total (perp + spot available) with a Perp/Spot breakdown and Synced badge; Balances shows per-token USD values and spot total/available; wallet detail and performance read the synced DB read model (`sync=1`, refetch 60s); period metrics are canonical from the DB across scanner/follows/groups/detail; group/follows/overview remain perps-only. BE migration 000056 stores perps and combined equity separately; hot sync cadence 30m.
+
+## Copy Trade (paper) — FE (2026-12-09)
+
+Contract: `plans/copy-trade/contract.md` v1.0 (§7 endpoints, §8 DTOs, §13 behavior/design).
+
+### Unit cases
+
+| File                                                   | Tests | Covers                                                                                         |
+| ------------------------------------------------------ | ----- | ---------------------------------------------------------------------------------------------- |
+| `tests/unit/services/copyTrade.test.ts`                | 9     | `/api/v1/copy/*` URLs/methods/bodies, page+status params, envelope unwrap, execute signal POST |
+| `tests/unit/components/create-account-dialog.test.tsx` | 6     | create form, name/balance/leverage validation, API payload, success close, auth gate           |
+| `tests/unit/components/copy-signal-button.test.tsx`    | 5     | Copy button only on PENDING, execute callback, skipped/failed shown with reasons, executing    |
+| `tests/unit/components/copy-config-dialog.test.tsx`    | 4     | no-account hint, create payload, prefill+update, remove config                                 |
+
+### E2E cases (`tests/e2e/copy-trade.spec.ts`)
+
+| #           | Case                     | Expected                                                                         |
+| ----------- | ------------------------ | -------------------------------------------------------------------------------- |
+| COPY-E2E-01 | Create paper account     | New account dialog POSTs, account appears in the portfolio strip                 |
+| COPY-E2E-02 | Configure copy on wallet | Wallet detail "Copy trade" dialog POSTs trigger/sizing for that wallet           |
+| COPY-E2E-03 | List + copy a signal     | Account detail shows skipped reason; pending Copy POSTs execute and flips status |
+
+> E2E needs backend `:8080` + frontend `:3000`; when unavailable the spec is reported blocked, not failed.
+
+### Changelog
+
+- 2026-12-09: Copy-trade FE (contract v1.0): `services/copyTrade.ts`, `hooks/use-copy-trade.ts`, `types/copy-trade.ts`, fixtures; `/copy-trade` portfolio strip + create dialog; `/copy-trade/[accountId]` sticky equity rail, positions/fills/configs/signal feed with pending Copy action; `/traders/[address]` Copy trade control; copy semantic tokens (`--copy-auto/manual/copied/skipped/failed`) in light+dark; en/vi `copyTrade` namespace + `navigation.copyTrade`. No commits.
