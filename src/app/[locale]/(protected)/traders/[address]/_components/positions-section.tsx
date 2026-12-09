@@ -150,8 +150,8 @@ export function PositionsSection({
           <Table>
             <TableHeader>
               <TableRow>
-                {sortableHead('coin', t('coin'), 'left')}
-                <TableHead>{t('side')}</TableHead>
+                <TableHead className="text-left">{t('coin')}</TableHead>
+                <TableHead className="text-center">{t('side')}</TableHead>
                 {sortableHead('size', t('size'))}
                 {sortableHead('entry_price', t('entryPrice'))}
                 {sortableHead('mark_price', t('markPrice'))}
@@ -160,7 +160,7 @@ export function PositionsSection({
                 <TableHead className="text-right">{t('liquidationPrice')}</TableHead>
                 <TableHead className="text-right">{t('tp')}</TableHead>
                 <TableHead className="text-right">{t('sl')}</TableHead>
-                {sortableHead('leverage', t('leverage'))}
+                <TableHead className="text-center">{t('leverage')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -169,13 +169,13 @@ export function PositionsSection({
                 const upnl = p.unrealized_pnl;
                 return (
                   <TableRow key={p.coin}>
-                    <TableCell className="font-medium">
+                    <TableCell className="text-left font-medium">
                       <span className="inline-flex items-center gap-1.5">
                         <AssetIcon symbol={p.coin} size={14} />
                         {stripDexPrefix(p.coin)}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="text-center">
                       <span
                         className={cn(
                           'rounded px-1.5 py-0.5 text-xs font-medium',
@@ -234,7 +234,7 @@ export function PositionsSection({
                         </TableCell>
                       );
                     })()}
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-center tabular-nums">
                       {p.leverage === null ? '—' : `${formatNumber(p.leverage, 2)}x`}
                     </TableCell>
                   </TableRow>

@@ -95,13 +95,26 @@ describe('PositionsSection (contract v1.2)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('exposes sortable headers with aria-sort and reports the picked column', () => {
+  it('keeps coin and leverage headers non-sortable', () => {
     const onSortChange = vi.fn();
     renderSection({ sort: 'coin', dir: 'asc', onSortChange });
     const coinHeader = screen.getByRole('columnheader', { name: /Coin/ });
-    expect(coinHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(coinHeader).not.toHaveAttribute('aria-sort');
+    expect(screen.queryByRole('button', { name: /Coin/ })).not.toBeInTheDocument();
+    const leverageHeader = screen.getByRole('columnheader', { name: /Lev/ });
+    expect(leverageHeader).not.toHaveAttribute('aria-sort');
+    expect(screen.queryByRole('button', { name: /Lev/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /uPnL/ }));
     expect(onSortChange).toHaveBeenCalledWith('unrealized_pnl');
+  });
+
+  it('aligns coin left and centers side and leverage', () => {
+    renderSection();
+    expect(screen.getByRole('columnheader', { name: /Coin/ })).toHaveClass('text-left');
+    expect(screen.getByRole('columnheader', { name: /Side/ })).toHaveClass('text-center');
+    expect(screen.getByRole('columnheader', { name: /Lev/ })).toHaveClass('text-center');
+    expect(screen.getByText('LONG').closest('td')).toHaveClass('text-center');
+    expect(screen.getByText('3x').closest('td')).toHaveClass('text-center');
   });
 
   it('renders TP and SL column headers', () => {
