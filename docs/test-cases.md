@@ -1108,3 +1108,9 @@ Contract: `plans/copy-trade/contract.md` v1.0 (§7 endpoints, §8 DTOs, §13 beh
 ### Changelog
 
 - 2026-12-09: Copy-trade FE (contract v1.0): `services/copyTrade.ts`, `hooks/use-copy-trade.ts`, `types/copy-trade.ts`, fixtures; `/copy-trade` portfolio strip + create dialog; `/copy-trade/[accountId]` sticky equity rail, positions/fills/configs/signal feed with pending Copy action; `/traders/[address]` Copy trade control; copy semantic tokens (`--copy-auto/manual/copied/skipped/failed`) in light+dark; en/vi `copyTrade` namespace + `navigation.copyTrade`. No commits.
+
+## Wallet detail — positions size USD (2026-12-10)
+
+- `positions-section` Size column now shows the USD notional inline next to the quantity: `qty · $USD` (e.g. `0.5 · $31.50K`), from `position_value` with fallback to `|size| × mark_price`; omitted when both are null.
+- Unit (`tests/unit/components/positions-section.test.tsx`): USD from `position_value`, fallback `size × mark_price`, and omitted-when-both-null.
+- Visual `trader-detail.png` unaffected (positions not rendered in that spec); snapshot regeneration needs explicit approval.

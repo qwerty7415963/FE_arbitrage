@@ -167,6 +167,9 @@ export function PositionsSection({
               {positions.map((p) => {
                 const tone = activitySideTone(p.side);
                 const upnl = p.unrealized_pnl;
+                const usd =
+                  p.position_value ??
+                  (p.mark_price != null ? Math.abs(p.size) * p.mark_price : null);
                 return (
                   <TableRow key={p.coin}>
                     <TableCell className="text-left font-medium">
@@ -189,6 +192,9 @@ export function PositionsSection({
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatNumber(p.size)}
+                      {usd != null && (
+                        <span className="text-muted-foreground"> · {formatUsd(usd)}</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {p.entry_price === null ? '—' : formatUsdOrDash(p.entry_price)}

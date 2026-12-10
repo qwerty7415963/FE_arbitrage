@@ -146,4 +146,37 @@ describe('PositionsSection (contract v1.2)', () => {
     // two dash cells for tp/sl
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
   });
+
+  it('shows the USD notional inline next to the size', () => {
+    renderSection({
+      snapshot: {
+        ...snapshot,
+        positions: [position({ size: 0.5, position_value: 31500 })],
+      },
+    });
+    const usd = screen.getByText(/\$31\.50K/);
+    expect(usd.closest('td')).toHaveTextContent('0.5 · $31.50K');
+  });
+
+  it('falls back to size × mark price when position_value is null', () => {
+    renderSection({
+      snapshot: {
+        ...snapshot,
+        positions: [position({ size: 0.5, mark_price: 20000, position_value: null })],
+      },
+    });
+    const usd = screen.getByText(/\$10\.00K/);
+    expect(usd.closest('td')).toHaveTextContent('0.5 · $10.00K');
+  });
+
+  it('omits the USD value when both position_value and mark_price are null', () => {
+    renderSection({
+      snapshot: {
+        ...snapshot,
+        positions: [position({ size: 0.5, position_value: null, mark_price: null })],
+      },
+    });
+    const sizeCell = screen.getByText('0.5', { exact: true }).closest('td');
+    expect(sizeCell).not.toHaveTextContent(/\$/);
+  });
 });
