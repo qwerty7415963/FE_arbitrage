@@ -109,6 +109,7 @@ describe('CopyConfigDialog', () => {
 
     await waitFor(() =>
       expect(copyService.updateCopyConfig).toHaveBeenCalledWith('cfg-1', {
+        paper_account_id: 'acct-1',
         trigger_mode: 'AUTO',
         sizing_mode: 'PCT_EQUITY',
         sizing_value: 10,

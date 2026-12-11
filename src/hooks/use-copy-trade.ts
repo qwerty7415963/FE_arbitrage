@@ -53,12 +53,12 @@ function useCopyErrorText() {
   };
 }
 
-export function useCopyAccounts() {
+export function useCopyAccounts(options: { enabled?: boolean } = {}) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   return useQuery({
     queryKey: COPY_KEYS.accounts,
     queryFn: () => listCopyAccounts({ page: 1, page_size: 100 }),
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && options.enabled !== false,
     staleTime: 20_000,
     refetchInterval: 30_000,
   });

@@ -52,7 +52,7 @@ export async function getSettings(): Promise<AdminSettings> {
   return res.data;
 }
 
-export async function updateSettings(data: AdminSettings): Promise<AdminSettings> {
+export async function updateSettings(data: Partial<AdminSettings>): Promise<AdminSettings> {
   const res = await adminApiClient<ApiResponse<AdminSettings>>(`${ADMIN_BASE}/settings`, {
     method: 'PATCH',
     body: JSON.stringify(data),

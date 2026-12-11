@@ -193,7 +193,15 @@ export default function ClientDetailPage({
               }}
             />
 
-            <CopyTradeControl venue={resolvedVenue} wallet={wallet} />
+            <CopyTradeControl
+              venue={resolvedVenue}
+              wallet={wallet}
+              followed={isFollowed ?? true}
+              onFollow={() => {
+                if (!requireAuth()) return;
+                setFollowDialogOpen(true);
+              }}
+            />
 
             <div className="flex min-w-0 flex-col gap-4">
               <WalletPerformanceStrip

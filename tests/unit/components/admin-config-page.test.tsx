@@ -34,12 +34,28 @@ describe('admin config page', () => {
     vi.mocked(adminService.getSettings).mockResolvedValue({
       max_wallets_per_user: 50,
       perp_dexes: ['xyz'],
+      copy_trade_enabled: false,
       overview_snapshot_interval_seconds: 900,
+      trader_sync_hot_interval_seconds: 1800,
+      trader_portfolio_interval_seconds: 1800,
+      trader_portfolio_cold_interval_seconds: 259200,
+      trader_sync_batch_size: 100,
+      telegram_digest_window_seconds: 20,
+      telegram_hft_order_threshold: 20,
+      telegram_hft_hold_seconds: 300,
     });
     vi.mocked(adminService.updateSettings).mockResolvedValue({
       max_wallets_per_user: 10,
       perp_dexes: ['xyz'],
+      copy_trade_enabled: false,
       overview_snapshot_interval_seconds: 900,
+      trader_sync_hot_interval_seconds: 1800,
+      trader_portfolio_interval_seconds: 1800,
+      trader_portfolio_cold_interval_seconds: 259200,
+      trader_sync_batch_size: 100,
+      telegram_digest_window_seconds: 20,
+      telegram_hft_order_threshold: 20,
+      telegram_hft_hold_seconds: 300,
     });
   });
 

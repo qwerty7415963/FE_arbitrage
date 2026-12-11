@@ -12,7 +12,8 @@ import { useTranslations } from 'next-intl';
 import { WalletIcon, LogOutIcon, Loader2Icon } from 'lucide-react';
 
 export function ConnectWalletButton() {
-  const { address, isConnecting, connectWallet, disconnectWallet } = useAuthStore();
+  const { address, isConnecting, isAuthenticated, user, connectWallet, disconnectWallet } =
+    useAuthStore();
   const t = useTranslations('wallet');
 
   if (isConnecting) {
@@ -24,13 +25,13 @@ export function ConnectWalletButton() {
     );
   }
 
-  if (address) {
+  if (isAuthenticated) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger render={<div />} nativeButton={false}>
           <Button variant="outline" className="gap-2">
             <div className="bg-success h-2 w-2 rounded-full" />
-            {formatAddress(address)}
+            {address ? formatAddress(address) : user?.email || t('account')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">

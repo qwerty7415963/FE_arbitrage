@@ -7,11 +7,38 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuthGate } from '@/hooks/use-auth-gate';
 import { useAuthStore } from '@/lib/stores/auth';
 import { useCopyAccounts, useCopyConfigs } from '@/hooks/use-copy-trade';
+import { useCopyTradeFeature } from '@/hooks/use-feature-flags';
 import { ConnectWalletButton } from '@/components/shared/auth/connect-wallet-button';
 import { CreateAccountDialog } from '@/components/shared/copy-trade/create-account-dialog';
 import { PortfolioStrip } from './_components/portfolio-strip';
 
 export default function CopyTradePage() {
+  const { copyTradeEnabled, pending } = useCopyTradeFeature();
+  if (pending) {
+    return (
+      <div className="flex flex-1 flex-col gap-2">
+        <Skeleton className="h-20 w-full rounded-xl" />
+        <Skeleton className="h-20 w-full rounded-xl" />
+      </div>
+    );
+  }
+  if (!copyTradeEnabled) {
+    return <CopyTradeDisabled />;
+  }
+  return <CopyTradeContent />;
+}
+
+function CopyTradeDisabled() {
+  const t = useTranslations('copyTrade');
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
+      <h1 className="text-2xl font-bold tracking-tight">{t('featureDisabledTitle')}</h1>
+      <p className="text-muted-foreground max-w-md text-sm">{t('featureDisabledHint')}</p>
+    </div>
+  );
+}
+
+function CopyTradeContent() {
   const t = useTranslations('copyTrade');
   const tc = useTranslations('common');
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);

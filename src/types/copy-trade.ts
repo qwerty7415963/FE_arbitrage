@@ -114,6 +114,7 @@ export interface CreateCopyConfigInput {
 }
 
 export interface UpdateCopyConfigInput {
+  paper_account_id?: string;
   trigger_mode?: CopyTriggerMode;
   sizing_mode?: CopySizingMode;
   sizing_value?: number;

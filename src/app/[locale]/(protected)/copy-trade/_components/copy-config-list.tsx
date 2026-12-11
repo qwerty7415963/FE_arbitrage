@@ -7,12 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { CopyBadge } from '@/components/shared/copy-trade/copy-badge';
-import {
-  sizingLabelKey,
-  sizingSuffixKey,
-  triggerLabelKey,
-  triggerToneClass,
-} from '@/lib/copy-trade';
+import { formatSizingSummary, triggerLabelKey, triggerToneClass } from '@/lib/copy-trade';
 import { formatDecimal, formatUsd, shortAddress } from '@/lib/trader-format';
 import type { CopyConfig } from '@/types/copy-trade';
 
@@ -62,9 +57,7 @@ export function CopyConfigList({
   return (
     <ul className="divide-border-subtle divide-y">
       {configs.map((config) => {
-        const sizingText = `${t(sizingLabelKey(config.sizing_mode))} · ${formatDecimal(
-          config.sizing_value,
-        )} ${t(sizingSuffixKey(config.sizing_mode))}`;
+        const sizingText = formatSizingSummary(config, t);
         return (
           <li
             key={config.id}

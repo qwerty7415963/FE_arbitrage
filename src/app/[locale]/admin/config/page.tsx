@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState } from '@/components/shared/error-state';
@@ -17,6 +18,7 @@ import { useToast } from '@/components/ui/toast';
 interface FormState {
   max_wallets_per_user: string;
   perp_dexes: string;
+  copy_trade_enabled: boolean;
   overview_snapshot_interval_seconds: string;
 }
 
@@ -38,6 +40,7 @@ function validate(form: FormState): {
   value?: {
     max_wallets_per_user: number;
     perp_dexes: string[];
+    copy_trade_enabled: boolean;
     overview_snapshot_interval_seconds: number;
   };
 } {
@@ -61,6 +64,7 @@ function validate(form: FormState): {
     value: {
       max_wallets_per_user: max,
       perp_dexes: dexes,
+      copy_trade_enabled: form.copy_trade_enabled,
       overview_snapshot_interval_seconds: interval,
     },
   };
@@ -79,6 +83,7 @@ export default function AdminConfigPage() {
   const [form, setForm] = useState<FormState>({
     max_wallets_per_user: '',
     perp_dexes: '',
+    copy_trade_enabled: false,
     overview_snapshot_interval_seconds: '',
   });
   const [initial, setInitial] = useState<FormState | null>(null);
@@ -90,6 +95,7 @@ export default function AdminConfigPage() {
       const next: FormState = {
         max_wallets_per_user: String(settingsQuery.data.max_wallets_per_user),
         perp_dexes: settingsQuery.data.perp_dexes.join(', '),
+        copy_trade_enabled: Boolean(settingsQuery.data.copy_trade_enabled),
         overview_snapshot_interval_seconds: String(
           settingsQuery.data.overview_snapshot_interval_seconds,
         ),
@@ -105,6 +111,7 @@ export default function AdminConfigPage() {
     return (
       form.max_wallets_per_user !== initial.max_wallets_per_user ||
       form.perp_dexes !== initial.perp_dexes ||
+      form.copy_trade_enabled !== initial.copy_trade_enabled ||
       form.overview_snapshot_interval_seconds !== initial.overview_snapshot_interval_seconds
     );
   }, [form, initial]);
@@ -120,6 +127,7 @@ export default function AdminConfigPage() {
       const next: FormState = {
         max_wallets_per_user: String(data.max_wallets_per_user),
         perp_dexes: data.perp_dexes.join(', '),
+        copy_trade_enabled: Boolean(data.copy_trade_enabled),
         overview_snapshot_interval_seconds: String(data.overview_snapshot_interval_seconds),
       };
       setForm(next);
@@ -127,6 +135,7 @@ export default function AdminConfigPage() {
       setErrors({});
       setBanner(null);
       queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
+      queryClient.invalidateQueries({ queryKey: ['feature-flags'] });
       toast.showSuccess('Saved');
     },
     onError: (err) => {
@@ -163,6 +172,22 @@ export default function AdminConfigPage() {
           {banner}
         </div>
       ) : null}
+      <section className="space-y-4 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">{t('featureFlags')}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="copy-trade-enabled">{t('copyTradeEnabled')}</Label>
+            <p className="text-muted-foreground text-sm">{t('copyTradeEnabledHint')}</p>
+          </div>
+          <Switch
+            id="copy-trade-enabled"
+            checked={form.copy_trade_enabled}
+            onCheckedChange={(next) => setForm((f) => ({ ...f, copy_trade_enabled: next }))}
+            aria-label={t('copyTradeEnabled')}
+          />
+        </div>
+      </section>
+
       <section className="space-y-4 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">{t('telegramWalletCap')}</h2>
         <div className="space-y-2">

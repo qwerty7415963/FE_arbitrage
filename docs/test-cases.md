@@ -1114,3 +1114,24 @@ Contract: `plans/copy-trade/contract.md` v1.0 (§7 endpoints, §8 DTOs, §13 beh
 - `positions-section` Size column now shows the USD notional inline next to the quantity: `qty · $USD` (e.g. `0.5 · $31.50K`), from `position_value` with fallback to `|size| × mark_price`; omitted when both are null.
 - Unit (`tests/unit/components/positions-section.test.tsx`): USD from `position_value`, fallback `size × mark_price`, and omitted-when-both-null.
 - Visual `trader-detail.png` unaffected (positions not rendered in that spec); snapshot regeneration needs explicit approval.
+
+## Copy-trade fixes + admin feature flag (2026-12-10)
+
+| #              | Case                         | Steps / Input                                                    | Expected                                                                                     |
+| -------------- | ---------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| COPY-FLAG-01   | Admin toggles copy trade     | Admin config -> Feature flags -> switch off/on -> Save           | `PATCH /v1/admin/settings` saves; sidebar hides/shows copy trade after flags refetch         |
+| COPY-FLAG-02   | Disabled direct URL          | Open `/vi/copy-trade` while `copy_trade_enabled=false`           | Disabled panel, no copy API polling                                                          |
+| COPY-FLAG-03   | API gated runtime            | `GET /v1/copy/accounts` while disabled                           | 404 `COMMON-909`; after admin enable without restart -> 200                                  |
+| COPY-FOLLOW-01 | Copy before follow           | Trader detail -> "Follow to copy" -> follow group -> save config | Follow succeeds and config dialog opens; no COPY-001 dead end                                |
+| COPY-FOLLOW-02 | COPY-001 fallback            | Force save while unfollowed                                      | Inline "follow this trader" message, not generic validation                                  |
+| COPY-MOVE-01   | Move config account          | Manage config -> change target account -> Save                   | Config moves; portfolio counts update on both accounts                                       |
+| COPY-ACCT-01   | Edit account                 | Detail header Edit -> rename/leverage/hedge -> Save              | Header + equity rail reflect changes                                                         |
+| COPY-ACCT-02   | Reset account                | Detail header Reset -> confirm                                   | Open positions cleared, cash back to starting balance                                        |
+| COPY-ADD-01    | Add config from account      | Account detail -> Add config -> pick followed trader -> Save     | Config appears under the account; already-configured traders hidden                          |
+| COPY-DEL-01    | Delete config confirm        | Trash icon -> Cancel/Confirm                                     | Cancel keeps config; confirm removes it                                                      |
+| COPY-SIZE-01   | Sizing summary               | Fixed / % equity / ratio configs                                 | `Fixed · 500.00 USD`, `10.00% of equity`, `Ratio · 0.50 × trader size` (no duplicated label) |
+| AUTH-HDR-01    | Session restored from cookie | Reload while authenticated without wagmi account                 | Header shows account menu + Disconnect, not "Connect wallet"                                 |
+| CSP-WC-01      | Wallet modal under CSP       | Open Connect wallet                                              | No CSP console errors for web3modal/fonts/RPC; modal loads                                   |
+
+Unit: `tests/unit/lib/copy-trade-format.test.ts` (sizing), `tests/unit/components/copy-config-dialog.test.tsx` (paper_account_id update), `tests/unit/components/admin-config-page.test.tsx` (flag field).
+E2E: extend `tests/e2e/copy-trade.spec.ts` for disabled state, move account, follow gate, delete confirm.

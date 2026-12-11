@@ -65,6 +65,13 @@ async function seedAuth(page: Page) {
 }
 
 async function mockChrome(page: Page) {
+  await page.route('**/api/v1/public/features', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: { copy_trade_enabled: true } }),
+    }),
+  );
   await page.route('**/api/v1/telegram/status', (route) =>
     route.fulfill({
       status: 200,
@@ -88,6 +95,22 @@ async function mockChrome(page: Page) {
       body: JSON.stringify({ success: true, data: [] }),
     }),
   );
+  await page.route('**/api/v1/trader-follows**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'GET') {
+      if (path === '/api/v1/trader-follows') {
+        return json(route, 200, []);
+      }
+      return json(route, 200, {
+        is_followed: true,
+        notify_enabled: false,
+        alias: null,
+        display_name: 'Smart Money',
+        in_groups: [],
+      });
+    }
+    return json(route, 200, { followed: 1, skipped: 0 });
+  });
 }
 
 function json(route: Route, status: number, data: unknown) {
@@ -353,5 +376,26 @@ test.describe('Copy trade', () => {
     await page.getByRole('button', { name: 'Copy signal ETH' }).click();
     await expect.poll(() => executed).toBe(true);
     await expect(page.getByText('Executed').first()).toBeVisible();
+  });
+
+  test('shows disabled state and skips copy API when the flag is off', async ({ page }) => {
+    await seedAuth(page);
+    let copyRequests = 0;
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/copy/')) copyRequests += 1;
+    });
+    await page.route('**/api/v1/public/features', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { copy_trade_enabled: false } }),
+      }),
+    );
+
+    await page.goto('/en/copy-trade');
+    await expect(page.getByRole('heading', { name: 'Copy trading is disabled' })).toBeVisible();
+    await expect(page.getByText('No paper accounts yet')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Copy trade' })).toHaveCount(0);
+    expect(copyRequests).toBe(0);
   });
 });

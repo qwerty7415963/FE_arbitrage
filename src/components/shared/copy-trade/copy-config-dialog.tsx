@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/toast';
+import { ApiError } from '@/infrastructure/api-client';
 import {
   useCopyAccounts,
   useCreateCopyConfig,
@@ -25,6 +26,8 @@ import {
 } from '@/hooks/use-copy-trade';
 import { useAuthStore } from '@/lib/stores/auth';
 import { sizingLabelKey, sizingSuffixKey, triggerLabelKey } from '@/lib/copy-trade';
+import { shortAddress } from '@/lib/trader-format';
+import type { FollowedWallet } from '@/types/trader';
 import {
   COPY_SIZING_MODES,
   COPY_TRIGGER_MODES,
@@ -36,9 +39,17 @@ import {
 interface CopyConfigDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  venue: string;
-  wallet: string;
+  venue?: string;
+  wallet?: string;
   existingConfig?: CopyConfig | null;
+  /** Lock the target account (used when creating from an account page). */
+  fixedAccountId?: string;
+  /** Followed traders to pick from when no fixed wallet is supplied. */
+  walletOptions?: FollowedWallet[];
+}
+
+function traderKey(venue: string, wallet: string): string {
+  return `${venue.toLowerCase()}:${wallet.toLowerCase()}`;
 }
 
 export function CopyConfigDialog({
@@ -47,6 +58,8 @@ export function CopyConfigDialog({
   venue,
   wallet,
   existingConfig,
+  fixedAccountId,
+  walletOptions,
 }: CopyConfigDialogProps) {
   const t = useTranslations('copyTrade');
   const tc = useTranslations('common');
@@ -57,9 +70,19 @@ export function CopyConfigDialog({
   const deleteConfig = useDeleteCopyConfig();
 
   const accounts = accountsQ.data ?? [];
-  const defaultAccountId = existingConfig?.paper_account_id ?? accounts[0]?.id ?? '';
+  const traderOptions = walletOptions ?? [];
+  const defaultAccountId =
+    fixedAccountId ?? existingConfig?.paper_account_id ?? accounts[0]?.id ?? '';
+  const defaultTraderKey = existingConfig
+    ? traderKey(existingConfig.venue, existingConfig.wallet_address)
+    : venue && wallet
+      ? traderKey(venue, wallet)
+      : traderOptions.length > 0
+        ? traderKey(traderOptions[0].venue, traderOptions[0].wallet_address)
+        : '';
 
   const [accountId, setAccountId] = useState(defaultAccountId);
+  const [selectedTrader, setSelectedTrader] = useState(defaultTraderKey);
   const [trigger, setTrigger] = useState<CopyTriggerMode>(existingConfig?.trigger_mode ?? 'AUTO');
   const [sizing, setSizing] = useState<CopySizingMode>(existingConfig?.sizing_mode ?? 'FIXED');
   const [value, setValue] = useState(existingConfig ? String(existingConfig.sizing_value) : '1000');
@@ -80,6 +103,7 @@ export function CopyConfigDialog({
     // rather than deriving it during render, which would fight user edits.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAccountId(defaultAccountId);
+    setSelectedTrader(defaultTraderKey);
     setTrigger(existingConfig?.trigger_mode ?? 'AUTO');
     setSizing(existingConfig?.sizing_mode ?? 'FIXED');
     setValue(existingConfig ? String(existingConfig.sizing_value) : '1000');
@@ -92,7 +116,15 @@ export function CopyConfigDialog({
       existingConfig?.leverage_override != null ? String(existingConfig.leverage_override) : '',
     );
     setError(null);
-  }, [open, existingConfig, defaultAccountId]);
+  }, [open, existingConfig, defaultAccountId, defaultTraderKey]);
+
+  const selectedOption = traderOptions.find(
+    (option) => traderKey(option.venue, option.wallet_address) === selectedTrader,
+  );
+  const effectiveVenue = existingConfig?.venue ?? selectedOption?.venue ?? venue ?? '';
+  const effectiveWallet =
+    existingConfig?.wallet_address ?? selectedOption?.wallet_address ?? wallet ?? '';
+  const hasTrader = Boolean(effectiveVenue && effectiveWallet);
 
   const isSubmitting = createConfig.isPending || updateConfig.isPending || deleteConfig.isPending;
   const hasAccounts = accounts.length > 0;
@@ -110,6 +142,10 @@ export function CopyConfigDialog({
 
     if (!accountId) {
       setError(t('validationAccount'));
+      return;
+    }
+    if (!hasTrader) {
+      setError(t('validationTrader'));
       return;
     }
 
@@ -143,6 +179,7 @@ export function CopyConfigDialog({
         await updateConfig.mutateAsync({
           id: existingConfig.id,
           patch: {
+            paper_account_id: accountId,
             trigger_mode: trigger,
             sizing_mode: sizing,
             sizing_value: parsedValue,
@@ -153,8 +190,8 @@ export function CopyConfigDialog({
       } else {
         await createConfig.mutateAsync({
           paper_account_id: accountId,
-          venue,
-          wallet_address: wallet.toLowerCase(),
+          venue: effectiveVenue,
+          wallet_address: effectiveWallet.toLowerCase(),
           trigger_mode: trigger,
           sizing_mode: sizing,
           sizing_value: parsedValue,
@@ -164,8 +201,11 @@ export function CopyConfigDialog({
       }
       toast.showSuccess(t('configSaved'));
       onOpenChange(false);
-    } catch {
-      // Mutation hook surfaces the API error as a toast.
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'COPY-001') {
+        setError(t('copyRequiresFollow'));
+      }
+      // Other API errors are surfaced as a toast by the mutation hook.
     }
   }
 
@@ -206,14 +246,49 @@ export function CopyConfigDialog({
               </div>
             )}
 
+            {walletOptions !== undefined && !hasTrader ? (
+              <div className="text-muted-foreground flex flex-col gap-2 text-sm">
+                <p>{t('noFollowedWallets')}</p>
+                <Link href="/traders">
+                  <Button type="button" variant="outline">
+                    {t('goToTraders')}
+                  </Button>
+                </Link>
+              </div>
+            ) : null}
+
+            {!existingConfig && traderOptions.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="copy-trader-select">{t('trader')}</Label>
+                <select
+                  id="copy-trader-select"
+                  aria-label={t('trader')}
+                  value={selectedTrader}
+                  onChange={(e) => setSelectedTrader(e.target.value)}
+                  className="border-border-strong bg-surface text-text-primary focus-visible:border-focus-ring focus-visible:ring-focus-ring/30 h-8 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-2"
+                >
+                  {traderOptions.map((option) => (
+                    <option
+                      key={traderKey(option.venue, option.wallet_address)}
+                      value={traderKey(option.venue, option.wallet_address)}
+                    >
+                      {option.display_name || option.alias || shortAddress(option.wallet_address)} ·{' '}
+                      {option.venue}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
             <div className="flex flex-col gap-2">
               <Label htmlFor="copy-target-account">{t('targetAccount')}</Label>
               <select
                 id="copy-target-account"
                 aria-label={t('targetAccount')}
                 value={accountId}
+                disabled={Boolean(fixedAccountId)}
                 onChange={(e) => setAccountId(e.target.value)}
-                className="border-border-strong bg-surface text-text-primary focus-visible:border-focus-ring focus-visible:ring-focus-ring/30 h-8 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-2"
+                className="border-border-strong bg-surface text-text-primary focus-visible:border-focus-ring focus-visible:ring-focus-ring/30 h-8 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-2 disabled:opacity-60"
               >
                 {accounts.map((account) => (
                   <option key={account.id} value={account.id}>
@@ -350,7 +425,7 @@ export function CopyConfigDialog({
                 >
                   {tc('cancel')}
                 </Button>
-                <Button type="submit" disabled={isSubmitting || !hasAccounts}>
+                <Button type="submit" disabled={isSubmitting || !hasAccounts || !hasTrader}>
                   {isSubmitting ? <Loader2Icon className="mr-2 size-4 animate-spin" /> : null}
                   {t('saveConfig')}
                 </Button>

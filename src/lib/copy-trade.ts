@@ -7,6 +7,7 @@ import type {
   CopyTriggerMode,
   PaperPosition,
 } from '@/types/copy-trade';
+import { formatDecimal } from '@/lib/trader-format';
 
 /** Find the single copy config that targets a followed wallet (D4: 1 trader → 1 account). */
 export function findWalletCopyConfig(
@@ -68,6 +69,25 @@ export function sizingLabelKey(mode: CopySizingMode): string {
       return 'sizingPct';
     case 'RATIO':
       return 'sizingRatio';
+  }
+}
+
+/**
+ * Format a config's sizing without repeating the mode label, e.g.
+ * "Cố định · 1,000 USD", "10% vốn", "Tỷ lệ · 0.5 × khối lượng trader".
+ */
+export function formatSizingSummary(
+  config: Pick<CopyConfig, 'sizing_mode' | 'sizing_value'>,
+  t: (key: string) => string,
+): string {
+  const value = formatDecimal(config.sizing_value) ?? String(config.sizing_value);
+  switch (config.sizing_mode) {
+    case 'FIXED':
+      return `${t('sizingFixed')} · ${value} ${t('valueFixedSuffix')}`;
+    case 'PCT_EQUITY':
+      return `${value}${t('valuePctSuffix')}`;
+    case 'RATIO':
+      return `${t('sizingRatio')} · ${value} ${t('valueRatioSuffix')}`;
   }
 }
 

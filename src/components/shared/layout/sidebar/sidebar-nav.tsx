@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
 import { locales } from '@/config/i18n';
 import { useTranslations } from 'next-intl';
+import { useCopyTradeFeature } from '@/hooks/use-feature-flags';
 import { cn } from '@/lib/utils';
 import {
   TrendingUpIcon,
@@ -57,13 +58,15 @@ const navItems: NavItem[] = [
 export function SidebarNav() {
   const pathname = usePathname();
   const t = useTranslations('navigation');
+  const { copyTradeEnabled } = useCopyTradeFeature();
 
   const localePrefix = new RegExp(`^/(${locales.join('|')})(?=/|$)`);
   const normalizedPathname = pathname.replace(localePrefix, '') || '/';
+  const items = navItems.filter((item) => item.href !== '/copy-trade' || copyTradeEnabled);
 
   return (
     <nav className="flex-1 space-y-1 px-3 py-4">
-      {navItems.map((item) => {
+      {items.map((item) => {
         const isActive =
           normalizedPathname === item.href ||
           (normalizedPathname.startsWith(item.href + '/') &&
