@@ -20,11 +20,15 @@ export function PositionsTable({
   isLoading,
   error,
   onRetry,
+  onClose,
+  pendingPositionId,
 }: {
   positions: PaperPosition[];
   isLoading: boolean;
   error?: unknown;
   onRetry?: () => void;
+  onClose?: (position: PaperPosition) => void;
+  pendingPositionId?: string | null;
 }) {
   const t = useTranslations('copyTrade');
 
@@ -68,6 +72,7 @@ export function PositionsTable({
           <TableHead className="text-right">{t('notional')}</TableHead>
           <TableHead className="text-right">{t('liquidation')}</TableHead>
           <TableHead className="text-right">{t('unrealizedPnl')}</TableHead>
+          {onClose ? <TableHead className="text-right">{t('actions')}</TableHead> : null}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -110,6 +115,22 @@ export function PositionsTable({
               <TableCell className={cn('text-right tabular-nums', pnlTone)}>
                 {formatSignedUsd(position.unrealized_pnl)}
               </TableCell>
+              {onClose ? (
+                <TableCell className="text-right">
+                  {position.status === 'OPEN' ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onClose(position)}
+                      disabled={pendingPositionId === position.id}
+                    >
+                      {pendingPositionId === position.id
+                        ? t('closingPosition')
+                        : t('closePosition')}
+                    </Button>
+                  ) : null}
+                </TableCell>
+              ) : null}
             </TableRow>
           );
         })}

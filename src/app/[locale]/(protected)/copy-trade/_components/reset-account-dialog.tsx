@@ -30,7 +30,10 @@ export function ResetAccountDialog({
   async function handleReset() {
     if (!account) return;
     try {
-      await resetAccount.mutateAsync(account.id);
+      await resetAccount.mutateAsync({
+        id: account.id,
+        input: { idempotency_key: crypto.randomUUID() },
+      });
       toast.showSuccess(t('accountReset'));
       onOpenChange(false);
     } catch {

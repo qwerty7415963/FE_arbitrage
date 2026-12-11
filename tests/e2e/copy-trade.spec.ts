@@ -328,6 +328,10 @@ test.describe('Copy trade', () => {
       trigger_mode: 'MANUAL',
       sizing_mode: 'FIXED',
       sizing_value: 500,
+      entry_guard: 'strict',
+      group_window_ms: 250,
+      max_notional_per_signal: 0,
+      max_notional_per_position: 0,
     });
     await expect(page.getByText('Manage config')).toBeVisible();
   });
@@ -355,7 +359,7 @@ test.describe('Copy trade', () => {
       if (url.pathname === '/api/v1/copy/configs') {
         return json(route, 200, { configs: [] });
       }
-      if (url.pathname === '/api/v1/copy/signals/sig-2/execute' && method === 'POST') {
+      if (url.pathname === '/api/v1/copy/signals/sig-2/approve' && method === 'POST') {
         executed = true;
         signals = signals.map((s) =>
           s.id === 'sig-2' ? { ...s, status: 'EXECUTED', executed_at: '2026-12-09T02:31:00Z' } : s,
@@ -373,9 +377,134 @@ test.describe('Copy trade', () => {
     await expect(page.getByText('Skipped')).toBeVisible();
     await expect(page.getByText('Insufficient margin')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Copy signal ETH' }).click();
+    await page.getByRole('button', { name: 'Approve ETH' }).click();
     await expect.poll(() => executed).toBe(true);
     await expect(page.getByText('Executed').first()).toBeVisible();
+  });
+
+  test('shows risk limits and resumes a paused account', async ({ page }) => {
+    await seedAuth(page);
+    let patched: Record<string, unknown> | null = null;
+    const risk = {
+      enabled: true,
+      max_exposure_pct: 200,
+      max_coin_notional_pct: 25,
+      max_open_positions: 10,
+      daily_loss_pct: 5,
+      drawdown_pct: 20,
+      paused_by: 'manual',
+      paused_at: '2026-12-09T02:30:00Z',
+      day_start_equity: 10000,
+      day_key: '2026-12-09',
+      peak_equity: 12000,
+    };
+
+    await page.route('**/api/v1/copy/**', async (route) => {
+      const url = new URL(route.request().url());
+      const method = route.request().method();
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/risk' && method === 'PATCH') {
+        patched = JSON.parse(route.request().postData() || '{}');
+        return json(route, 200, { ...risk, paused_by: null, paused_at: null });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/risk') {
+        return json(route, 200, risk);
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/positions') {
+        return json(route, 200, { positions: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/fills') {
+        return json(route, 200, { fills: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1') {
+        return json(route, 200, { ...account, risk, positions: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts') {
+        return json(route, 200, { accounts: [account] });
+      }
+      if (url.pathname === '/api/v1/copy/configs') {
+        return json(route, 200, { configs: [] });
+      }
+      if (url.pathname === '/api/v1/copy/signals') {
+        return json(route, 200, { signals: [] });
+      }
+      return json(route, 200, {});
+    });
+
+    await page.goto('/en/copy-trade/acct-1');
+    await expect(page.getByRole('heading', { name: 'Risk limits' })).toBeVisible();
+    await expect(page.getByText('Opening paused manually.')).toBeVisible();
+    await page.getByRole('button', { name: 'Resume' }).click();
+    await expect.poll(() => patched).toEqual({ paused_by: '' });
+  });
+
+  test('shows epoch history and manually closes a position', async ({ page }) => {
+    await seedAuth(page);
+    let closed = false;
+    const position = {
+      id: 'pos-1',
+      coin: 'BTC',
+      side: 'LONG',
+      size: 0.01,
+      entry_price: 90000,
+      leverage: 3,
+      margin: 300,
+      notional: 900,
+      liquidation_price: 60000,
+      unrealized_pnl: 5,
+      realized_pnl: 0,
+      status: 'OPEN',
+      opened_at: '2026-12-09T02:00:00Z',
+      closed_at: null,
+    };
+    page.on('dialog', (dialog) => dialog.accept());
+
+    await page.route('**/api/v1/copy/**', async (route) => {
+      const url = new URL(route.request().url());
+      const method = route.request().method();
+      if (
+        url.pathname === '/api/v1/copy/accounts/acct-1/positions/pos-1/close' &&
+        method === 'POST'
+      ) {
+        closed = true;
+        return json(route, 200, { ...position, status: 'CLOSED', size: 0 });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/history') {
+        return json(route, 200, {
+          epochs: [
+            { epoch: 2, realized_pnl: 12.5, fees: 0.5, fills: 3, is_current: false },
+            { epoch: 3, realized_pnl: 0, fees: 0, fills: 0, is_current: true },
+          ],
+        });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/positions') {
+        return json(route, 200, { positions: [position] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/fills') {
+        return json(route, 200, { fills: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/risk') {
+        return json(route, 200, { enabled: false });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1') {
+        return json(route, 200, { ...account, positions: [position] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts') {
+        return json(route, 200, { accounts: [account] });
+      }
+      if (url.pathname === '/api/v1/copy/configs') {
+        return json(route, 200, { configs: [] });
+      }
+      if (url.pathname === '/api/v1/copy/signals') {
+        return json(route, 200, { signals: [] });
+      }
+      return json(route, 200, {});
+    });
+
+    await page.goto('/en/copy-trade/acct-1');
+    await expect(page.getByText('Epoch 2')).toBeVisible();
+    await expect(page.getByText('Current')).toBeVisible();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect.poll(() => closed).toBe(true);
   });
 
   test('shows disabled state and skips copy API when the flag is off', async ({ page }) => {

@@ -8,9 +8,13 @@ import { mapErrorCode } from '@/lib/error-mapping';
 import { useAuthStore } from '@/lib/stores/auth';
 import {
   createCopyAccount,
+  approveCopySignal,
+  closeCopyPosition,
   createCopyConfig,
   deleteCopyConfig,
   executeCopySignal,
+  getCopyAccountHistory,
+  getCopyAccountRisk,
   getCopyAccount,
   listCopyAccounts,
   listCopyConfigSignals,
@@ -18,13 +22,17 @@ import {
   listCopyFills,
   listCopyPositions,
   listCopySignals,
+  rejectCopySignal,
   resetCopyAccount,
   updateCopyAccount,
+  updateCopyAccountRisk,
   updateCopyConfig,
 } from '@/services/copyTrade';
 import type {
   CopySignalListParams,
   CreateCopyConfigInput,
+  ResetCopyAccountInput,
+  UpdateAccountRiskInput,
   CreatePaperAccountInput,
   UpdateCopyConfigInput,
   UpdatePaperAccountInput,
@@ -35,6 +43,8 @@ const FILLS_PAGE_SIZE = 20;
 export const COPY_KEYS = {
   accounts: ['copy-accounts'] as const,
   account: (id: string) => ['copy-account', id] as const,
+  history: (id: string) => ['copy-history', id] as const,
+  risk: (id: string) => ['copy-risk', id] as const,
   positions: (id: string) => ['copy-positions', id] as const,
   fills: (id: string) => ['copy-fills', id] as const,
   configs: ['copy-configs'] as const,
@@ -96,6 +106,42 @@ export function useCopyFills(id: string, options: { enabled?: boolean } = {}) {
       lastPage.length >= FILLS_PAGE_SIZE ? allPages.length + 1 : undefined,
     enabled: isAuthenticated && options.enabled !== false && Boolean(id),
     staleTime: 10_000,
+  });
+}
+
+export function useCopyHistory(id: string, options: { enabled?: boolean } = {}) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  return useQuery({
+    queryKey: COPY_KEYS.history(id),
+    queryFn: () => getCopyAccountHistory(id),
+    enabled: isAuthenticated && options.enabled !== false && Boolean(id),
+    staleTime: 20_000,
+  });
+}
+
+export function useCopyRisk(id: string, options: { enabled?: boolean } = {}) {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  return useQuery({
+    queryKey: COPY_KEYS.risk(id),
+    queryFn: () => getCopyAccountRisk(id),
+    enabled: isAuthenticated && options.enabled !== false && Boolean(id),
+    staleTime: 10_000,
+  });
+}
+
+export function useUpdateCopyRisk() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const errorText = useCopyErrorText();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: UpdateAccountRiskInput }) =>
+      updateCopyAccountRisk(id, patch),
+    onSuccess: (_risk, { id }) => {
+      qc.invalidateQueries({ queryKey: COPY_KEYS.risk(id) });
+      qc.invalidateQueries({ queryKey: COPY_KEYS.account(id) });
+      qc.invalidateQueries({ queryKey: COPY_KEYS.accounts });
+    },
+    onError: (err) => toast.showError(errorText(err)),
   });
 }
 
@@ -168,8 +214,9 @@ export function useResetCopyAccount() {
   const toast = useToast();
   const errorText = useCopyErrorText();
   return useMutation({
-    mutationFn: (id: string) => resetCopyAccount(id),
-    onSuccess: (_account, id) => {
+    mutationFn: ({ id, input }: { id: string; input?: ResetCopyAccountInput }) =>
+      resetCopyAccount(id, input),
+    onSuccess: (_account, { id }) => {
       qc.invalidateQueries({ queryKey: COPY_KEYS.accounts });
       qc.invalidateQueries({ queryKey: COPY_KEYS.account(id) });
       qc.invalidateQueries({ queryKey: COPY_KEYS.positions(id) });
@@ -219,20 +266,70 @@ export function useDeleteCopyConfig() {
   });
 }
 
+function invalidateSignalCaches(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ['copy-signals'] });
+  qc.invalidateQueries({ queryKey: ['copy-config-signals'] });
+  qc.invalidateQueries({ queryKey: ['copy-accounts'] });
+  qc.invalidateQueries({ queryKey: ['copy-account'] });
+  qc.invalidateQueries({ queryKey: ['copy-positions'] });
+  qc.invalidateQueries({ queryKey: ['copy-fills'] });
+  qc.invalidateQueries({ queryKey: ['copy-risk'] });
+}
+
+export function useCloseCopyPosition() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const errorText = useCopyErrorText();
+  return useMutation({
+    mutationFn: ({
+      accountId,
+      positionId,
+      size,
+    }: {
+      accountId: string;
+      positionId: string;
+      size?: number;
+    }) => closeCopyPosition(accountId, positionId, size),
+    onSuccess: (_position, { accountId }) => {
+      qc.invalidateQueries({ queryKey: COPY_KEYS.positions(accountId) });
+      qc.invalidateQueries({ queryKey: COPY_KEYS.account(accountId) });
+      qc.invalidateQueries({ queryKey: COPY_KEYS.accounts });
+      qc.invalidateQueries({ queryKey: COPY_KEYS.fills(accountId) });
+      qc.invalidateQueries({ queryKey: COPY_KEYS.history(accountId) });
+    },
+    onError: (err) => toast.showError(errorText(err)),
+  });
+}
+
 export function useExecuteCopySignal() {
   const qc = useQueryClient();
   const toast = useToast();
   const errorText = useCopyErrorText();
   return useMutation({
     mutationFn: (id: string) => executeCopySignal(id),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['copy-signals'] });
-      qc.invalidateQueries({ queryKey: ['copy-config-signals'] });
-      qc.invalidateQueries({ queryKey: ['copy-accounts'] });
-      qc.invalidateQueries({ queryKey: ['copy-account'] });
-      qc.invalidateQueries({ queryKey: ['copy-positions'] });
-      qc.invalidateQueries({ queryKey: ['copy-fills'] });
-    },
+    onSuccess: () => invalidateSignalCaches(qc),
+    onError: (err) => toast.showError(errorText(err)),
+  });
+}
+
+export function useApproveCopySignal() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const errorText = useCopyErrorText();
+  return useMutation({
+    mutationFn: (id: string) => approveCopySignal(id),
+    onSuccess: () => invalidateSignalCaches(qc),
+    onError: (err) => toast.showError(errorText(err)),
+  });
+}
+
+export function useRejectCopySignal() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const errorText = useCopyErrorText();
+  return useMutation({
+    mutationFn: (id: string) => rejectCopySignal(id),
+    onSuccess: () => invalidateSignalCaches(qc),
     onError: (err) => toast.showError(errorText(err)),
   });
 }

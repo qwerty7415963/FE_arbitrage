@@ -74,7 +74,7 @@ export function sizingLabelKey(mode: CopySizingMode): string {
 
 /**
  * Format a config's sizing without repeating the mode label, e.g.
- * "Cố định · 1,000 USD", "10% vốn", "Tỷ lệ · 0.5 × khối lượng trader".
+ * "Fixed · 1,000 USD", "10% of equity", "Ratio · 0.5 × trader size".
  */
 export function formatSizingSummary(
   config: Pick<CopyConfig, 'sizing_mode' | 'sizing_value'>,
@@ -114,6 +114,8 @@ export function signalStatusLabelKey(status: CopySignalStatus): string {
       return 'statusFailed';
     case 'EXPIRED':
       return 'statusExpired';
+    case 'CANCELLED_BY_RESET':
+      return 'statusCancelledByReset';
   }
 }
 
@@ -137,6 +139,8 @@ export function signalStatusToneClass(status: CopySignalStatus): string {
       return 'bg-copy-failed/10 text-copy-failed border-copy-failed/30';
     case 'EXPIRED':
       return 'bg-copy-manual/10 text-copy-manual border-copy-manual/30';
+    case 'CANCELLED_BY_RESET':
+      return 'bg-muted text-muted-foreground border-border-strong';
   }
 }
 
@@ -145,6 +149,22 @@ const SKIP_REASON_KEYS: Record<string, string> = {
   no_matching_position: 'skipReasonNoPosition',
   insufficient_margin: 'skipReasonMargin',
   liquidated: 'reasonLiquidated',
+  PRICE_WORSE_THAN_TRADER: 'skipReasonPriceWorse',
+  NO_POSITION_BASELINE: 'skipReasonNoBaseline',
+  DUST_BELOW_STEP: 'skipReasonDust',
+  CONFIG_CONTRIBUTION_EXCEEDED: 'skipReasonContribution',
+  ORDER_BUDGET_EXHAUSTED: 'skipReasonBudget',
+  RISK_EXPOSURE: 'skipReasonRiskExposure',
+  RISK_COIN_NOTIONAL: 'skipReasonRiskCoin',
+  RISK_MAX_POSITIONS: 'skipReasonRiskPositions',
+  RISK_MARK_STALE: 'skipReasonMarkStale',
+  RISK_PAUSED: 'skipReasonRiskPaused',
+  RISK_DAILY_LOSS: 'skipReasonDailyLoss',
+  RISK_DRAWDOWN: 'skipReasonDrawdown',
+  RISK_MAX_NOTIONAL: 'skipReasonMaxNotional',
+  CONFIG_WINDING_DOWN: 'skipReasonWindingDown',
+  SOURCE_UNAVAILABLE: 'skipReasonSourceUnavailable',
+  rejected: 'reasonRejected',
 };
 
 export function signalReasonKey(reason: string | null | undefined): string {

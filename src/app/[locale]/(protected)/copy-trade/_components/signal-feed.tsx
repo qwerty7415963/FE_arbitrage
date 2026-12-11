@@ -15,15 +15,19 @@ export function SignalFeed({
   isLoading,
   error,
   onRetry,
-  onExecute,
-  executingId,
+  onApprove,
+  onReject,
+  pendingId,
+  rejecting,
 }: {
   signals: CopySignal[];
   isLoading: boolean;
   error?: unknown;
   onRetry?: () => void;
-  onExecute: (id: string) => void;
-  executingId?: string | null;
+  onApprove: (id: string) => void;
+  onReject: (id: string) => void;
+  pendingId?: string | null;
+  rejecting?: boolean;
 }) {
   const t = useTranslations('copyTrade');
 
@@ -58,7 +62,7 @@ export function SignalFeed({
       {signals.map((signal) => {
         const isPending = signal.status === 'PENDING';
         const showReason = Boolean(signal.reason) && !isPending;
-        const isExecuting = executingId === signal.id;
+        const isPendingAction = pendingId === signal.id;
         return (
           <li
             key={signal.id}
@@ -81,6 +85,11 @@ export function SignalFeed({
                   <CopyBadge tone="bg-copy-manual/10 text-copy-manual border-copy-manual/30">
                     {signal.dir === 'open' ? t('open') : t('close')}
                   </CopyBadge>
+                  {signal.fills && signal.fills.length > 1 ? (
+                    <CopyBadge tone="bg-muted text-muted-foreground border-border-strong">
+                      {t('groupedFills', { count: signal.fills.length })}
+                    </CopyBadge>
+                  ) : null}
                 </div>
                 <div className="text-muted-foreground text-xs tabular-nums">
                   {formatDecimal(signal.size)} @ {formatPrice(signal.price) ?? '—'} ·{' '}
@@ -103,15 +112,31 @@ export function SignalFeed({
             </div>
 
             {isPending ? (
-              <Button
-                size="sm"
-                onClick={() => onExecute(signal.id)}
-                disabled={isExecuting}
-                aria-label={`${t('copySignal')} ${signal.coin}`}
-              >
-                {isExecuting ? <Loader2Icon className="mr-1 size-3.5 animate-spin" /> : null}
-                {isExecuting ? t('executing') : t('copy')}
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => onApprove(signal.id)}
+                  disabled={isPendingAction}
+                  aria-label={`${t('approveSignal')} ${signal.coin}`}
+                >
+                  {isPendingAction && !rejecting ? (
+                    <Loader2Icon className="mr-1 size-3.5 animate-spin" />
+                  ) : null}
+                  {t('approveSignal')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onReject(signal.id)}
+                  disabled={isPendingAction}
+                  aria-label={`${t('rejectSignal')} ${signal.coin}`}
+                >
+                  {isPendingAction && rejecting ? (
+                    <Loader2Icon className="mr-1 size-3.5 animate-spin" />
+                  ) : null}
+                  {t('rejectSignal')}
+                </Button>
+              </div>
             ) : null}
           </li>
         );

@@ -1135,3 +1135,29 @@ Contract: `plans/copy-trade/contract.md` v1.0 (§7 endpoints, §8 DTOs, §13 beh
 
 Unit: `tests/unit/lib/copy-trade-format.test.ts` (sizing), `tests/unit/components/copy-config-dialog.test.tsx` (paper_account_id update), `tests/unit/components/admin-config-page.test.tsx` (flag field).
 E2E: extend `tests/e2e/copy-trade.spec.ts` for disabled state, move account, follow gate, delete confirm.
+
+## Copy Trade v2 - FE (2026-12-11)
+
+Contract: `plans/copy-trade/contract.md` v2 (D8/D9/D10/N1).
+
+### Unit cases
+
+| File                                                | Tests | Coverage                                                                                  |
+| --------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
+| `tests/unit/components/copy-signal-button.test.tsx` | 5     | approve/reject only on PENDING, callbacks, pending disable, skip reasons                  |
+| `tests/unit/components/copy-config-dialog.test.tsx` | 4     | create/update payload includes entry_guard, group_window_ms, per-signal/per-position caps |
+| `tests/unit/components/risk-panel.test.tsx`         | 2     | pause reason + resume, edit and save limits                                               |
+| `tests/unit/services/copyTrade.test.ts`             | 12    | history/risk/fee endpoints, approve/reject/execute, reset body                            |
+
+### E2E cases (`tests/e2e/copy-trade.spec.ts`)
+
+| #           | Case                  | Expected                                                                           |
+| ----------- | --------------------- | ---------------------------------------------------------------------------------- |
+| COPY-E2E-04 | Risk limits + resume  | Account detail shows risk limits and pause banner; Resume PATCHes `{paused_by:""}` |
+| COPY-E2E-05 | Manual approve/reject | Pending signal shows Approve + Reject; Approve POSTs `/approve` and flips status   |
+| COPY-E2E-06 | Manual position close | Positions table Close confirms and POSTs `/positions/:id/close`                    |
+| COPY-E2E-07 | Epoch history         | Account detail lists reset epochs and highlights the current epoch                 |
+
+### Changelog
+
+- 2026-12-11: Copy-trade FE v2: risk panel/dialog (D8), manual approve/reject buttons (D5), advanced config fields (entry guard, group window, per-signal/per-position caps), source health/winding-down badges, `CANCELLED_BY_RESET` status + reason translations. Type-check/lint pass; 5 copy-trade E2E pass.

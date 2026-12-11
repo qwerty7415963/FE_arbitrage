@@ -12,16 +12,21 @@ import { useAuthGate } from '@/hooks/use-auth-gate';
 import { useCopyTradeFeature } from '@/hooks/use-feature-flags';
 import { useAuthStore } from '@/lib/stores/auth';
 import {
+  useApproveCopySignal,
+  useCloseCopyPosition,
   useCopyAccount,
   useCopyConfigs,
   useCopyFills,
+  useCopyHistory,
   useCopyPositions,
+  useCopyRisk,
   useCopySignals,
   useDeleteCopyConfig,
-  useExecuteCopySignal,
+  useRejectCopySignal,
   useUpdateCopyConfig,
 } from '@/hooks/use-copy-trade';
 import { accountStatusLabelKey } from '@/lib/copy-trade';
+import { formatDateTimeUtc, formatUsd } from '@/lib/trader-format';
 import { CopyBadge } from '@/components/shared/copy-trade/copy-badge';
 import { CopyConfigDialog } from '@/components/shared/copy-trade/copy-config-dialog';
 import { useFollowedWallets } from '@/hooks/use-follows';
@@ -33,7 +38,8 @@ import { PositionsTable } from '../_components/positions-table';
 import { FillsTable } from '../_components/fills-table';
 import { CopyConfigList } from '../_components/copy-config-list';
 import { SignalFeed } from '../_components/signal-feed';
-import type { CopyConfig } from '@/types/copy-trade';
+import { RiskPanel } from '../_components/risk-panel';
+import type { CopyConfig, PaperPosition } from '@/types/copy-trade';
 
 function Section({
   title,
@@ -98,7 +104,11 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
   const fillsQ = useCopyFills(accountId);
   const configsQ = useCopyConfigs();
   const signalsQ = useCopySignals({ account_id: accountId, page: 1, page_size: 50 });
-  const executeSignal = useExecuteCopySignal();
+  const riskQ = useCopyRisk(accountId);
+  const historyQ = useCopyHistory(accountId);
+  const approveSignal = useApproveCopySignal();
+  const rejectSignal = useRejectCopySignal();
+  const closePosition = useCloseCopyPosition();
   const updateConfig = useUpdateCopyConfig();
   const deleteConfig = useDeleteCopyConfig();
   const followedQ = useFollowedWallets({ page: 1, page_size: 100 });
@@ -130,12 +140,31 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
   );
   const fills = fillsQ.data?.pages.flat() ?? [];
 
-  async function handleExecute(id: string) {
+  async function handleApprove(id: string) {
     try {
-      const signal = await executeSignal.mutateAsync(id);
+      const signal = await approveSignal.mutateAsync(id);
       if (signal.status === 'EXECUTED') toast.showSuccess(t('signalExecutedToast'));
       else if (signal.status === 'SKIPPED') toast.showError(t('signalSkippedToast'));
       else if (signal.status === 'FAILED') toast.showError(t('signalFailedToast'));
+    } catch {
+      // Mutation hook surfaces the API error as a toast.
+    }
+  }
+
+  async function handleReject(id: string) {
+    try {
+      await rejectSignal.mutateAsync(id);
+      toast.showSuccess(t('signalRejectedToast'));
+    } catch {
+      // Mutation hook surfaces the API error as a toast.
+    }
+  }
+
+  async function handleClosePosition(position: PaperPosition) {
+    if (!window.confirm(t('closePositionConfirm'))) return;
+    try {
+      await closePosition.mutateAsync({ accountId, positionId: position.id });
+      toast.showSuccess(t('positionClosedToast'));
     } catch {
       // Mutation hook surfaces the API error as a toast.
     }
@@ -236,12 +265,67 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
             <EquityRail account={account} />
 
             <div className="flex min-w-0 flex-col gap-5">
+              <RiskPanel
+                accountId={accountId}
+                risk={riskQ.data ?? account.risk}
+                isLoading={riskQ.isLoading && riskQ.data === undefined}
+              />
+
+              <Section title={t('history')}>
+                {historyQ.isLoading ? (
+                  <div className="bg-muted h-12 animate-pulse rounded-md" role="status" />
+                ) : (historyQ.data ?? []).length === 0 ? (
+                  <p className="text-muted-foreground text-sm">{t('noHistory')}</p>
+                ) : (
+                  <ul className="divide-border-subtle divide-y text-sm">
+                    {(historyQ.data ?? []).map((epoch) => (
+                      <li
+                        key={epoch.epoch}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium">
+                            {t('epochLabel', { epoch: epoch.epoch })}
+                          </span>
+                          {epoch.is_current ? (
+                            <CopyBadge tone="bg-copy-copied/10 text-copy-copied border-copy-copied/30">
+                              {t('currentEpoch')}
+                            </CopyBadge>
+                          ) : null}
+                          <span className="text-muted-foreground text-xs">
+                            {epoch.reset_at
+                              ? formatDateTimeUtc(epoch.reset_at)
+                              : formatDateTimeUtc(epoch.started_at)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3 text-xs tabular-nums">
+                          <span>{t('historyFills', { count: epoch.fills })}</span>
+                          <span
+                            className={
+                              epoch.realized_pnl >= 0
+                                ? 'text-financial-positive'
+                                : 'text-financial-negative'
+                            }
+                          >
+                            {formatUsd(epoch.realized_pnl) ?? '—'}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Section>
+
               <Section title={t('positions')}>
                 <PositionsTable
                   positions={positionsQ.data ?? account.positions ?? []}
                   isLoading={positionsQ.isLoading && positionsQ.data === undefined}
                   error={positionsQ.error}
                   onRetry={() => positionsQ.refetch()}
+                  onClose={handleClosePosition}
+                  pendingPositionId={
+                    closePosition.isPending ? closePosition.variables?.positionId : null
+                  }
                 />
               </Section>
 
@@ -284,8 +368,16 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
                   isLoading={signalsQ.isLoading && signalsQ.data === undefined}
                   error={signalsQ.error}
                   onRetry={() => signalsQ.refetch()}
-                  onExecute={handleExecute}
-                  executingId={executeSignal.isPending ? executeSignal.variables : null}
+                  onApprove={handleApprove}
+                  onReject={handleReject}
+                  pendingId={
+                    approveSignal.isPending
+                      ? approveSignal.variables
+                      : rejectSignal.isPending
+                        ? rejectSignal.variables
+                        : null
+                  }
+                  rejecting={rejectSignal.isPending}
                 />
               </Section>
             </div>

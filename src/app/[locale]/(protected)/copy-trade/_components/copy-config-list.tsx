@@ -80,6 +80,21 @@ export function CopyConfigList({
                     {t('disabledConfig')}
                   </CopyBadge>
                 )}
+                {config.winding_down && (
+                  <CopyBadge tone="bg-copy-skipped/10 text-copy-skipped border-copy-skipped/30">
+                    {t('windingDownConfig')}
+                  </CopyBadge>
+                )}
+                {config.source_state === 'source_unavailable' && (
+                  <CopyBadge tone="bg-copy-failed/10 text-copy-failed border-copy-failed/30">
+                    {t('sourceUnavailableConfig')}
+                  </CopyBadge>
+                )}
+                {config.over_capacity && (
+                  <CopyBadge tone="bg-copy-skipped/10 text-copy-skipped border-copy-skipped/30">
+                    {t('overCapacityConfig')}
+                  </CopyBadge>
+                )}
               </div>
               <div className="text-muted-foreground text-xs tabular-nums">
                 {sizingText}

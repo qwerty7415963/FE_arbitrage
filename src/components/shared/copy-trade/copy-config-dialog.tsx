@@ -29,9 +29,12 @@ import { sizingLabelKey, sizingSuffixKey, triggerLabelKey } from '@/lib/copy-tra
 import { shortAddress } from '@/lib/trader-format';
 import type { FollowedWallet } from '@/types/trader';
 import {
+  COPY_ENTRY_GUARDS,
+  COPY_GROUP_WINDOWS,
   COPY_SIZING_MODES,
   COPY_TRIGGER_MODES,
   type CopyConfig,
+  type CopyEntryGuard,
   type CopySizingMode,
   type CopyTriggerMode,
 } from '@/types/copy-trade';
@@ -94,6 +97,15 @@ export function CopyConfigDialog({
   const [leverageOverride, setLeverageOverride] = useState(
     existingConfig?.leverage_override != null ? String(existingConfig.leverage_override) : '',
   );
+  const [maxPosition, setMaxPosition] = useState(
+    existingConfig && existingConfig.max_notional_per_position > 0
+      ? String(existingConfig.max_notional_per_position)
+      : '',
+  );
+  const [entryGuard, setEntryGuard] = useState<CopyEntryGuard>(
+    existingConfig?.entry_guard ?? 'strict',
+  );
+  const [groupWindow, setGroupWindow] = useState(existingConfig?.group_window_ms ?? 250);
   const [error, setError] = useState<string | null>(null);
 
   // Reset the draft each time the dialog opens (or the target config/account list changes).
@@ -115,6 +127,13 @@ export function CopyConfigDialog({
     setLeverageOverride(
       existingConfig?.leverage_override != null ? String(existingConfig.leverage_override) : '',
     );
+    setMaxPosition(
+      existingConfig && existingConfig.max_notional_per_position > 0
+        ? String(existingConfig.max_notional_per_position)
+        : '',
+    );
+    setEntryGuard(existingConfig?.entry_guard ?? 'strict');
+    setGroupWindow(existingConfig?.group_window_ms ?? 250);
     setError(null);
   }, [open, existingConfig, defaultAccountId, defaultTraderKey]);
 
@@ -164,6 +183,14 @@ export function CopyConfigDialog({
       setError(t('validationCap'));
       return;
     }
+    const parsedMaxPosition = maxPosition.trim() === '' ? undefined : Number(maxPosition);
+    if (
+      parsedMaxPosition !== undefined &&
+      (!Number.isFinite(parsedMaxPosition) || parsedMaxPosition < 0)
+    ) {
+      setError(t('validationCap'));
+      return;
+    }
 
     const parsedLeverage = leverageOverride.trim() === '' ? null : Number(leverageOverride);
     if (
@@ -184,7 +211,11 @@ export function CopyConfigDialog({
             sizing_mode: sizing,
             sizing_value: parsedValue,
             max_notional_usd: parsedCap ?? 0,
+            max_notional_per_signal: parsedCap ?? 0,
+            max_notional_per_position: parsedMaxPosition ?? 0,
             leverage_override: parsedLeverage,
+            entry_guard: entryGuard,
+            group_window_ms: groupWindow,
           },
         });
       } else {
@@ -196,7 +227,11 @@ export function CopyConfigDialog({
           sizing_mode: sizing,
           sizing_value: parsedValue,
           max_notional_usd: parsedCap ?? 0,
+          max_notional_per_signal: parsedCap ?? 0,
+          max_notional_per_position: parsedMaxPosition ?? 0,
           leverage_override: parsedLeverage,
+          entry_guard: entryGuard,
+          group_window_ms: groupWindow,
         });
       }
       toast.showSuccess(t('configSaved'));
@@ -204,6 +239,9 @@ export function CopyConfigDialog({
     } catch (err) {
       if (err instanceof ApiError && err.code === 'COPY-001') {
         setError(t('copyRequiresFollow'));
+      }
+      if (err instanceof ApiError && err.code === 'COPY-002') {
+        setError(t('copyCapacityReached'));
       }
       // Other API errors are surfaced as a toast by the mutation hook.
     }
@@ -386,7 +424,62 @@ export function CopyConfigDialog({
                   onChange={(e) => setCap(e.target.value)}
                 />
               </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="copy-max-position">{t('maxPosition')}</Label>
+                <Input
+                  id="copy-max-position"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="any"
+                  placeholder={t('noCap')}
+                  value={maxPosition}
+                  onChange={(e) => setMaxPosition(e.target.value)}
+                />
+              </div>
             </div>
+
+            <details className="border-border-subtle rounded-lg border p-3">
+              <summary className="cursor-pointer text-sm font-medium">{t('advanced')}</summary>
+              <div className="mt-3 flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="copy-entry-guard">{t('entryGuard')}</Label>
+                    <select
+                      id="copy-entry-guard"
+                      value={entryGuard}
+                      onChange={(e) => setEntryGuard(e.target.value as CopyEntryGuard)}
+                      className="border-border-strong bg-surface text-text-primary focus-visible:border-focus-ring focus-visible:ring-focus-ring/30 h-8 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-2"
+                    >
+                      {COPY_ENTRY_GUARDS.map((guard) => (
+                        <option key={guard} value={guard}>
+                          {guard === 'strict' ? t('guardStrict') : t('guardOff')}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-muted-foreground text-[11px]">{t('guardHint')}</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="copy-group-window">{t('groupWindow')}</Label>
+                    <select
+                      id="copy-group-window"
+                      value={groupWindow}
+                      onChange={(e) => setGroupWindow(Number(e.target.value))}
+                      className="border-border-strong bg-surface text-text-primary focus-visible:border-focus-ring focus-visible:ring-focus-ring/30 h-8 w-full rounded-lg border px-2.5 text-sm outline-none focus-visible:ring-2"
+                    >
+                      {COPY_GROUP_WINDOWS.map((window) => (
+                        <option key={window} value={window}>
+                          {window === 0 ? t('groupWindowOff') : `${window} ms`}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-muted-foreground text-[11px]">
+                      {t('groupWindowHint')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </details>
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="copy-leverage-override">{t('leverageOverride')}</Label>

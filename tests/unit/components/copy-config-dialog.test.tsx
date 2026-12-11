@@ -93,7 +93,11 @@ describe('CopyConfigDialog', () => {
         sizing_mode: 'FIXED',
         sizing_value: 500,
         max_notional_usd: 0,
+        max_notional_per_signal: 0,
+        max_notional_per_position: 0,
         leverage_override: null,
+        entry_guard: 'strict',
+        group_window_ms: 250,
       }),
     );
   });
@@ -114,7 +118,11 @@ describe('CopyConfigDialog', () => {
         sizing_mode: 'PCT_EQUITY',
         sizing_value: 10,
         max_notional_usd: 8000,
+        max_notional_per_signal: 8000,
+        max_notional_per_position: 0,
         leverage_override: null,
+        entry_guard: 'strict',
+        group_window_ms: 250,
       }),
     );
   });

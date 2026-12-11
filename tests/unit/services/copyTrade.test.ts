@@ -1,14 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import * as apiClient from '@/infrastructure/api-client';
 import {
+  approveCopySignal,
+  closeCopyPosition,
   createCopyAccount,
   createCopyConfig,
   deleteCopyConfig,
   executeCopySignal,
+  getCopyAccountHistory,
+  getCopyAccountRisk,
   listCopyAccounts,
   listCopyFills,
   listCopySignals,
+  rejectCopySignal,
   resetCopyAccount,
+  updateCopyAccountRisk,
   updateCopyConfig,
 } from '@/services/copyTrade';
 import {
@@ -69,6 +75,7 @@ describe('copyTrade service', () => {
 
     expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/accounts/acct-1/reset', {
       method: 'POST',
+      body: '{}',
     });
   });
 
@@ -110,6 +117,58 @@ describe('copyTrade service', () => {
 
     expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/signals/sig-2/execute', {
       method: 'POST',
+    });
+  });
+
+  it('approves and rejects signals via POST', async () => {
+    vi.mocked(apiClient.apiClient).mockResolvedValue({
+      success: true,
+      data: sampleSignals[1],
+    });
+
+    await approveCopySignal('sig-2');
+    await rejectCopySignal('sig-2');
+
+    expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/signals/sig-2/approve', {
+      method: 'POST',
+    });
+    expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/signals/sig-2/reject', {
+      method: 'POST',
+    });
+  });
+
+  it('closes a paper position via POST', async () => {
+    vi.mocked(apiClient.apiClient).mockResolvedValue({ success: true, data: {} });
+
+    await closeCopyPosition('acct-1', 'pos-1', 2);
+
+    expect(apiClient.apiClient).toHaveBeenCalledWith(
+      '/api/v1/copy/accounts/acct-1/positions/pos-1/close',
+      { method: 'POST', body: JSON.stringify({ size: 2 }) },
+    );
+  });
+
+  it('reads account epoch history', async () => {
+    vi.mocked(apiClient.apiClient).mockResolvedValue({ success: true, data: { epochs: [] } });
+
+    await getCopyAccountHistory('acct-1');
+
+    expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/accounts/acct-1/history');
+  });
+
+  it('reads and patches account risk', async () => {
+    vi.mocked(apiClient.apiClient).mockResolvedValue({
+      success: true,
+      data: { enabled: true },
+    });
+
+    await getCopyAccountRisk('acct-1');
+    await updateCopyAccountRisk('acct-1', { max_exposure_pct: 150 });
+
+    expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/accounts/acct-1/risk');
+    expect(apiClient.apiClient).toHaveBeenCalledWith('/api/v1/copy/accounts/acct-1/risk', {
+      method: 'PATCH',
+      body: JSON.stringify({ max_exposure_pct: 150 }),
     });
   });
 

@@ -7,6 +7,10 @@ import type {
   CopySignalListParams,
   CreateCopyConfigInput,
   CreatePaperAccountInput,
+  AccountRisk,
+  AccountEpochSummary,
+  ResetCopyAccountInput,
+  UpdateAccountRiskInput,
   PaperAccountDetail,
   PaperAccountSummary,
   PaperFill,
@@ -79,10 +83,50 @@ export async function updateCopyAccount(
   return unwrap(res);
 }
 
-export async function resetCopyAccount(id: string): Promise<PaperAccountSummary> {
+export async function resetCopyAccount(
+  id: string,
+  input: ResetCopyAccountInput = {},
+): Promise<PaperAccountSummary> {
   const res = await apiClient<ApiResponse<PaperAccountSummary>>(
     `${BASE}/accounts/${encodeURIComponent(id)}/reset`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify(input) },
+  );
+  return unwrap(res);
+}
+
+export async function getCopyAccountHistory(id: string): Promise<AccountEpochSummary[]> {
+  const res = await apiClient<ApiResponse<{ epochs: AccountEpochSummary[] }>>(
+    `${BASE}/accounts/${encodeURIComponent(id)}/history`,
+  );
+  return unwrap(res).epochs ?? [];
+}
+
+export async function getCopyAccountRisk(id: string): Promise<AccountRisk> {
+  const res = await apiClient<ApiResponse<AccountRisk>>(
+    `${BASE}/accounts/${encodeURIComponent(id)}/risk`,
+  );
+  return unwrap(res);
+}
+
+export async function updateCopyAccountRisk(
+  id: string,
+  patch: UpdateAccountRiskInput,
+): Promise<AccountRisk> {
+  const res = await apiClient<ApiResponse<AccountRisk>>(
+    `${BASE}/accounts/${encodeURIComponent(id)}/risk`,
+    patchBody(patch),
+  );
+  return unwrap(res);
+}
+
+export async function closeCopyPosition(
+  accountId: string,
+  positionId: string,
+  size?: number,
+): Promise<PaperPosition> {
+  const res = await apiClient<ApiResponse<PaperPosition>>(
+    `${BASE}/accounts/${encodeURIComponent(accountId)}/positions/${encodeURIComponent(positionId)}/close`,
+    { method: 'POST', body: JSON.stringify(size !== undefined ? { size } : {}) },
   );
   return unwrap(res);
 }
@@ -159,8 +203,23 @@ export async function listCopySignals(params: CopySignalListParams = {}): Promis
 }
 
 export async function executeCopySignal(id: string): Promise<CopySignal> {
+  return signalAction(id, 'execute');
+}
+
+export async function approveCopySignal(id: string): Promise<CopySignal> {
+  return signalAction(id, 'approve');
+}
+
+export async function rejectCopySignal(id: string): Promise<CopySignal> {
+  return signalAction(id, 'reject');
+}
+
+async function signalAction(
+  id: string,
+  action: 'execute' | 'approve' | 'reject',
+): Promise<CopySignal> {
   const res = await apiClient<ApiResponse<CopySignal>>(
-    `${BASE}/signals/${encodeURIComponent(id)}/execute`,
+    `${BASE}/signals/${encodeURIComponent(id)}/${action}`,
     { method: 'POST' },
   );
   return unwrap(res);
