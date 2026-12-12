@@ -50,8 +50,8 @@ function buildCsp(nonce: string): string {
     'https://polygon.drpc.org',
     'https://arb1.arbitrum.io',
     'https://56.rpc.thirdweb.com',
-    'ws:',
-    'wss:',
+    // Broad WebSocket schemes are only needed for local/dev backends.
+    ...(isDev ? ['ws:', 'wss:'] : []),
     adminApiOrigin(),
   ]
     .filter(Boolean)
@@ -75,16 +75,15 @@ function buildCsp(nonce: string): string {
 export default function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
 
+  // Propagate the nonce to server components via *request* headers. next-intl
+  // forwards `request.headers` into `NextResponse.next({ request: { headers } })`,
+  // so the value is available through `headers()` in `app/layout.tsx`.
+  request.headers.set('x-nonce', nonce);
+
   const response = intlMiddleware(request);
 
-  response.headers.set('x-nonce', nonce);
   response.headers.set('Content-Security-Policy', buildCsp(nonce));
   response.headers.delete('X-Powered-By');
-
-  // propagate nonce to server components via request headers
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-nonce', nonce);
-  response.headers.set('x-nonce', nonce);
 
   return response;
 }
