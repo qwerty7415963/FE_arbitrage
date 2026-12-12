@@ -47,7 +47,7 @@ export function OrdersSection({ walletAddress, venue, enabled = true }: OrdersSe
 
   if (isLoading && !orders) {
     return (
-      <section aria-label={t('tabOrders')} className="flex flex-col gap-2">
+      <section aria-label={t('tabOrders')} className="p-3 sm:p-4">
         <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-24 rounded-lg" />
@@ -58,7 +58,7 @@ export function OrdersSection({ walletAddress, venue, enabled = true }: OrdersSe
 
   if (error && !orders) {
     return (
-      <section aria-label={t('tabOrders')} className="flex flex-col items-start gap-2">
+      <section aria-label={t('tabOrders')} className="flex flex-col items-start gap-2 p-3 sm:p-4">
         <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
           {t('unknownError')}
         </div>
@@ -73,8 +73,12 @@ export function OrdersSection({ walletAddress, venue, enabled = true }: OrdersSe
   const showStatusColumns = (orders?.status ?? status) === 'historical';
 
   return (
-    <section aria-label={t('tabOrders')} className="flex flex-col gap-3">
-      <div className="flex gap-1" role="group" aria-label={t('colStatus')}>
+    <section aria-label={t('tabOrders')}>
+      <div
+        className="border-border-subtle flex items-center gap-2 border-b px-3 py-2"
+        role="group"
+        aria-label={t('colStatus')}
+      >
         {(['open', 'historical'] as const).map((value) => (
           <Button
             key={value}
@@ -89,100 +93,98 @@ export function OrdersSection({ walletAddress, venue, enabled = true }: OrdersSe
       </div>
 
       {rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('noOrders')}</p>
+        <p className="text-muted-foreground p-3 text-sm sm:p-4">{t('noOrders')}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('coin')}</TableHead>
-                <TableHead>{t('side')}</TableHead>
-                <TableHead className="text-right">{t('colLimitPx')}</TableHead>
-                <TableHead className="text-right">{t('size')}</TableHead>
-                <TableHead className="text-right">{t('colOrigSize')}</TableHead>
-                <TableHead className="text-right">{t('colOid')}</TableHead>
-                <TableHead className="text-right">{t('colTime')}</TableHead>
-                <TableHead className="text-right">{t('colReduceOnly')}</TableHead>
-                <TableHead>{t('colOrderType')}</TableHead>
-                <TableHead>{t('colTrigger')}</TableHead>
-                <TableHead>{t('colTpsl')}</TableHead>
-                {showStatusColumns && (
-                  <>
-                    <TableHead>{t('colStatus')}</TableHead>
-                    <TableHead className="text-right">{t('colTime')}</TableHead>
-                  </>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const tone = activitySideTone(row.side);
-                return (
-                  <TableRow key={row.oid}>
-                    <TableCell className="font-medium">
-                      <span className="inline-flex items-center gap-1.5">
-                        <AssetIcon symbol={row.coin} size={14} />
-                        {stripDexPrefix(row.coin)}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          'rounded px-1.5 py-0.5 text-xs font-medium',
-                          tone === 'positive'
-                            ? 'bg-trade-buy/10 text-trade-buy'
-                            : 'bg-destructive/10 text-destructive',
-                        )}
-                      >
-                        {t(row.side === 'BUY' ? 'buy' : 'sell')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{usd(row.limit_px)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatNumber(row.size)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatNumber(row.orig_size)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatInteger(row.oid)}
-                    </TableCell>
-                    <TableCell
-                      className="text-right tabular-nums"
-                      title={formatDateTimeUtc(row.timestamp) ?? undefined}
+        <Table containerClassName="rounded-none border-0 bg-transparent">
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t('coin')}</TableHead>
+              <TableHead>{t('side')}</TableHead>
+              <TableHead className="text-right">{t('colLimitPx')}</TableHead>
+              <TableHead className="text-right">{t('size')}</TableHead>
+              <TableHead className="text-right">{t('colOrigSize')}</TableHead>
+              <TableHead className="text-right">{t('colOid')}</TableHead>
+              <TableHead className="text-right">{t('colTime')}</TableHead>
+              <TableHead className="text-right">{t('colReduceOnly')}</TableHead>
+              <TableHead>{t('colOrderType')}</TableHead>
+              <TableHead>{t('colTrigger')}</TableHead>
+              <TableHead>{t('colTpsl')}</TableHead>
+              {showStatusColumns && (
+                <>
+                  <TableHead>{t('colStatus')}</TableHead>
+                  <TableHead className="text-right">{t('colTime')}</TableHead>
+                </>
+              )}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => {
+              const tone = activitySideTone(row.side);
+              return (
+                <TableRow key={row.oid}>
+                  <TableCell className="font-medium">
+                    <span className="inline-flex items-center gap-1.5">
+                      <AssetIcon symbol={row.coin} size={14} />
+                      {stripDexPrefix(row.coin)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={cn(
+                        'rounded px-1.5 py-0.5 text-xs font-medium',
+                        tone === 'positive'
+                          ? 'bg-trade-buy/10 text-trade-buy'
+                          : 'bg-destructive/10 text-destructive',
+                      )}
                     >
-                      {formatRelativeTime(row.timestamp) ?? row.timestamp}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.reduce_only ? t('yes') : t('no')}
-                    </TableCell>
-                    <TableCell>{row.order_type}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.trigger_condition}
-                      {row.trigger_condition !== 'N/A' && ` @ ${usd(row.trigger_px)}`}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {row.is_position_tpsl ? t('yes') : t('no')}
-                    </TableCell>
-                    {showStatusColumns && (
-                      <>
-                        <TableCell>{row.order_status ?? '—'}</TableCell>
-                        <TableCell
-                          className="text-right tabular-nums"
-                          title={formatDateTimeUtc(row.status_timestamp) ?? undefined}
-                        >
-                          {row.status_timestamp
-                            ? (formatRelativeTime(row.status_timestamp) ?? row.status_timestamp)
-                            : '—'}
-                        </TableCell>
-                      </>
-                    )}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                      {t(row.side === 'BUY' ? 'buy' : 'sell')}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{usd(row.limit_px)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatNumber(row.size)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatNumber(row.orig_size)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatInteger(row.oid)}
+                  </TableCell>
+                  <TableCell
+                    className="text-right tabular-nums"
+                    title={formatDateTimeUtc(row.timestamp) ?? undefined}
+                  >
+                    {formatRelativeTime(row.timestamp) ?? row.timestamp}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.reduce_only ? t('yes') : t('no')}
+                  </TableCell>
+                  <TableCell>{row.order_type}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.trigger_condition}
+                    {row.trigger_condition !== 'N/A' && ` @ ${usd(row.trigger_px)}`}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {row.is_position_tpsl ? t('yes') : t('no')}
+                  </TableCell>
+                  {showStatusColumns && (
+                    <>
+                      <TableCell>{row.order_status ?? '—'}</TableCell>
+                      <TableCell
+                        className="text-right tabular-nums"
+                        title={formatDateTimeUtc(row.status_timestamp) ?? undefined}
+                      >
+                        {row.status_timestamp
+                          ? (formatRelativeTime(row.status_timestamp) ?? row.status_timestamp)
+                          : '—'}
+                      </TableCell>
+                    </>
+                  )}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
     </section>
   );

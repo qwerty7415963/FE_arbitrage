@@ -104,7 +104,7 @@ export function PositionsSection({
 
   if (isLoading && !snapshot) {
     return (
-      <section aria-label={t('openPositions')}>
+      <section aria-label={t('openPositions')} className="p-3 sm:p-4">
         <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
           <Skeleton className="h-6 w-48" />
           <Skeleton className="h-24 rounded-lg" />
@@ -115,7 +115,10 @@ export function PositionsSection({
 
   if (error && !snapshot) {
     return (
-      <section aria-label={t('openPositions')}>
+      <section
+        aria-label={t('openPositions')}
+        className="flex flex-col items-start gap-2 p-3 sm:p-4"
+      >
         <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
           {t('unknownError')}
         </div>
@@ -135,120 +138,115 @@ export function PositionsSection({
   const status = snapshot?.data_status ?? 'ready';
 
   return (
-    <section aria-label={t('openPositions')} className="flex flex-col gap-3">
-      {status === 'error' && <p className="text-destructive text-xs">{t('statusError')}</p>}
-      {isUpdating && (
-        <p className="text-muted-foreground inline-flex items-center gap-1 text-xs">
-          {t('updating')}
-        </p>
+    <section aria-label={t('openPositions')}>
+      {(status === 'error' || isUpdating) && (
+        <div className="border-border-subtle flex items-center gap-2 border-b px-3 py-2 text-xs">
+          {status === 'error' && <p className="text-destructive">{t('statusError')}</p>}
+          {isUpdating && <p className="text-muted-foreground">{t('updating')}</p>}
+        </div>
       )}
 
       {positions.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('noOpenPositions')}</p>
+        <p className="text-muted-foreground p-3 text-sm sm:p-4">{t('noOpenPositions')}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-left">{t('coin')}</TableHead>
-                <TableHead className="text-center">{t('side')}</TableHead>
-                {sortableHead('size', t('size'))}
-                {sortableHead('entry_price', t('entryPrice'))}
-                {sortableHead('mark_price', t('markPrice'))}
-                {sortableHead('unrealized_pnl', t('unrealizedPnl'))}
-                {sortableHead('return_on_equity', t('roi'))}
-                <TableHead className="text-right">{t('liquidationPrice')}</TableHead>
-                <TableHead className="text-right">{t('tp')}</TableHead>
-                <TableHead className="text-right">{t('sl')}</TableHead>
-                <TableHead className="text-center">{t('leverage')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {positions.map((p) => {
-                const tone = activitySideTone(p.side);
-                const upnl = p.unrealized_pnl;
-                const usd =
-                  p.position_value ??
-                  (p.mark_price != null ? Math.abs(p.size) * p.mark_price : null);
-                return (
-                  <TableRow key={p.coin}>
-                    <TableCell className="text-left font-medium">
-                      <span className="inline-flex items-center gap-1.5">
-                        <AssetIcon symbol={p.coin} size={14} />
-                        {stripDexPrefix(p.coin)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <span
-                        className={cn(
-                          'rounded px-1.5 py-0.5 text-xs font-medium',
-                          tone === 'positive'
-                            ? 'bg-direction-long/10 text-direction-long'
-                            : 'bg-direction-short/10 text-direction-short',
-                        )}
-                      >
-                        {t(p.side === 'LONG' ? 'long' : 'short')}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatNumber(p.size)}
-                      {usd != null && (
-                        <span className="text-muted-foreground"> · {formatUsd(usd)}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {p.entry_price === null ? '—' : formatUsdOrDash(p.entry_price)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {p.mark_price === null ? '—' : formatUsdOrDash(p.mark_price)}
-                    </TableCell>
-                    <TableCell
+        <Table containerClassName="rounded-none border-0 bg-transparent">
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-left">{t('coin')}</TableHead>
+              <TableHead className="text-center">{t('side')}</TableHead>
+              {sortableHead('size', t('size'))}
+              {sortableHead('entry_price', t('entryPrice'))}
+              {sortableHead('mark_price', t('markPrice'))}
+              {sortableHead('unrealized_pnl', t('unrealizedPnl'))}
+              {sortableHead('return_on_equity', t('roi'))}
+              <TableHead className="text-right">{t('liquidationPrice')}</TableHead>
+              <TableHead className="text-right">{t('tp')}</TableHead>
+              <TableHead className="text-right">{t('sl')}</TableHead>
+              <TableHead className="text-center">{t('leverage')}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {positions.map((p) => {
+              const tone = activitySideTone(p.side);
+              const upnl = p.unrealized_pnl;
+              const usd =
+                p.position_value ?? (p.mark_price != null ? Math.abs(p.size) * p.mark_price : null);
+              return (
+                <TableRow key={p.coin}>
+                  <TableCell className="text-left font-medium">
+                    <span className="inline-flex items-center gap-1.5">
+                      <AssetIcon symbol={p.coin} size={14} />
+                      {stripDexPrefix(p.coin)}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-center">
+                    <span
                       className={cn(
-                        'text-right font-medium tabular-nums opacity-[0.88]',
-                        upnl !== null && upnl !== 0
-                          ? upnl > 0
-                            ? 'text-financial-positive'
-                            : 'text-destructive'
-                          : undefined,
+                        'rounded px-1.5 py-0.5 text-xs font-medium',
+                        tone === 'positive'
+                          ? 'bg-direction-long/10 text-direction-long'
+                          : 'bg-direction-short/10 text-direction-short',
                       )}
                     >
-                      {upnl === null ? '—' : formatSignedUsd(upnl)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {p.return_on_equity === null
-                        ? '—'
-                        : formatSignedPct(p.return_on_equity * 100)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {p.liquidation_price === null ? '—' : formatUsdOrDash(p.liquidation_price)}
-                    </TableCell>
-                    {(() => {
-                      const tpPxs = p.tp_pxs ?? [];
-                      const tp = formatTpSlList(tpPxs);
-                      return (
-                        <TableCell className="text-right tabular-nums">
-                          <span title={tp.title ?? undefined}>{tp.text}</span>
-                        </TableCell>
-                      );
-                    })()}
-                    {(() => {
-                      const slPxs = p.sl_pxs ?? [];
-                      const sl = formatTpSlList(slPxs);
-                      return (
-                        <TableCell className="text-right tabular-nums">
-                          <span title={sl.title ?? undefined}>{sl.text}</span>
-                        </TableCell>
-                      );
-                    })()}
-                    <TableCell className="text-center tabular-nums">
-                      {p.leverage === null ? '—' : `${formatNumber(p.leverage, 2)}x`}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                      {t(p.side === 'LONG' ? 'long' : 'short')}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatNumber(p.size)}
+                    {usd != null && (
+                      <span className="text-muted-foreground"> · {formatUsd(usd)}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {p.entry_price === null ? '—' : formatUsdOrDash(p.entry_price)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {p.mark_price === null ? '—' : formatUsdOrDash(p.mark_price)}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      'text-right font-medium tabular-nums opacity-[0.88]',
+                      upnl !== null && upnl !== 0
+                        ? upnl > 0
+                          ? 'text-financial-positive'
+                          : 'text-destructive'
+                        : undefined,
+                    )}
+                  >
+                    {upnl === null ? '—' : formatSignedUsd(upnl)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {p.return_on_equity === null ? '—' : formatSignedPct(p.return_on_equity * 100)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {p.liquidation_price === null ? '—' : formatUsdOrDash(p.liquidation_price)}
+                  </TableCell>
+                  {(() => {
+                    const tpPxs = p.tp_pxs ?? [];
+                    const tp = formatTpSlList(tpPxs);
+                    return (
+                      <TableCell className="text-right tabular-nums">
+                        <span title={tp.title ?? undefined}>{tp.text}</span>
+                      </TableCell>
+                    );
+                  })()}
+                  {(() => {
+                    const slPxs = p.sl_pxs ?? [];
+                    const sl = formatTpSlList(slPxs);
+                    return (
+                      <TableCell className="text-right tabular-nums">
+                        <span title={sl.title ?? undefined}>{sl.text}</span>
+                      </TableCell>
+                    );
+                  })()}
+                  <TableCell className="text-center tabular-nums">
+                    {p.leverage === null ? '—' : `${formatNumber(p.leverage, 2)}x`}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
     </section>
   );

@@ -9,8 +9,6 @@ import {
   FILLS_LIMIT_DEFAULT,
   ORDERS_LIMIT_DEFAULT,
   SEARCH_LIMIT_DEFAULT,
-  TRANSFERS_DAYS_DEFAULT,
-  TRANSFERS_LIMIT_DEFAULT,
   type ActivityPage,
   type ActivityQuery,
   type BalancesSnapshot,
@@ -49,8 +47,6 @@ import {
   type TraderOverviewSeries,
   type TraderSearchQuery,
   type TraderSearchRequest,
-  type TransfersPage,
-  type TransfersQuery,
 } from '@/types/trader';
 
 const TRADERS_BASE = '/api/v1/traders';
@@ -216,24 +212,6 @@ export async function fetchTraderOrders(
   params.set('limit', String(query.limit ?? ORDERS_LIMIT_DEFAULT));
   const res = await apiClient<ApiResponse<OrdersPage>>(
     `${TRADERS_BASE}/${walletAddress}/orders?${params.toString()}`,
-    { signal: options.signal },
-  );
-  if (!res.data) throw new Error('No data returned');
-  return res.data;
-}
-
-export async function fetchTraderTransfers(
-  walletAddress: string,
-  query: TransfersQuery = {},
-  options: SearchOptions = {},
-): Promise<TransfersPage> {
-  const params = new URLSearchParams();
-  params.set('venue', query.venue ?? DEFAULT_VENUE);
-  params.set('days', String(query.days ?? TRANSFERS_DAYS_DEFAULT));
-  params.set('limit', String(query.limit ?? TRANSFERS_LIMIT_DEFAULT));
-  if (query.cursor) params.set('cursor', query.cursor);
-  const res = await apiClient<ApiResponse<TransfersPage>>(
-    `${TRADERS_BASE}/${walletAddress}/transfers?${params.toString()}`,
     { signal: options.signal },
   );
   if (!res.data) throw new Error('No data returned');

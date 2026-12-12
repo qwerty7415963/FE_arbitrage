@@ -63,18 +63,6 @@ vi.mock('@/hooks/use-trader-orders', () => ({
   useTraderOrders: vi.fn(() => ({ orders: null, isLoading: false, error: null, refetch: vi.fn() })),
 }));
 
-vi.mock('@/hooks/use-trader-transfers', () => ({
-  useTraderTransfers: vi.fn(() => ({
-    transfers: [],
-    isLoading: false,
-    error: null,
-    fetchNextPage: vi.fn(),
-    refetch: vi.fn(),
-    hasMore: false,
-    isFetchingNextPage: false,
-  })),
-}));
-
 vi.mock('@/hooks/use-trader-performance', () => ({
   useTraderPerformance: vi.fn(() => ({
     performance: null,
@@ -143,23 +131,33 @@ describe('WalletTabs', () => {
     });
   });
 
-  it('renders nine tabs with positions active and rows visible by default', () => {
-    renderTabs();
-    for (const label of [
+  it('renders exactly six tabs in contract order with positions active by default', () => {
+    const { container } = renderTabs();
+    const tabs = within(container).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent?.replace(/\d+$/, '').trim())).toEqual([
       'Positions',
       'Balances',
-      'Predictions',
       'Orders',
       'Fills',
       'Trades',
-      'Swap',
-      'Transfers',
       'Performance',
-    ]) {
-      expect(screen.getByRole('tab', { name: label })).toBeInTheDocument();
-    }
+    ]);
+    expect(screen.queryByRole('tab', { name: 'Predictions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Swap' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Transfers' })).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('BTC')).toBeInTheDocument();
+  });
+
+  it('renders the ledger card with the tablist inside #wallet-tabs and a flush table', () => {
+    const { container } = renderTabs();
+    const card = container.querySelector('#wallet-tabs');
+    expect(card).not.toBeNull();
+    expect(card?.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(card?.querySelector('[role="tabpanel"]')).not.toBeNull();
+    const tableContainer = card?.querySelector('[data-slot="table-container"]');
+    expect(tableContainer).not.toBeNull();
+    expect(tableContainer).toHaveClass('rounded-none', 'border-0', 'bg-transparent');
   });
 
   it('shows the open-position count as a badge on the Positions tab', () => {
@@ -199,14 +197,16 @@ describe('WalletTabs', () => {
     expect(screen.getByText('No closed trades')).toBeInTheDocument();
   });
 
-  it('renders coming-soon placeholders for predictions and swap without data', () => {
-    mockTab = 'predictions';
-    renderTabs();
-    expect(screen.getByText('Predictions coming soon')).toBeInTheDocument();
-
-    mockTab = 'swap';
-    renderTabs();
-    expect(screen.getByText('Swap coming soon')).toBeInTheDocument();
+  it('falls back to positions for removed tab ids', () => {
+    for (const stale of ['transfers', 'swap', 'predictions']) {
+      mockTab = stale;
+      const { unmount } = renderTabs();
+      expect(screen.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      unmount();
+    }
   });
 
   it('requests server-side positions sort when a sortable header is clicked', () => {

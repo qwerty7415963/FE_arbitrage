@@ -38,7 +38,7 @@ export function FillsSection({ walletAddress, venue, enabled = true }: FillsSect
 
   if (isLoading && fills.length === 0) {
     return (
-      <section aria-label={t('tabFills')} className="flex flex-col gap-2">
+      <section aria-label={t('tabFills')} className="p-3 sm:p-4">
         <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-24 rounded-lg" />
@@ -49,7 +49,7 @@ export function FillsSection({ walletAddress, venue, enabled = true }: FillsSect
 
   if (error && fills.length === 0) {
     return (
-      <section aria-label={t('tabFills')} className="flex flex-col items-start gap-2">
+      <section aria-label={t('tabFills')} className="flex flex-col items-start gap-2 p-3 sm:p-4">
         <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
           {t('unknownError')}
         </div>
@@ -62,98 +62,92 @@ export function FillsSection({ walletAddress, venue, enabled = true }: FillsSect
 
   if (fills.length === 0) {
     return (
-      <section aria-label={t('tabFills')} className="flex flex-col gap-2">
+      <section aria-label={t('tabFills')} className="p-3 sm:p-4">
         <p className="text-muted-foreground text-sm">{t('noFills')}</p>
       </section>
     );
   }
 
   return (
-    <section aria-label={t('tabFills')} className="flex flex-col gap-3">
-      <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('coin')}</TableHead>
-              <TableHead>{t('side')}</TableHead>
-              <TableHead>{t('colDir')}</TableHead>
-              <TableHead className="text-right">{t('size')}</TableHead>
-              <TableHead className="text-right">{t('colPrice')}</TableHead>
-              <TableHead className="text-right">{t('colClosedPnl')}</TableHead>
-              <TableHead className="text-right">{t('colFee')}</TableHead>
-              <TableHead className="text-right">{t('colTime')}</TableHead>
-              <TableHead className="text-right">TID</TableHead>
-              <TableHead className="text-right">{t('colOid')}</TableHead>
-              <TableHead className="text-right">{t('colCrossed')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {fills.map((fill) => {
-              const tone = activitySideTone(fill.side);
-              return (
-                <TableRow key={fill.tid}>
-                  <TableCell className="font-medium">
-                    <span className="inline-flex items-center gap-1.5">
-                      <AssetIcon symbol={fill.coin} size={14} />
-                      {stripDexPrefix(fill.coin)}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'rounded px-1.5 py-0.5 text-xs font-medium',
-                        tone === 'positive'
-                          ? 'bg-trade-buy/10 text-trade-buy'
-                          : 'bg-trade-sell/10 text-trade-sell',
-                      )}
-                    >
-                      {t(fill.side === 'BUY' ? 'buy' : 'sell')}
-                    </span>
-                  </TableCell>
-                  <TableCell>{fill.dir}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatNumber(fill.size)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatUsd(fill.price) ?? '—'}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums opacity-[0.88]">
-                    {formatSignedUsd(fill.closed_pnl)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatSignedUsd(fill.fee)} {fill.fee_token}
-                  </TableCell>
-                  <TableCell
-                    className="text-right tabular-nums"
-                    title={formatDateTimeUtc(fill.time) ?? undefined}
+    <section aria-label={t('tabFills')}>
+      <Table containerClassName="rounded-none border-0 bg-transparent">
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t('coin')}</TableHead>
+            <TableHead>{t('side')}</TableHead>
+            <TableHead>{t('colDir')}</TableHead>
+            <TableHead className="text-right">{t('size')}</TableHead>
+            <TableHead className="text-right">{t('colPrice')}</TableHead>
+            <TableHead className="text-right">{t('colClosedPnl')}</TableHead>
+            <TableHead className="text-right">{t('colFee')}</TableHead>
+            <TableHead className="text-right">{t('colTime')}</TableHead>
+            <TableHead className="text-right">TID</TableHead>
+            <TableHead className="text-right">{t('colOid')}</TableHead>
+            <TableHead className="text-right">{t('colCrossed')}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {fills.map((fill) => {
+            const tone = activitySideTone(fill.side);
+            return (
+              <TableRow key={fill.tid}>
+                <TableCell className="font-medium">
+                  <span className="inline-flex items-center gap-1.5">
+                    <AssetIcon symbol={fill.coin} size={14} />
+                    {stripDexPrefix(fill.coin)}
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <span
+                    className={cn(
+                      'rounded px-1.5 py-0.5 text-xs font-medium',
+                      tone === 'positive'
+                        ? 'bg-trade-buy/10 text-trade-buy'
+                        : 'bg-trade-sell/10 text-trade-sell',
+                    )}
                   >
-                    {formatRelativeTime(fill.time) ?? fill.time}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatInteger(fill.tid)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatInteger(fill.oid)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {fill.crossed ? t('yes') : t('no')}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
+                    {t(fill.side === 'BUY' ? 'buy' : 'sell')}
+                  </span>
+                </TableCell>
+                <TableCell>{fill.dir}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatNumber(fill.size)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatUsd(fill.price) ?? '—'}
+                </TableCell>
+                <TableCell className="text-right font-medium tabular-nums opacity-[0.88]">
+                  {formatSignedUsd(fill.closed_pnl)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatSignedUsd(fill.fee)} {fill.fee_token}
+                </TableCell>
+                <TableCell
+                  className="text-right tabular-nums"
+                  title={formatDateTimeUtc(fill.time) ?? undefined}
+                >
+                  {formatRelativeTime(fill.time) ?? fill.time}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{formatInteger(fill.tid)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatInteger(fill.oid)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {fill.crossed ? t('yes') : t('no')}
+                </TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
 
       {hasMore && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {t('loadMore')}
-        </Button>
+        <div className="px-3 py-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {t('loadMore')}
+          </Button>
+        </div>
       )}
     </section>
   );

@@ -120,17 +120,29 @@ afterEach(() => {
 });
 
 describe('WalletStatementHeader', () => {
-  it('renders the hero account value and identity', () => {
+  it('renders the spot total hero and identity', () => {
     stubMatchMedia(false);
-    renderHeader();
+    renderHeader({
+      balances: {
+        perp: null,
+        spot: {
+          balances: [],
+          as_of: '2026-12-08T00:00:00Z',
+          total_usd: 12345.67,
+          available_usd: 11000,
+        },
+        data_status: 'ready',
+      },
+    });
     expect(screen.getByRole('heading', { name: 'Smart Money' })).toBeInTheDocument();
     expect(screen.getByText('0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).toBeInTheDocument();
     expect(screen.getByText('hyperliquid')).toBeInTheDocument();
-    expect(screen.getByText('Total account value')).toBeInTheDocument();
+    expect(screen.getByText('Spot total')).toBeInTheDocument();
     expect(screen.getByText('$12.35K')).toBeInTheDocument();
+    expect(screen.queryByText('Total account value')).not.toBeInTheDocument();
   });
 
-  it('uses balances total account value with perp/spot breakdown and synced badge', () => {
+  it('renders spot-only balances with the spot available subline and synced badge', () => {
     stubMatchMedia(false);
     renderHeader({
       metricsSource: 'synced',
@@ -166,17 +178,30 @@ describe('WalletStatementHeader', () => {
       },
     });
 
+    expect(screen.getByText('Spot total')).toBeInTheDocument();
     expect(screen.getByText('$164.85K')).toBeInTheDocument();
-    expect(screen.getByText(/Perp: \$31.54K/)).toBeInTheDocument();
-    expect(screen.getByText(/Spot available: \$133.31K/)).toBeInTheDocument();
+    expect(screen.getByText(/Spot available: \$133\.31K/)).toBeInTheDocument();
+    expect(screen.queryByText(/Perp:/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Total account value')).not.toBeInTheDocument();
     expect(screen.getByText(/Synced/)).toBeInTheDocument();
   });
 
   it('renders derived available margin, margin usage, leverage and summed uPnL', () => {
     stubMatchMedia(false);
-    renderHeader();
+    renderHeader({
+      balances: {
+        perp: null,
+        spot: {
+          balances: [],
+          as_of: '2026-12-08T00:00:00Z',
+          total_usd: 12345.6,
+          available_usd: 11556.6,
+        },
+        data_status: 'ready',
+      },
+    });
     expect(screen.getByText('Available margin')).toBeInTheDocument();
-    expect(screen.getByText('$11.55K')).toBeInTheDocument();
+    expect(screen.getByText('$11.56K')).toBeInTheDocument();
     expect(screen.getByText('uPnL')).toBeInTheDocument();
     expect(screen.getByText('+$1,300')).toBeInTheDocument();
     expect(screen.getByText('$5.00K')).toBeInTheDocument();
@@ -184,6 +209,41 @@ describe('WalletStatementHeader', () => {
     expect(screen.getByText('6.5%')).toBeInTheDocument();
     expect(screen.getByText('0.41×')).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '6.5');
+  });
+
+  it('uses summary account value for ratios, never the perp balance account value', () => {
+    stubMatchMedia(false);
+    renderHeader({
+      balances: {
+        perp: {
+          account_value: 999999,
+          total_ntl_pos: 0,
+          total_margin_used: 0,
+          withdrawable: 0,
+          cross_account_value: 0,
+          cross_total_ntl_pos: 0,
+          cross_total_margin_used: 0,
+          asset_positions_value: null,
+          as_of: '2026-12-08T00:00:00Z',
+        },
+        spot: {
+          balances: [],
+          as_of: '2026-12-08T00:00:00Z',
+          total_usd: 1,
+          available_usd: 1,
+        },
+        data_status: 'ready',
+      },
+    });
+    expect(screen.getByText('6.5%')).toBeInTheDocument();
+    expect(screen.getByText('0.41×')).toBeInTheDocument();
+  });
+
+  it('renders a dash for available margin without a spot snapshot', () => {
+    stubMatchMedia(false);
+    renderHeader();
+    expect(screen.getByText('Available margin')).toBeInTheDocument();
+    expect(screen.queryByText('$11.55K')).not.toBeInTheDocument();
   });
 
   it('sums negative-only uPnL', () => {

@@ -36,51 +36,51 @@
 
 ### Coverage Summary
 
-| Module                                                                                    | File                                                       | Tests   | Status |
-| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------- | ------ |
-| `lib/token.ts`                                                                            | `tests/unit/lib/token.test.ts`                             | 14      | âœ…    |
-| `stores/auth.ts` (wallet-only)                                                            | `tests/unit/stores/auth.test.ts`                           | 16      | âœ…    |
-| `services/auth.ts`                                                                        | `tests/unit/services/auth.test.ts`                         | 8       | âœ…    |
-| `services/funding-arbitrage.ts`                                                           | `tests/unit/services/funding-arbitrage.test.ts`            | 13      | âœ…    |
-| `components/group-form.tsx`                                                               | `tests/unit/components/group-form.test.tsx`                | 7       | âœ…    |
-| `components/group-detail-page.tsx`                                                        | `tests/unit/components/group-detail-page.test.tsx`         | 9       | âœ…    |
-| `components/trader-table.tsx`                                                             | `tests/unit/components/trader-table.test.tsx`              | 10      | âœ…    |
-| `traders/_components/scanner-header.tsx`                                                  | `tests/unit/components/scanner-header.test.tsx`            | 6       | âœ…    |
-| `traders/_components/filter-sheet.tsx`                                                    | `tests/unit/components/filter-sheet.test.tsx`              | 11      | âœ…    |
-| `traders/_components/filter-chips.tsx`                                                    | `tests/unit/components/filter-chips.test.tsx`              | 6       | âœ…    |
-| `components/add-to-trader-group-modal.tsx`                                                | `tests/unit/components/add-to-trader-group-modal.test.tsx` | 5       | âœ…    |
-| `components/saved-searches.tsx`                                                           | `tests/unit/components/saved-searches.test.tsx`            | 3       | âœ…    |
-| `app/[locale]/(protected)/traders/page.tsx`                                               | `tests/unit/components/trader-scanner-page.test.tsx`       | 20      | âœ…    |
-| `app/[locale]/(protected)/traders/[address]/page.tsx` (reskin, live â€” no sync)          | `tests/unit/components/trader-detail-page.test.tsx`        | 10      | âœ…    |
-| `components/copy-address.tsx`                                                             | `tests/unit/components/copy-address.test.tsx`              | 2       | âœ…    |
-| `services/traders.ts` (live, no POST /sync)                                               | `tests/unit/services/traders.test.ts`                      | 30      | âœ…    |
-| `lib/trader-saved-searches.ts`                                                            | `tests/unit/lib/trader-saved-searches.test.ts`             | 4       | âœ…    |
-| `lib/trader-validation.ts`                                                                | `tests/unit/lib/trader-validation.test.ts`                 | 13      | âœ…    |
-| `lib/trader-format.ts`                                                                    | `tests/unit/lib/trader-format.test.ts`                     | 21      | âœ…    |
-| `lib/trader-url-state.ts`                                                                 | `tests/unit/lib/trader-url-state.test.ts`                  | 10      | âœ…    |
-| `components/shared/pagination.tsx`                                                        | `tests/unit/components/pagination.test.tsx`                | 7       | âœ…    |
-| `lib/trader-filter-draft.ts`                                                              | `tests/unit/lib/trader-filter-draft.test.ts`               | 9       | âœ…    |
-| `components/funding-table.tsx` (7 columns incl. Symbol)                                   | `tests/unit/components/funding-table.test.tsx`             | 27      | âœ…    |
-| `lib/funding-format.ts`                                                                   | `tests/unit/lib/funding-format.test.ts`                    | 16      | âœ…    |
-| `infrastructure/api-client.ts` (401 emits unauthorized once)                              | `tests/unit/infrastructure/api-client.test.ts`             | 17      | âœ…    |
-| `lib/trader-activity-ws.ts` (v1.2 wallet.* + SIDEBAR-3EVENTS order.created)               | `tests/unit/lib/trader-activity-ws.test.ts`                | 21      | âœ…    |
-| `traders/[address]/_components/positions-section.tsx` (live table)                        | `tests/unit/components/positions-section.test.tsx`         | 10      | âœ…    |
-| `lib/wallet-tab-state.ts`                                                                 | `tests/unit/lib/wallet-tab-state.test.ts`                  | 8       | âœ…    |
-| `hooks/use-trader-{positions,balances,fills,orders,transfers,performance}.ts`             | `tests/unit/hooks/wallet-tab-hooks.test.tsx`               | 9       | ?      |
-| `traders/[address]/_components/trades-section.tsx` (live FUNDING + as_of)                 | `tests/unit/components/trades-section.test.tsx`            | 9       | âœ…    |
-| `traders/[address]/_components/wallet-tabs.tsx`                                           | `tests/unit/components/wallet-tabs.test.tsx`               | 5       | âœ…    |
-| `traders/[address]/_components/{balances,orders,fills,transfers,performance}-section.tsx` | `tests/unit/components/wallet-tab-sections.test.tsx`       | 10      | âœ…    |
-| `traders/[address]/_components/portfolio-chart.tsx` (SVG PnL/value, 4 ranges, 2 modes)    | `tests/unit/components/portfolio-chart.test.tsx`           | 6       | âœ…    |
-| `lib/trader-poll.ts` + 8 REST hooks (30s poll, error stop)                                | `tests/unit/hooks/trader-polling.test.tsx`                 | 13      | âœ…    |
-| `lib/trader-retry.ts` (selective retry 429/408/5xx, max 2, backoff 1sâ†’5s cap)           | `tests/unit/lib/trader-retry.test.ts`                      | 14      | âœ…    |
-| `traders/[address]/_components/wallet-statement-header.tsx` (Layout C statement)          | `tests/unit/components/wallet-statement-header.test.tsx`   | 10      | âœ…    |
-| `traders/[address]/_components/wallet-performance-strip.tsx` (Layout C statement)         | `tests/unit/components/wallet-performance-strip.test.tsx`  | 4       | âœ…    |
-| `lib/auth-events.ts`                                                                      | `tests/unit/lib/auth-events.test.ts`                       | 4       | âœ…    |
-| `hooks/use-auth-gate.ts`                                                                  | `tests/unit/hooks/use-auth-gate.test.ts`                   | 6       | âœ…    |
-| `hooks/use-telegram.ts`                                                                   | `tests/unit/hooks/use-telegram.test.tsx`                   | 5       | âœ…    |
-| `app/[locale]/(protected)/settings/page.tsx`                                              | `tests/unit/components/settings-page.test.tsx`             | 7       | âœ…    |
-| `(protected)/groups` + `/groups/[groupId]` auth gate (no API pre-auth)                    | `tests/unit/components/groups-auth-gate.test.tsx`          | 3       | âœ…    |
-| **Total**                                                                                 |                                                            | **488** |        |
+| Module                                                                                 | File                                                       | Tests   | Status |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------- | ------ |
+| `lib/token.ts`                                                                         | `tests/unit/lib/token.test.ts`                             | 14      | âœ…    |
+| `stores/auth.ts` (wallet-only)                                                         | `tests/unit/stores/auth.test.ts`                           | 16      | âœ…    |
+| `services/auth.ts`                                                                     | `tests/unit/services/auth.test.ts`                         | 8       | âœ…    |
+| `services/funding-arbitrage.ts`                                                        | `tests/unit/services/funding-arbitrage.test.ts`            | 13      | âœ…    |
+| `components/group-form.tsx`                                                            | `tests/unit/components/group-form.test.tsx`                | 7       | âœ…    |
+| `components/group-detail-page.tsx`                                                     | `tests/unit/components/group-detail-page.test.tsx`         | 9       | âœ…    |
+| `components/trader-table.tsx`                                                          | `tests/unit/components/trader-table.test.tsx`              | 10      | âœ…    |
+| `traders/_components/scanner-header.tsx`                                               | `tests/unit/components/scanner-header.test.tsx`            | 6       | âœ…    |
+| `traders/_components/filter-sheet.tsx`                                                 | `tests/unit/components/filter-sheet.test.tsx`              | 11      | âœ…    |
+| `traders/_components/filter-chips.tsx`                                                 | `tests/unit/components/filter-chips.test.tsx`              | 6       | âœ…    |
+| `components/add-to-trader-group-modal.tsx`                                             | `tests/unit/components/add-to-trader-group-modal.test.tsx` | 5       | âœ…    |
+| `components/saved-searches.tsx`                                                        | `tests/unit/components/saved-searches.test.tsx`            | 3       | âœ…    |
+| `app/[locale]/(protected)/traders/page.tsx`                                            | `tests/unit/components/trader-scanner-page.test.tsx`       | 20      | âœ…    |
+| `app/[locale]/(protected)/traders/[address]/page.tsx` (reskin, live â€” no sync)       | `tests/unit/components/trader-detail-page.test.tsx`        | 10      | âœ…    |
+| `components/copy-address.tsx`                                                          | `tests/unit/components/copy-address.test.tsx`              | 2       | âœ…    |
+| `services/traders.ts` (live, no POST /sync)                                            | `tests/unit/services/traders.test.ts`                      | 30      | âœ…    |
+| `lib/trader-saved-searches.ts`                                                         | `tests/unit/lib/trader-saved-searches.test.ts`             | 4       | âœ…    |
+| `lib/trader-validation.ts`                                                             | `tests/unit/lib/trader-validation.test.ts`                 | 13      | âœ…    |
+| `lib/trader-format.ts`                                                                 | `tests/unit/lib/trader-format.test.ts`                     | 21      | âœ…    |
+| `lib/trader-url-state.ts`                                                              | `tests/unit/lib/trader-url-state.test.ts`                  | 10      | âœ…    |
+| `components/shared/pagination.tsx`                                                     | `tests/unit/components/pagination.test.tsx`                | 7       | âœ…    |
+| `lib/trader-filter-draft.ts`                                                           | `tests/unit/lib/trader-filter-draft.test.ts`               | 9       | âœ…    |
+| `components/funding-table.tsx` (7 columns incl. Symbol)                                | `tests/unit/components/funding-table.test.tsx`             | 27      | âœ…    |
+| `lib/funding-format.ts`                                                                | `tests/unit/lib/funding-format.test.ts`                    | 16      | âœ…    |
+| `infrastructure/api-client.ts` (401 emits unauthorized once)                           | `tests/unit/infrastructure/api-client.test.ts`             | 17      | âœ…    |
+| `lib/trader-activity-ws.ts` (v1.2 wallet.* + SIDEBAR-3EVENTS order.created)            | `tests/unit/lib/trader-activity-ws.test.ts`                | 21      | âœ…    |
+| `traders/[address]/_components/positions-section.tsx` (live table)                     | `tests/unit/components/positions-section.test.tsx`         | 10      | âœ…    |
+| `lib/wallet-tab-state.ts`                                                              | `tests/unit/lib/wallet-tab-state.test.ts`                  | 8       | âœ…    |
+| `hooks/use-trader-{positions,balances,fills,orders,performance}.ts`                    | `tests/unit/hooks/wallet-tab-hooks.test.tsx`               | 10      | ?      |
+| `traders/[address]/_components/trades-section.tsx` (live FUNDING + as_of)              | `tests/unit/components/trades-section.test.tsx`            | 9       | âœ…    |
+| `traders/[address]/_components/wallet-tabs.tsx`                                        | `tests/unit/components/wallet-tabs.test.tsx`               | 8       | âœ…    |
+| `traders/[address]/_components/{balances,orders,fills,performance}-section.tsx`        | `tests/unit/components/wallet-tab-sections.test.tsx`       | 8       | âœ…    |
+| `traders/[address]/_components/portfolio-chart.tsx` (SVG PnL/value, 4 ranges, 2 modes) | `tests/unit/components/portfolio-chart.test.tsx`           | 6       | âœ…    |
+| `lib/trader-poll.ts` + 7 REST hooks (30s poll, error stop)                             | `tests/unit/hooks/trader-polling.test.tsx`                 | 12      | âœ…    |
+| `lib/trader-retry.ts` (selective retry 429/408/5xx, max 2, backoff 1sâ†’5s cap)        | `tests/unit/lib/trader-retry.test.ts`                      | 14      | âœ…    |
+| `traders/[address]/_components/wallet-statement-header.tsx` (Layout C statement)       | `tests/unit/components/wallet-statement-header.test.tsx`   | 17      | âœ…    |
+| `traders/[address]/_components/wallet-performance-strip.tsx` (Layout C statement)      | `tests/unit/components/wallet-performance-strip.test.tsx`  | 4       | âœ…    |
+| `lib/auth-events.ts`                                                                   | `tests/unit/lib/auth-events.test.ts`                       | 4       | âœ…    |
+| `hooks/use-auth-gate.ts`                                                               | `tests/unit/hooks/use-auth-gate.test.ts`                   | 6       | âœ…    |
+| `hooks/use-telegram.ts`                                                                | `tests/unit/hooks/use-telegram.test.tsx`                   | 5       | âœ…    |
+| `app/[locale]/(protected)/settings/page.tsx`                                           | `tests/unit/components/settings-page.test.tsx`             | 7       | âœ…    |
+| `(protected)/groups` + `/groups/[groupId]` auth gate (no API pre-auth)                 | `tests/unit/components/groups-auth-gate.test.tsx`          | 3       | âœ…    |
+| **Total**                                                                              |                                                            | **488** |        |
 
 ### Test Details
 
@@ -153,9 +153,8 @@
 | balances GETs                 | `/balances?venue=`, no-data throws          |
 | fills paged                   | limit=100 default, cursor forwarded         |
 | orders open/historical        | status + limit=200, historical keeps fields |
-| transfers paged               | days=30 + limit=200 defaults                |
 | performance period            | period=30D default, 7D forwarded            |
-| no-data throws Ã—5            | balances/fills/orders/transfers/performance |
+| no-data throws Ã—4            | balances/fills/orders/performance           |
 | getTraderGroup GETs           | GET trader-groups/{id}                      |
 | getTraderGroup missing        | Empty response                              |
 | groups CRUD + members         | added/removed counts                        |
@@ -200,16 +199,16 @@
 
 #### `lib/wallet-tab-state.ts` (8 tests)
 
-| Test                     | Description                                |
-| ------------------------ | ------------------------------------------ |
-| nine tabs contract order | positionsâ€¦performance, default positions |
-| accepts contract ids     | every `WALLET_TABS` id incl swap           |
-| rejects unknown          | funding/empty/null â†’ false               |
-| parses ?tab=             | valid value kept                           |
-| fallback                 | missing/invalid â†’ positions              |
-| sets ?tab=               | non-default tabs in URL                    |
-| omits default            | positions drops `?tab=`                    |
-| preserves siblings       | other params kept on switch                |
+| Test                    | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| six tabs contract order | positionsâ€¦performance, default positions   |
+| accepts contract ids    | every `WALLET_TABS` id                       |
+| rejects removed/unknown | swap/predictions/transfers/funding â†’ false |
+| parses ?tab=            | valid value kept                             |
+| fallback                | missing/invalid/removed â†’ positions        |
+| sets ?tab=              | non-default tabs in URL                      |
+| omits default           | positions drops `?tab=`                      |
+| preserves siblings      | other params kept on switch                  |
 
 #### `hooks/use-trader-trades.ts` (5 tests, live)
 
@@ -221,7 +220,7 @@
 | idle when disabled             | no fetch while tab inactive                        |
 | WS subscribed once, no polling | single fetch + single `connectTradeActivityWS`     |
 
-#### `hooks/wallet-tab-hooks.ts` (9 tests)
+#### `hooks/wallet-tab-hooks.ts` (10 tests)
 
 | Test                         | Description                                      |
 | ---------------------------- | ------------------------------------------------ |
@@ -230,7 +229,6 @@
 | balances snapshot            | perp/spot `data_status` mapped                   |
 | fills cursor paging          | ETH fixture row, `tid` cursor                    |
 | orders status                | historical filter forwarded                      |
-| transfers days               | days=7 forwarded                                 |
 | performance period           | period=7D + default mode=perps forwarded         |
 | performance mode query key   | mode=combined forwarded and keyed in react-query |
 
@@ -248,29 +246,30 @@
 | error retry                | Button calls `refetch`                       |
 | load more                  | Button calls `fetchNextPage`                 |
 
-#### `traders/[address]/_components/wallet-tabs.tsx` (5 tests)
+#### `traders/[address]/_components/wallet-tabs.tsx` (8 tests)
 
-| Test              | Description                             |
-| ----------------- | --------------------------------------- |
-| nine tabs default | positions active, BTC row visible       |
-| writes ?tab=      | click Balances â†’ `router.replace` URL |
-| restores ?tab=    | `?tab=trades` opens the trades panel    |
-| placeholders      | predictions/swap coming-soon, no tables |
-| positions sort    | uPnL header â†’ sort + dir to service   |
+| Test             | Description                                        |
+| ---------------- | -------------------------------------------------- |
+| six tabs default | 6 tabs in order, positions active, BTC row visible |
+| ledger card      | tablist + flush table inside `#wallet-tabs`        |
+| count badge      | Positions shows the open count; other tabs do not  |
+| writes ?tab=     | click Balances â†’ `router.replace` URL            |
+| restores ?tab=   | `?tab=trades` opens the trades panel               |
+| removed tab ids  | transfers/swap/predictions fall back to positions  |
+| positions sort   | uPnL header â†’ sort + dir to service              |
+| venue forwarded  | active tab hook receives the venue prop            |
 
-#### `traders/[address]/_components/wallet-tab-sections.tsx` (10 tests)
+#### `traders/[address]/_components/wallet-tab-sections.tsx` (8 tests)
 
 | Test                   | Description                                                                                         |
 | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| balances fixture       | perp cards (withdrawable + cross) + HYPE/USDC rows; duplicate top cards + Positions value absent    |
+| balances fixture       | spot token table only (HYPE/USDC), no perp cards or totals                                          |
 | balances empty + retry | `noBalances`, Retry â†’ `refetch`                                                                   |
 | orders open            | BUY row, no status columns                                                                          |
 | orders historical      | `filled` status columns shown                                                                       |
 | orders empty           | `noOrders`                                                                                          |
 | fills fixture          | ETH SELL + Close Long + fee                                                                         |
 | fills empty            | `noFills`                                                                                           |
-| transfers fixture      | subAccountTransfer + $50.00K                                                                        |
-| transfers empty        | `noTransfers`                                                                                       |
 | performance fixture    | portfolio chart title/ranges + equity only (no metric cards in tab; shared period) + 2026-10-01 row |
 
 #### `traders/[address]/_components/portfolio-chart.tsx` (6 tests)
@@ -465,20 +464,23 @@
 | never Sync now               | No Sync button, no `Syncing` text                         |
 | live activity funding-aware  | BTC row from `wallet.*` activity                          |
 
-#### `traders/[address]/_components/wallet-statement-header.tsx` (10 tests, Layout C)
+#### `traders/[address]/_components/wallet-statement-header.tsx` (17 tests, Layout C)
 
-| Test                   | Description                                            |
-| ---------------------- | ------------------------------------------------------ |
-| hero + identity        | Account value, avatar, full address, venue, trophy     |
-| derived values         | Available, 6.5% usage + bar, 0.41Ã— leverage, uPnL sum |
-| negative-only uPnL     | âˆ’$200                                                |
-| nulls â†’ dashes       | Null summary + empty positions                         |
-| leverage/usage guard   | `account_value = 0` â†’ dashes, no progressbar         |
-| details closed desktop | `matchMedia` false â†’ no `open` attribute             |
-| details open mobile    | `matchMedia` true â†’ `open` attribute                 |
-| add button             | `Add to group` calls `onAdd`                           |
-| ready status line      | Ready + Last updated + Metrics as of + Partial         |
-| error status line      | Metrics `data_status=error` â†’ Error                  |
+| Test                   | Description                                          |
+| ---------------------- | ---------------------------------------------------- |
+| hero + identity        | Spot total hero, avatar, full address, venue, trophy |
+| spot-only balances     | Spot total + Spot available, no Perp line            |
+| derived values         | Available margin, 6.5% usage + bar, 0.41Ã— leverage  |
+| ratio source           | summary account value, never `balances.perp`         |
+| available without spot | dash (no withdrawable/account-value fallback)        |
+| negative-only uPnL     | âˆ’$200                                              |
+| nulls â†’ dashes       | Null summary + empty positions                       |
+| leverage/usage guard   | `account_value = 0` â†’ dashes, no progressbar       |
+| details closed desktop | `matchMedia` false â†’ no `open` attribute           |
+| details open mobile    | `matchMedia` true â†’ `open` attribute               |
+| add button             | `Add to group` calls `onAdd`                         |
+| ready status line      | Ready + Last updated + Metrics as of + Partial       |
+| error status line      | Metrics `data_status=error` â†’ Error                |
 
 #### `traders/[address]/_components/wallet-performance-strip.tsx` (4 tests, Layout C)
 
@@ -629,10 +631,10 @@
 | E57 | `trader-detail.spec.ts`      | Empty positions                  | Mock [] â†’ detail                    | No open positions, 0Ã— Load more                                          |
 | E58 | `trader-detail.spec.ts`      | Ready, never syncing (v1.2)      | ready + empty                         | Ready visible, 0Ã— Syncing, 0Ã— Sync now                                  |
 | E60 | `trader-detail.spec.ts`      | Positions 500 keeps overview     | positions 500 â†’ detail              | Heading + Open Positions visible                                          |
-| E61 | `wallet-tabs.spec.ts`        | Nine tabs default                | Navigate detail (mock fixtures)       | 9 tabs, Positions active, BTC row                                         |
-| E62 | `wallet-tabs.spec.ts`        | Deep link ?tab=balances          | Goto ?tab=balances                    | Balances active, HYPE visible                                             |
+| E61 | `wallet-tabs.spec.ts`        | Six tabs default                 | Navigate detail (mock fixtures)       | 6 tabs in order, Positions active, table inside card                      |
+| E62 | `wallet-tabs.spec.ts`        | Deep link ?tab=balances          | Goto ?tab=balances                    | Balances active, token table + HYPE, no perp cards                        |
 | E63 | `wallet-tabs.spec.ts`        | Tab writes ?tab=                 | Click Trades tab                      | URL /tab=trades/, tab selected                                            |
-| E64 | `wallet-tabs.spec.ts`        | Placeholders, no fake data       | predictions â†’ swap tabs             | Coming-soon, zero tables                                                  |
+| E64 | `wallet-tabs.spec.ts`        | Removed tab ids fall back        | predictions/swap/transfers `?tab=`    | Positions selected, positions panel visible                               |
 | E65 | `wallet-tabs.spec.ts`        | Positions server sort            | Click uPnL header                     | sort=unrealized_pnl in request                                            |
 | E66 | `wallet-tabs.spec.ts`        | Positions empty, ready (v1.2)    | summary=null, []                      | No open positions, 0Ã— Syncing                                            |
 | E67 | `wallet-tabs.spec.ts`        | Trades full table                | ?tab=trades                           | ENTRY/EXIT/NOTIONAL/DURATION/â€”/NET                                      |
@@ -640,12 +642,11 @@
 | E69 | `wallet-tabs.spec.ts`        | Trades side filter               | Short chip â†’ side=short             | ETH only                                                                  |
 | E70 | `wallet-tabs.spec.ts`        | Trades server sort               | Click Net PnL header                  | sort=net_pnl in request                                                   |
 | E71 | `wallet-tabs.spec.ts`        | Trades empty                     | rows=[]                               | No closed trades                                                          |
-| E72 | `wallet-tabs.spec.ts`        | Balances perp+spot               | ?tab=balances                         | Withdrawable + HYPE/USDC                                                  |
+| E72 | `wallet-tabs.spec.ts`        | Balances spot-only               | ?tab=balances                         | Token table + HYPE/USDC, no perp cards                                    |
 | E73 | `wallet-tabs.spec.ts`        | Fills shape                      | ?tab=fills                            | ETH SELL + Close Long                                                     |
 | E74 | `wallet-tabs.spec.ts`        | Orders open vs historical        | open â†’ Historical click             | No status â†’ filled visible                                              |
-| E75 | `wallet-tabs.spec.ts`        | Transfers enum type              | ?tab=transfers                        | subAccountTransfer + $50.00K                                              |
 | E76 | `wallet-tabs.spec.ts`        | Performance chart + equity       | ?tab=performance â†’ VALUE            | `ALL PERPS PNL`, 4 ranges, VALUE â†’ `ALL PERPS VALUE` + equity row       |
-| E77 | `wallet-tabs.spec.ts`        | Balances error + retry           | 500 Ã—3 â†’ Retry                     | Error â†’ Perp account recovers                                           |
+| E77 | `wallet-tabs.spec.ts`        | Balances error + retry           | 500 Ã—3 â†’ Retry                     | Error â†’ token table (HYPE) recovers                                     |
 | E78 | `wallet-tabs.spec.ts`        | Vietnamese tabs                  | /vi/ ?tab=trades                      | Giao dá»‹ch selected, BTC visible                                         |
 | E79 | `wallet-live.spec.ts` (v1.2) | L1 FUNDING + as_of, no /sync     | ?tab=trades live fixtures             | âˆ’$12.5, +$1,470, As of, 0Ã— POST /sync                                  |
 | E80 | `wallet-live.spec.ts` (v1.2) | L2 fill prepends, no refetch     | wallet.fill.created ETH BUY           | ETH + $2.31K live, activity count unchanged                               |
@@ -830,6 +831,7 @@ reviewing diffs â€” never blindly.
 | 2026-11-18 | Contract v2.3 Plan B WS position push: on `wallet.position.updated`, patch react-query cache with client-side resort (`src/lib/position-sort.ts` `sortPositionsClient`); REST 30s fallback retained. Tests: `position-sort.test.ts` (16), `use-trader-positions.test.tsx` (2).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | —      |
 | 2026-11-20 | Wallet connect user rejection: `isUserRejection` helper (error name / code 4001 / cause chain) in `stores/auth.ts`; `connectWallet` no longer rethrows, so `void connectWallet()` cannot raise an unhandled rejection overlay. User rejections clear the stored error; generic failures stay in state. Tests: `tests/unit/stores/auth.test.ts` (+3, rejection / generic error / success).                                                                                                                                                                                                                                                                                                                                                                                      | —      |
 
+- 2026-12-12: Wallet detail tabs refresh (FE-only): removed Predictions/Swap/Transfers tabs and their code (transfers service/hook/section/types/i18n/tests/mocks, placeholder tab); Balances tab is the spot token table only; header shows Spot total / Spot available with ratios from summary account value; the tab area is one ledger card with flush tables via the Table `containerClassName` prop. Tests updated: wallet-tabs, wallet-tab-sections, wallet-tab-hooks, trader-polling, wallet-tab-state, wallet-statement-header, trader-detail-page, services/traders, E2E wallet-tabs/trader-detail.
 - 2026-11-30: Wallet detail header zeroing fix: WS bootstrap could emit the same empty position snapshot twice (`wallet.position.updated` + `wallet.bootstrap.positions`), and a partial upstream read has `account_value: null`; the old guard's 2-strike threshold then wiped the REST snapshot (`$0.00` header, "0 positions"). The shared guard (`lib/position-snapshot-guard.ts`, now used by `use-trader-positions.ts`) treats unknown-account empties as partial (never overwrites known data) and de-duplicates identical `as_of` empties. Tests: `position-snapshot-guard.test.ts` (+6), E2E `wallet-live.spec.ts` L9.
 - 2026-10-30: Global 401 policy - `lib/auth-events.ts` pub/sub (listener errors isolated), `apiClient` emits only on the final 401 (refresh failure or no refresh token, never `apiClientNoAuth`), providers reset auth + session-expired banner + auto-open connect modal, `useAuthGate` (`expired` only via `ApiError.status === 401`), `useTelegramStatus({ enabled })` with `retry: false`, settings/groups gates (unauthenticated CTA, expired reconnect, generic retry, 403 unchanged), i18n en/vi. Unit +18; E2E `settings-auth.spec.ts` E88/E89.
 - 2026-10-30: Groups gate regression fix - `/groups` skips `listTraderGroups()` while unauthenticated (neutral heading + connect CTA, clears list/error, refetches when auth flips true) and `/groups/[groupId]` skips both `getTraderGroup()`/`listGroupMembers()` the same way, so the global modal stays reserved for the expired-token case. Authenticated path unchanged. Unit +3 (`groups-auth-gate.test.tsx`, total 433). E2E data tests seed auth; `groups.spec.ts` + `accessibility.spec.ts` remain green.
