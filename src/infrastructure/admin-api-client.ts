@@ -42,7 +42,11 @@ interface RequestOptions extends RequestInit {
 let refreshPromise: Promise<void> | null = null;
 
 function getAdminBase(): string {
-  return config.NEXT_PUBLIC_ADMIN_API_BASE_URL || '';
+  const base = config.NEXT_PUBLIC_ADMIN_API_BASE_URL.trim();
+  if (!base) {
+    throw new ApiError(500, 'ADMIN_API_NOT_CONFIGURED', 'Admin API is not configured');
+  }
+  return base;
 }
 
 async function performRefresh(): Promise<void> {

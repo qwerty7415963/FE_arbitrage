@@ -1,4 +1,5 @@
 import { adminApiClient, adminApiClientNoAuth } from '@/infrastructure/admin-api-client';
+import { config } from '@/config';
 import type { ApiResponse } from '@/types/api';
 import type { AuthResponse, UserResponse } from '@/types/auth';
 import type {
@@ -263,8 +264,10 @@ export function subscribeMarket(
 }
 
 function getAdminWsBase(): string {
-  const httpBase =
-    typeof window !== 'undefined' ? process.env.NEXT_PUBLIC_ADMIN_API_BASE_URL || '' : '';
+  const httpBase = config.NEXT_PUBLIC_ADMIN_API_BASE_URL.trim();
+  if (!httpBase) {
+    throw new Error('Admin API is not configured');
+  }
   if (httpBase.startsWith('https://')) return httpBase.replace('https://', 'wss://');
   if (httpBase.startsWith('http://')) return httpBase.replace('http://', 'ws://');
   return httpBase;

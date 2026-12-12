@@ -131,6 +131,10 @@ export const useAuthStore = create<AuthState>()(
           set({ isConnecting: true, error: null });
           const hasExtension = typeof window !== 'undefined' && !!window.ethereum;
 
+          if (!hasExtension && !appConfig.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID.trim()) {
+            throw new Error('WalletConnect project ID is not configured');
+          }
+
           const connector = hasExtension
             ? injected()
             : walletConnect({
