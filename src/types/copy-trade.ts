@@ -85,8 +85,9 @@ export interface PaperFill {
   notional: number;
   fee: number;
   realized_pnl: number;
-  source_wallet: string;
-  source_tid: number;
+  source_wallet: string | null;
+  source_tid: number | null;
+  kind: string;
   created_at: string;
 }
 

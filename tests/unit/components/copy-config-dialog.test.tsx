@@ -6,6 +6,7 @@ import { CopyConfigDialog } from '@/components/shared/copy-trade/copy-config-dia
 import * as copyService from '@/services/copyTrade';
 import { useAuthStore } from '@/lib/stores/auth';
 import { sampleAccountSummary, sampleConfigs } from '../../fixtures/copy-trade/sample';
+import type { FollowedWallet } from '@/types/trader';
 import enMessages from '@/messages/en.json';
 
 const toast = vi.hoisted(() => ({ showError: vi.fn(), showSuccess: vi.fn() }));
@@ -36,6 +37,23 @@ vi.mock('@/services/copyTrade', () => ({
 }));
 
 const WALLET = '0x1234567890abcdef1234567890abcdef12345678';
+
+const followedWallet = {
+  venue_id: 'venue-1',
+  venue: 'hyperliquid',
+  wallet_address: WALLET,
+  display_name: null,
+  alias: null,
+  notify_enabled: false,
+  followed_at: '2026-01-01T00:00:00Z',
+  in_groups: [],
+  account_value: null,
+  unrealized_pnl: null,
+  roi: null,
+  volume: null,
+  open_positions: 0,
+  last_trade_at: null,
+} as unknown as FollowedWallet;
 
 function renderDialog(props: Partial<React.ComponentProps<typeof CopyConfigDialog>> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -102,6 +120,25 @@ describe('CopyConfigDialog', () => {
     );
   });
 
+  it('uses account context copy when opened from an account', async () => {
+    renderDialog({
+      venue: undefined,
+      wallet: undefined,
+      fixedAccountId: sampleAccountSummary.id,
+      walletOptions: [followedWallet],
+    });
+    expect(await screen.findByText('Add copy config')).toBeInTheDocument();
+    expect(
+      screen.getByText('Pick a followed trader and mirror their fills into this paper account.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a unit in the % of equity sizing hint', () => {
+    renderDialog();
+    fireEvent.click(screen.getByRole('button', { name: '% of equity' }));
+    expect(screen.getByText('% of equity · %')).toBeInTheDocument();
+  });
+
   it('prefills and updates an existing config', async () => {
     vi.mocked(copyService.updateCopyConfig).mockResolvedValue(sampleConfigs[0]);
     renderDialog({ existingConfig: sampleConfigs[0] });
@@ -127,10 +164,14 @@ describe('CopyConfigDialog', () => {
     );
   });
 
-  it('removes an existing config', async () => {
+  it('asks for confirmation before removing an existing config', async () => {
     vi.mocked(copyService.deleteCopyConfig).mockResolvedValue({ removed: true });
     const onOpenChange = vi.fn();
     renderDialog({ existingConfig: sampleConfigs[0], onOpenChange });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove config' }));
+    expect(copyService.deleteCopyConfig).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Remove the copy config/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove config' }));
 

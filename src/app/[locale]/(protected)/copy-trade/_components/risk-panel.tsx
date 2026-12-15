@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUpdateCopyRisk } from '@/hooks/use-copy-trade';
-import { formatDecimal } from '@/lib/trader-format';
+import { formatDecimal, formatUsd } from '@/lib/trader-format';
 import type { AccountRisk, CopyPausedBy } from '@/types/copy-trade';
 
 function limitText(value: number | null, suffix: string): string {
@@ -107,7 +107,7 @@ export function RiskPanel({
             </div>
             <div>
               <dt className="text-muted-foreground text-xs">{t('riskPeak')}</dt>
-              <dd className="tabular-nums">{formatDecimal(risk.peak_equity ?? 0) ?? '—'}</dd>
+              <dd className="tabular-nums">{formatUsd(risk.peak_equity) ?? '—'}</dd>
             </div>
           </dl>
         </>
@@ -168,6 +168,16 @@ function RiskDialog({
     };
     if (Object.values(values).some((value) => !Number.isFinite(value) || value < 0)) {
       setError(t('riskValidation'));
+      return;
+    }
+    if (
+      values.max_exposure_pct > 1000 ||
+      values.max_coin_notional_pct > 1000 ||
+      values.max_open_positions > 1000 ||
+      values.daily_loss_pct > 100 ||
+      values.drawdown_pct > 100
+    ) {
+      setError(t('riskRangeError'));
       return;
     }
     try {

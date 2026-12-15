@@ -456,8 +456,6 @@ test.describe('Copy trade', () => {
       opened_at: '2026-12-09T02:00:00Z',
       closed_at: null,
     };
-    page.on('dialog', (dialog) => dialog.accept());
-
     await page.route('**/api/v1/copy/**', async (route) => {
       const url = new URL(route.request().url());
       const method = route.request().method();
@@ -477,7 +475,7 @@ test.describe('Copy trade', () => {
         });
       }
       if (url.pathname === '/api/v1/copy/accounts/acct-1/positions') {
-        return json(route, 200, { positions: [position] });
+        return json(route, 200, { positions: closed ? [] : [position] });
       }
       if (url.pathname === '/api/v1/copy/accounts/acct-1/fills') {
         return json(route, 200, { fills: [] });
@@ -503,8 +501,87 @@ test.describe('Copy trade', () => {
     await page.goto('/en/copy-trade/acct-1');
     await expect(page.getByText('Epoch 2')).toBeVisible();
     await expect(page.getByText('Current')).toBeVisible();
-    await page.getByRole('button', { name: 'Close' }).click();
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Close position' }).click();
     await expect.poll(() => closed).toBe(true);
+    await expect(page.getByText('No open positions')).toBeVisible();
+  });
+
+  test('disables Add config when every followed trader already has a config', async ({ page }) => {
+    await seedAuth(page);
+    const followedWallet = {
+      venue_id: 'venue-1',
+      venue: 'hyperliquid',
+      wallet_address: WALLET,
+      display_name: null,
+      alias: null,
+      notify_enabled: false,
+      followed_at: '2026-12-01T00:00:00Z',
+      in_groups: [],
+      account_value: null,
+      unrealized_pnl: null,
+      roi: null,
+      volume: null,
+      open_positions: 0,
+      last_trade_at: null,
+    };
+    const config = {
+      id: 'cfg-1',
+      paper_account_id: 'acct-1',
+      venue: 'hyperliquid',
+      wallet_address: WALLET,
+      trigger_mode: 'AUTO',
+      sizing_mode: 'FIXED',
+      sizing_value: 1000,
+      max_notional_usd: 0,
+      max_notional_per_signal: 0,
+      max_notional_per_position: 0,
+      leverage_override: null,
+      enabled: true,
+      entry_guard: 'strict',
+      existing_positions_mode: 'new_only',
+      group_window_ms: 250,
+      over_capacity: false,
+      winding_down: false,
+      source_state: null,
+      created_at: '2026-12-09T03:00:00Z',
+      updated_at: '2026-12-09T03:00:00Z',
+    };
+
+    await page.route('**/api/v1/trader-follows**', (route) => json(route, 200, [followedWallet]));
+    await page.route('**/api/v1/copy/**', async (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/api/v1/copy/accounts/acct-1') {
+        return json(route, 200, { ...account, positions: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/positions') {
+        return json(route, 200, { positions: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/fills') {
+        return json(route, 200, { fills: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/risk') {
+        return json(route, 200, { enabled: false });
+      }
+      if (url.pathname === '/api/v1/copy/accounts/acct-1/history') {
+        return json(route, 200, { epochs: [] });
+      }
+      if (url.pathname === '/api/v1/copy/accounts') {
+        return json(route, 200, { accounts: [account] });
+      }
+      if (url.pathname === '/api/v1/copy/configs') {
+        return json(route, 200, { configs: [config] });
+      }
+      if (url.pathname === '/api/v1/copy/signals') {
+        return json(route, 200, { signals: [] });
+      }
+      return json(route, 200, {});
+    });
+
+    await page.goto('/en/copy-trade/acct-1');
+    await expect(page.getByRole('button', { name: 'Add config' })).toBeDisabled();
+    await expect(page.getByText('All followed traders already have a copy config.')).toBeVisible();
   });
 
   test('shows disabled state and skips copy API when the flag is off', async ({ page }) => {

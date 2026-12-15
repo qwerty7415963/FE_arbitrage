@@ -125,7 +125,11 @@ export function FillsTable({
                   {formatSignedUsd(fill.realized_pnl)}
                 </TableCell>
                 <TableCell className="text-muted-foreground font-mono text-xs">
-                  {shortAddress(fill.source_wallet)}
+                  {fill.source_wallet
+                    ? shortAddress(fill.source_wallet)
+                    : fill.kind === 'reset_close'
+                      ? t('sourceReset')
+                      : t('sourceManual')}
                 </TableCell>
               </TableRow>
             );

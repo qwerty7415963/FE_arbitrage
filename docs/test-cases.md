@@ -1144,22 +1144,27 @@ Contract: `plans/copy-trade/contract.md` v2 (D8/D9/D10/N1).
 
 ### Unit cases
 
-| File                                                | Tests | Coverage                                                                                  |
-| --------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
-| `tests/unit/components/copy-signal-button.test.tsx` | 5     | approve/reject only on PENDING, callbacks, pending disable, skip reasons                  |
-| `tests/unit/components/copy-config-dialog.test.tsx` | 4     | create/update payload includes entry_guard, group_window_ms, per-signal/per-position caps |
-| `tests/unit/components/risk-panel.test.tsx`         | 2     | pause reason + resume, edit and save limits                                               |
-| `tests/unit/services/copyTrade.test.ts`             | 12    | history/risk/fee endpoints, approve/reject/execute, reset body                            |
+| File                                                   | Tests | Coverage                                                                      |
+| ------------------------------------------------------ | ----- | ----------------------------------------------------------------------------- |
+| `tests/unit/components/copy-signal-button.test.tsx`    | 5     | approve/reject only on PENDING, callbacks, pending disable, skip reasons      |
+| `tests/unit/components/copy-config-dialog.test.tsx`    | 6     | create/update payload, account context copy, PCT hint, remove confirmation    |
+| `tests/unit/components/risk-panel.test.tsx`            | 4     | pause reason + resume, edit/save limits, out-of-range bounds, peak equity USD |
+| `tests/unit/components/fills-table.test.tsx`           | 3     | manual/reset source labels (null sources) and copied source wallet            |
+| `tests/unit/components/close-position-dialog.test.tsx` | 3     | full close, partial size, size validation                                     |
+| `tests/unit/components/reset-account-dialog.test.tsx`  | 1     | account name interpolated into the reset confirmation                         |
+| `tests/unit/services/copyTrade.test.ts`                | 12    | history/risk/fee endpoints, approve/reject/execute, reset body                |
 
 ### E2E cases (`tests/e2e/copy-trade.spec.ts`)
 
-| #           | Case                  | Expected                                                                           |
-| ----------- | --------------------- | ---------------------------------------------------------------------------------- |
-| COPY-E2E-04 | Risk limits + resume  | Account detail shows risk limits and pause banner; Resume PATCHes `{paused_by:""}` |
-| COPY-E2E-05 | Manual approve/reject | Pending signal shows Approve + Reject; Approve POSTs `/approve` and flips status   |
-| COPY-E2E-06 | Manual position close | Positions table Close confirms and POSTs `/positions/:id/close`                    |
-| COPY-E2E-07 | Epoch history         | Account detail lists reset epochs and highlights the current epoch                 |
+| #           | Case                  | Expected                                                                                                      |
+| ----------- | --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| COPY-E2E-04 | Risk limits + resume  | Account detail shows risk limits and pause banner; Resume PATCHes `{paused_by:""}`                            |
+| COPY-E2E-05 | Manual approve/reject | Pending signal shows Approve + Reject; Approve POSTs `/approve` and flips status                              |
+| COPY-E2E-06 | Manual position close | Positions table Close opens the in-app dialog; full close POSTs `/positions/:id/close` and the row disappears |
+| COPY-E2E-07 | Epoch history         | Account detail lists reset epochs and highlights the current epoch                                            |
+| COPY-E2E-08 | Add config gating     | Account with every followed trader configured disables Add config and shows the hint                          |
 
 ### Changelog
 
 - 2026-12-11: Copy-trade FE v2: risk panel/dialog (D8), manual approve/reject buttons (D5), advanced config fields (entry guard, group window, per-signal/per-position caps), source health/winding-down badges, `CANCELLED_BY_RESET` status + reason translations. Type-check/lint pass; 5 copy-trade E2E pass.
+- 2026-12-13: Copy-trade QA fixes (contract v1.0, `plans/copy-trade-qa-fixes/contract.md`): nullable fill sources + `kind` (“Manual close”/“Reset” source labels), Positions shows OPEN only, reset confirmation interpolates the account name with typographic quotes, risk bounds validation (exposure/coin ≤ 1000%, daily loss/drawdown ≤ 100%, positions ≤ 1000), Add config disabled when every followed trader is configured, `% of equity · %` sizing hint, in-app close-position dialog with partial close, inline remove-config confirmation, context-aware config dialog copy, USD peak equity + single Active badge. Unit: fills-table 3, close-position-dialog 3, reset-account-dialog 1, copy-config-dialog 6, risk-panel 4; E2E: manual close dialog, Add config gating.

@@ -49,6 +49,8 @@ interface CopyConfigDialogProps {
   fixedAccountId?: string;
   /** Followed traders to pick from when no fixed wallet is supplied. */
   walletOptions?: FollowedWallet[];
+  /** True while the followed-trader list is still loading. */
+  isLoadingOptions?: boolean;
 }
 
 function traderKey(venue: string, wallet: string): string {
@@ -63,6 +65,7 @@ export function CopyConfigDialog({
   existingConfig,
   fixedAccountId,
   walletOptions,
+  isLoadingOptions = false,
 }: CopyConfigDialogProps) {
   const t = useTranslations('copyTrade');
   const tc = useTranslations('common');
@@ -107,6 +110,7 @@ export function CopyConfigDialog({
   );
   const [groupWindow, setGroupWindow] = useState(existingConfig?.group_window_ms ?? 250);
   const [error, setError] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   // Reset the draft each time the dialog opens (or the target config/account list changes).
   useEffect(() => {
@@ -135,6 +139,7 @@ export function CopyConfigDialog({
     setEntryGuard(existingConfig?.entry_guard ?? 'strict');
     setGroupWindow(existingConfig?.group_window_ms ?? 250);
     setError(null);
+    setConfirmRemove(false);
   }, [open, existingConfig, defaultAccountId, defaultTraderKey]);
 
   const selectedOption = traderOptions.find(
@@ -147,9 +152,22 @@ export function CopyConfigDialog({
 
   const isSubmitting = createConfig.isPending || updateConfig.isPending || deleteConfig.isPending;
   const hasAccounts = accounts.length > 0;
+  const dialogTitle = existingConfig
+    ? t('configDialogTitleEdit')
+    : fixedAccountId
+      ? t('configDialogTitleAccount')
+      : t('copyDialogTitle');
+  const dialogDescription = existingConfig
+    ? t('configDialogDescEdit')
+    : fixedAccountId
+      ? t('configDialogDescAccount')
+      : t('copyDialogSubtitle');
 
   const valueHint = useMemo(
-    () => `${t(sizingLabelKey(sizing))} · ${t(sizingSuffixKey(sizing))}`,
+    () =>
+      sizing === 'PCT_EQUITY'
+        ? `${t('sizingPct')} · ${t('sizingPctHint')}`
+        : `${t(sizingLabelKey(sizing))} · ${t(sizingSuffixKey(sizing))}`,
     [sizing, t],
   );
 
@@ -263,8 +281,8 @@ export function CopyConfigDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('copyDialogTitle')}</DialogTitle>
-          <DialogDescription>{t('copyDialogSubtitle')}</DialogDescription>
+          <DialogTitle>{dialogTitle}</DialogTitle>
+          <DialogDescription>{dialogDescription}</DialogDescription>
         </DialogHeader>
 
         {!hasAccounts && !accountsQ.isLoading ? (
@@ -286,12 +304,14 @@ export function CopyConfigDialog({
 
             {walletOptions !== undefined && !hasTrader ? (
               <div className="text-muted-foreground flex flex-col gap-2 text-sm">
-                <p>{t('noFollowedWallets')}</p>
-                <Link href="/traders">
-                  <Button type="button" variant="outline">
-                    {t('goToTraders')}
-                  </Button>
-                </Link>
+                <p>{isLoadingOptions ? tc('loading') : t('noAvailableTraders')}</p>
+                {isLoadingOptions ? null : (
+                  <Link href="/traders">
+                    <Button type="button" variant="outline">
+                      {t('goToTraders')}
+                    </Button>
+                  </Link>
+                )}
               </div>
             ) : null}
 
@@ -497,17 +517,47 @@ export function CopyConfigDialog({
             </div>
 
             <DialogFooter className="flex-col-reverse sm:flex-row sm:justify-between">
-              <div className="flex gap-2">
-                {existingConfig && (
+              <div className="flex flex-col gap-2">
+                {existingConfig && !confirmRemove ? (
                   <Button
                     type="button"
                     variant="destructive"
-                    onClick={handleRemove}
+                    onClick={() => setConfirmRemove(true)}
                     disabled={isSubmitting}
                   >
                     {t('removeConfig')}
                   </Button>
-                )}
+                ) : null}
+                {existingConfig && confirmRemove ? (
+                  <div className="bg-danger-subtle text-danger rounded-md p-3 text-sm" role="alert">
+                    <p>
+                      {t('deleteConfigConfirm', {
+                        trader: shortAddress(existingConfig.wallet_address),
+                        venue: existingConfig.venue,
+                      })}
+                    </p>
+                    <div className="mt-2 flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setConfirmRemove(false)}
+                        disabled={isSubmitting}
+                      >
+                        {tc('cancel')}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => void handleRemove()}
+                        disabled={isSubmitting}
+                      >
+                        {t('removeConfig')}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
               </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 <Button

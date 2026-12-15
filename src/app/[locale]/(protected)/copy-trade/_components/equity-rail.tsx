@@ -2,8 +2,6 @@
 
 import { useTranslations } from 'next-intl';
 import { cn } from 'cn';
-import { CopyBadge } from '@/components/shared/copy-trade/copy-badge';
-import { accountStatusLabelKey } from '@/lib/copy-trade';
 import { formatDecimal, formatSignedUsd, formatUsd } from '@/lib/trader-format';
 import type { PaperAccountSummary } from '@/types/copy-trade';
 
@@ -64,18 +62,6 @@ export function EquityRail({ account }: { account: PaperAccountSummary }) {
             </dd>
           </div>
         </dl>
-
-        <div className="flex items-center gap-2">
-          <CopyBadge
-            tone={
-              account.status === 'ARCHIVED'
-                ? 'bg-copy-manual/10 text-copy-manual border-copy-manual/30'
-                : 'bg-copy-copied/10 text-copy-copied border-copy-copied/30'
-            }
-          >
-            {t(accountStatusLabelKey(account.status))}
-          </CopyBadge>
-        </div>
       </div>
     </aside>
   );

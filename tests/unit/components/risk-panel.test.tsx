@@ -75,4 +75,18 @@ describe('RiskPanel', () => {
       ),
     );
   });
+
+  it('rejects limits above the allowed range', () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Configure' }));
+    fireEvent.change(screen.getByLabelText(/Daily loss/), { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/out of range/);
+    expect(copyService.updateCopyAccountRisk).not.toHaveBeenCalled();
+  });
+
+  it('formats peak equity as USD', () => {
+    renderPanel();
+    expect(screen.getByText('$1.20K')).toBeInTheDocument();
+  });
 });

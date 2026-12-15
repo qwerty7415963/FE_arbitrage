@@ -25,7 +25,7 @@ import {
   useRejectCopySignal,
   useUpdateCopyConfig,
 } from '@/hooks/use-copy-trade';
-import { accountStatusLabelKey } from '@/lib/copy-trade';
+import { accountStatusLabelKey, openPositionsOf } from '@/lib/copy-trade';
 import { formatDateTimeUtc, formatUsd } from '@/lib/trader-format';
 import { CopyBadge } from '@/components/shared/copy-trade/copy-badge';
 import { CopyConfigDialog } from '@/components/shared/copy-trade/copy-config-dialog';
@@ -33,6 +33,7 @@ import { useFollowedWallets } from '@/hooks/use-follows';
 import { DeleteConfigDialog } from '../_components/delete-config-dialog';
 import { EditAccountDialog } from '../_components/edit-account-dialog';
 import { ResetAccountDialog } from '../_components/reset-account-dialog';
+import { ClosePositionDialog } from '../_components/close-position-dialog';
 import { EquityRail } from '../_components/equity-rail';
 import { PositionsTable } from '../_components/positions-table';
 import { FillsTable } from '../_components/fills-table';
@@ -116,6 +117,7 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
   const [resetOpen, setResetOpen] = useState(false);
   const [addConfigOpen, setAddConfigOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CopyConfig | null>(null);
+  const [closeTarget, setCloseTarget] = useState<PaperPosition | null>(null);
 
   const account = accountQ.data;
   const gate = useAuthGate({
@@ -139,6 +141,9 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
       ),
   );
   const fills = fillsQ.data?.pages.flat() ?? [];
+  const openPositions = openPositionsOf(positionsQ.data ?? account?.positions ?? []);
+  const followsLoaded = followedQ.data !== undefined && !followedQ.isLoading;
+  const noAvailableTraders = followsLoaded && availableTraders.length === 0;
 
   async function handleApprove(id: string) {
     try {
@@ -160,11 +165,16 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
     }
   }
 
-  async function handleClosePosition(position: PaperPosition) {
-    if (!window.confirm(t('closePositionConfirm'))) return;
+  async function confirmClosePosition(size?: number) {
+    if (!closeTarget) return;
     try {
-      await closePosition.mutateAsync({ accountId, positionId: position.id });
+      await closePosition.mutateAsync({
+        accountId,
+        positionId: closeTarget.id,
+        ...(size !== undefined ? { size } : {}),
+      });
       toast.showSuccess(t('positionClosedToast'));
+      setCloseTarget(null);
     } catch {
       // Mutation hook surfaces the API error as a toast.
     }
@@ -318,11 +328,11 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
 
               <Section title={t('positions')}>
                 <PositionsTable
-                  positions={positionsQ.data ?? account.positions ?? []}
+                  positions={openPositions}
                   isLoading={positionsQ.isLoading && positionsQ.data === undefined}
                   error={positionsQ.error}
                   onRetry={() => positionsQ.refetch()}
-                  onClose={handleClosePosition}
+                  onClose={setCloseTarget}
                   pendingPositionId={
                     closePosition.isPending ? closePosition.variables?.positionId : null
                   }
@@ -346,7 +356,13 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
               <Section
                 title={t('configs')}
                 action={
-                  <Button size="sm" variant="outline" onClick={() => setAddConfigOpen(true)}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setAddConfigOpen(true)}
+                    disabled={noAvailableTraders}
+                    title={noAvailableTraders ? t('noAvailableTraders') : undefined}
+                  >
                     <PlusIcon className="mr-1 size-4" />
                     {t('addConfig')}
                   </Button>
@@ -360,6 +376,9 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
                   onToggleEnabled={handleToggleConfig}
                   onDelete={handleDeleteConfig}
                 />
+                {noAvailableTraders ? (
+                  <p className="text-muted-foreground text-xs">{t('noAvailableTraders')}</p>
+                ) : null}
               </Section>
 
               <Section title={t('activity')}>
@@ -395,6 +414,15 @@ function CopyTradeAccountContent({ params }: { params: Promise<{ accountId: stri
         onOpenChange={setAddConfigOpen}
         fixedAccountId={accountId}
         walletOptions={availableTraders}
+        isLoadingOptions={followedQ.isLoading}
+      />
+      <ClosePositionDialog
+        position={closeTarget}
+        isPending={closePosition.isPending}
+        onCancel={() => setCloseTarget(null)}
+        onConfirm={(size) => {
+          void confirmClosePosition(size);
+        }}
       />
       <DeleteConfigDialog
         config={deleteTarget}
