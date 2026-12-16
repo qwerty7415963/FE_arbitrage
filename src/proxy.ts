@@ -1,6 +1,12 @@
 import createMiddleware from 'next-intl/middleware';
-import type { NextRequest } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 import { locales, defaultLocale } from '@/config/i18n';
+import {
+  checkMaintenance,
+  encodeMaintenanceMessage,
+  isMaintenanceBypass,
+  resolveMaintenanceLocale,
+} from '@/lib/maintenance';
 
 const intlMiddleware = createMiddleware({
   locales,
@@ -72,13 +78,84 @@ function buildCsp(nonce: string): string {
   ].join('; ');
 }
 
-export default function proxy(request: NextRequest) {
+function requestPathname(request: NextRequest): string {
+  const nextUrl = request.nextUrl as { pathname?: string } | undefined;
+  if (nextUrl?.pathname) return nextUrl.pathname;
+  try {
+    return new URL(request.url).pathname;
+  } catch {
+    return '/';
+  }
+}
+
+function requestOrigin(request: NextRequest): string {
+  const nextUrl = request.nextUrl as { origin?: string } | undefined;
+  if (nextUrl?.origin) return nextUrl.origin;
+  try {
+    return new URL(request.url).origin;
+  } catch {
+    return '';
+  }
+}
+
+function requestLocaleCookie(request: NextRequest): string | undefined {
+  const cookies = request.cookies as
+    { get?: (name: string) => { value: string } | undefined } | undefined;
+  const fromCookies = cookies?.get?.('NEXT_LOCALE')?.value;
+  if (fromCookies) return fromCookies;
+  const header = request.headers.get('cookie');
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const [rawName, ...rest] = part.split('=');
+    if (rawName?.trim() === 'NEXT_LOCALE') {
+      return decodeURIComponent(rest.join('=').trim());
+    }
+  }
+  return undefined;
+}
+
+export default async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
 
   // Propagate the nonce to server components via *request* headers. next-intl
   // forwards `request.headers` into `NextResponse.next({ request: { headers } })`,
   // so the value is available through `headers()` in `app/layout.tsx`.
   request.headers.set('x-nonce', nonce);
+
+  const pathname = requestPathname(request);
+
+  if (!isMaintenanceBypass(pathname)) {
+    const decision = await checkMaintenance({
+      origin: requestOrigin(request),
+      env: {
+        BACKEND_URL: process.env.BACKEND_URL,
+        API_INTERNAL_URL: process.env.API_INTERNAL_URL,
+        NODE_ENV: process.env.NODE_ENV,
+      },
+    });
+
+    if (decision.enabled) {
+      const locale = resolveMaintenanceLocale(pathname, requestLocaleCookie(request));
+      const headers = new Headers(request.headers);
+      headers.set('x-nonce', nonce);
+      const encodedMessage = encodeMaintenanceMessage(decision.message);
+      if (encodedMessage) {
+        headers.set('x-maintenance-message', encodedMessage);
+      } else {
+        headers.delete('x-maintenance-message');
+      }
+
+      const response = NextResponse.rewrite(new URL(`/${locale}/maintenance`, request.url), {
+        status: 503,
+        request: { headers },
+      });
+      response.headers.set('Content-Security-Policy', buildCsp(nonce));
+      response.headers.set('Retry-After', '300');
+      response.headers.set('Cache-Control', 'no-store');
+      response.headers.delete('X-Powered-By');
+      return response;
+    }
+  }
 
   const response = intlMiddleware(request);
 

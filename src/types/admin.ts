@@ -10,10 +10,14 @@ export interface AdminSettings {
   telegram_digest_window_seconds: number;
   telegram_hft_order_threshold: number;
   telegram_hft_hold_seconds: number;
+  maintenance_mode: boolean;
+  maintenance_message: string;
 }
 
 export interface FeatureFlags {
   copy_trade_enabled: boolean;
+  maintenance_mode: boolean;
+  maintenance_message: string;
 }
 
 export interface LoginRequest {

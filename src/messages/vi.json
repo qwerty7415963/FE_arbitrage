@@ -1240,6 +1240,11 @@
     "maxWalletsPerUser": "Sß╗æ v├¡ tß╗æi ─æa mß╗ùi ng╞░ß╗¥i d├╣ng",
     "perpDexList": "Danh s├ích Perp DEX",
     "perpDexes": "Perp dexes",
+    "maintenanceTitle": "Chế độ bảo trì",
+    "maintenanceMode": "Bật chế độ bảo trì",
+    "maintenanceModeHint": "Hiển thị trang bảo trì cho người dùng. Trang admin luôn được bỏ qua.",
+    "maintenanceMessage": "Thông báo bảo trì",
+    "maintenanceMessageHint": "Văn bản hiển thị trên trang bảo trì (tối đa 500 ký tự).",
     "featureFlags": "Tính năng",
     "copyTradeEnabled": "Sao chép giao dịch (giấy)",
     "copyTradeEnabledHint": "Bật module sao chép giao dịch giấy cho tất cả người dùng. Có hiệu lực ngay.",
@@ -1343,5 +1348,11 @@
     "cleanup": "Dọn dẹp",
     "cleanupConfirmPhrase": "Nhập CLEANUP để xác nhận",
     "retentionResult": "Kết quả dọn dẹp"
+  },
+  "maintenance": {
+    "title": "Hệ thống đang bảo trì",
+    "description": "Hệ thống đang được bảo trì. Vui lòng quay lại sau ít phút.",
+    "retry": "Thử lại",
+    "autoRefreshHint": "Trang này sẽ tự động tải lại khi hệ thống hoạt động trở lại."
   }
 }

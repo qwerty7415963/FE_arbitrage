@@ -20,12 +20,15 @@ interface FormState {
   perp_dexes: string;
   copy_trade_enabled: boolean;
   overview_snapshot_interval_seconds: string;
+  maintenance_mode: boolean;
+  maintenance_message: string;
 }
 
 interface FormErrors {
   max_wallets_per_user?: string;
   perp_dexes?: string;
   overview_snapshot_interval_seconds?: string;
+  maintenance_message?: string;
 }
 
 function parseDexes(value: string): string[] {
@@ -42,6 +45,8 @@ function validate(form: FormState): {
     perp_dexes: string[];
     copy_trade_enabled: boolean;
     overview_snapshot_interval_seconds: number;
+    maintenance_mode: boolean;
+    maintenance_message: string;
   };
 } {
   const errors: FormErrors = {};
@@ -58,6 +63,10 @@ function validate(form: FormState): {
   if (dexes.some((d) => d.trim() === '')) errors.perp_dexes = 'Entries must be non-empty';
   const unique = new Set(dexes);
   if (unique.size !== dexes.length) errors.perp_dexes = 'Duplicates are not allowed';
+  const maintenanceMessage = form.maintenance_message.trim();
+  if (Array.from(maintenanceMessage).length > 500) {
+    errors.maintenance_message = 'Must be at most 500 characters';
+  }
   if (Object.keys(errors).length > 0) return { errors };
   return {
     errors: {},
@@ -66,6 +75,8 @@ function validate(form: FormState): {
       perp_dexes: dexes,
       copy_trade_enabled: form.copy_trade_enabled,
       overview_snapshot_interval_seconds: interval,
+      maintenance_mode: form.maintenance_mode,
+      maintenance_message: maintenanceMessage,
     },
   };
 }
@@ -85,6 +96,8 @@ export default function AdminConfigPage() {
     perp_dexes: '',
     copy_trade_enabled: false,
     overview_snapshot_interval_seconds: '',
+    maintenance_mode: false,
+    maintenance_message: '',
   });
   const [initial, setInitial] = useState<FormState | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -99,6 +112,8 @@ export default function AdminConfigPage() {
         overview_snapshot_interval_seconds: String(
           settingsQuery.data.overview_snapshot_interval_seconds,
         ),
+        maintenance_mode: Boolean(settingsQuery.data.maintenance_mode),
+        maintenance_message: settingsQuery.data.maintenance_message ?? '',
       };
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm(next);
@@ -112,7 +127,9 @@ export default function AdminConfigPage() {
       form.max_wallets_per_user !== initial.max_wallets_per_user ||
       form.perp_dexes !== initial.perp_dexes ||
       form.copy_trade_enabled !== initial.copy_trade_enabled ||
-      form.overview_snapshot_interval_seconds !== initial.overview_snapshot_interval_seconds
+      form.overview_snapshot_interval_seconds !== initial.overview_snapshot_interval_seconds ||
+      form.maintenance_mode !== initial.maintenance_mode ||
+      form.maintenance_message !== initial.maintenance_message
     );
   }, [form, initial]);
 
@@ -129,6 +146,8 @@ export default function AdminConfigPage() {
         perp_dexes: data.perp_dexes.join(', '),
         copy_trade_enabled: Boolean(data.copy_trade_enabled),
         overview_snapshot_interval_seconds: String(data.overview_snapshot_interval_seconds),
+        maintenance_mode: Boolean(data.maintenance_mode),
+        maintenance_message: data.maintenance_message ?? '',
       };
       setForm(next);
       setInitial(next);
@@ -185,6 +204,37 @@ export default function AdminConfigPage() {
             onCheckedChange={(next) => setForm((f) => ({ ...f, copy_trade_enabled: next }))}
             aria-label={t('copyTradeEnabled')}
           />
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">{t('maintenanceTitle')}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="maintenance-mode">{t('maintenanceMode')}</Label>
+            <p className="text-muted-foreground text-sm">{t('maintenanceModeHint')}</p>
+          </div>
+          <Switch
+            id="maintenance-mode"
+            checked={form.maintenance_mode}
+            onCheckedChange={(next) => setForm((f) => ({ ...f, maintenance_mode: next }))}
+            aria-label={t('maintenanceMode')}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="maintenance-message">{t('maintenanceMessage')}</Label>
+          <textarea
+            id="maintenance-message"
+            className="border-input bg-background min-h-[80px] w-full rounded-md border px-3 py-2 text-sm"
+            maxLength={500}
+            value={form.maintenance_message}
+            onChange={(e) => setForm((f) => ({ ...f, maintenance_message: e.target.value }))}
+          />
+          {errors.maintenance_message ? (
+            <p className="text-destructive text-sm">{errors.maintenance_message}</p>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t('maintenanceMessageHint')}</p>
+          )}
         </div>
       </section>
 

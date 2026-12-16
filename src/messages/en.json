@@ -1236,6 +1236,11 @@
     "noData": "No data",
     "configTitle": "Admin config",
     "configDescription": "Manage admin settings",
+    "maintenanceTitle": "Maintenance",
+    "maintenanceMode": "Enable maintenance mode",
+    "maintenanceModeHint": "Show the maintenance page to users. Admin pages are always bypassed.",
+    "maintenanceMessage": "Maintenance message",
+    "maintenanceMessageHint": "Text shown on the maintenance page (max 500 characters).",
     "telegramWalletCap": "Telegram wallet cap",
     "maxWalletsPerUser": "Max wallets per user",
     "perpDexList": "Perp DEX list",
@@ -1343,5 +1348,11 @@
     "cleanup": "Cleanup",
     "cleanupConfirmPhrase": "Type CLEANUP to confirm",
     "retentionResult": "Cleanup result"
+  },
+  "maintenance": {
+    "title": "We'll be back soon",
+    "description": "The system is currently under maintenance. Please check back shortly.",
+    "retry": "Retry",
+    "autoRefreshHint": "This page refreshes automatically when the system is back online."
   }
 }

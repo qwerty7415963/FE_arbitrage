@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "error": {
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "one or more services are unhealthy",
+    "details": {
+      "database": "unhealthy"
+    }
+  }
+}

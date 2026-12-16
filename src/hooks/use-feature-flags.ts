@@ -6,7 +6,11 @@ import type { FeatureFlags } from '@/types/admin';
 
 export const FEATURE_FLAGS_KEY = ['feature-flags'] as const;
 
-const FALLBACK_FLAGS: FeatureFlags = { copy_trade_enabled: false };
+const FALLBACK_FLAGS: FeatureFlags = {
+  copy_trade_enabled: false,
+  maintenance_mode: false,
+  maintenance_message: '',
+};
 
 export function useFeatureFlags(options: { enabled?: boolean } = {}) {
   return useQuery({
