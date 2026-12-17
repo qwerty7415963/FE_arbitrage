@@ -315,19 +315,23 @@
 | success calls onSuccess+close | Create flow               |
 | unauthenticated opens modal   | requireAuth, no API call  |
 
-#### `components/group-detail-page.tsx` (8 tests)
+#### `components/group-detail-page.tsx` (13 tests)
 
-| Test                    | Description              |
-| ----------------------- | ------------------------ |
-| header + member rows    | Name, address, alias     |
-| member metrics columns  | ROI/PnL + dashes         |
-| local search filters    | Client-side filter       |
-| remove refetches        | venue+address, reload    |
-| group 404 â†’ not found | Error + retry            |
-| empty members           | No members yet           |
-| inline edit saves       | PATCH trimmed alias+note |
-| Escape cancels edit     | No API call              |
-| edit error surfaces     | Inline banner            |
+| Test                     | Description                                      |
+| ------------------------ | ------------------------------------------------ |
+| unified Overview+Members | No tabs, no Exposure; KPI+chart+members together |
+| legacy ?tab=members      | Renders same unified page                        |
+| range 7D refetches       | stats, chart, members all called with 7D         |
+| header + member rows     | Name, address, note                              |
+| member metrics columns   | ROI/PnL + dashes                                 |
+| no follow filter         | Notify + add-to-group actions kept               |
+| local search filters     | Client-side filter                               |
+| remove refetches         | venue+address, reload                            |
+| group 404 not found      | Error + retry                                    |
+| empty members            | No members yet                                   |
+| inline edit saves        | PATCH trimmed note                               |
+| Escape cancels edit      | No API call                                      |
+| edit error surfaces      | Inline banner                                    |
 
 #### `lib/trader-saved-searches.ts` (4 tests)
 
@@ -980,16 +984,9 @@ reviewing diffs â€” never blindly.
 
 ## Wallet Groups v2.1 — FE-2
 
-### Activity tab
+### Activity / Alerts tabs (removed)
 
-- Detail page tab "Activity" renders timeline with filters (wallet/asset/type) and load more.
-
-### Alerts tab
-
-- List alerts with enable/disable toggle.
-- Create/edit alert dialog persists name/type/params/cooldown/notify flags.
-- Delete alert removes row.
-- History list with mark read / mark all read and unread badge.
+- Removed by `group-detail-unified` v1.0: group detail is a single unified page (no Activity/Alerts tabs, panels, alert forms, or alert calls from group detail). Backend endpoints remain untouched.
 
 ### Compare page
 
@@ -998,7 +995,7 @@ reviewing diffs â€” never blindly.
 ## Wallet Groups Phase 1-2
 
 - Group detail header shows status badge, updated X min ago, Refresh.
-- Overview includes Net exposure block (group-exposure).
+- Group detail is one unified page (no tabs): Overview ledger (KPI strip, embedded performance chart, horizontal details/data-quality strip) + Members ledger; Positions/Activity/Alerts tabs and Exposure table removed (contract `group-detail-unified` v1.0).
 - Positions tab renders grouped positions with liquidation warnings.
 - Win Rate displays count fraction; PF null shows sample message.
 - Chart uses shared period, crops x-axis, breaks nulls, local time.
@@ -1186,3 +1183,31 @@ Contract: `plans/copy-trade/contract.md` v2 (D8/D9/D10/N1).
 
 Unit: `tests/unit/lib/maintenance.test.ts` (gate matrix, TTL, single-flight, base resolution, message encode/decode, bypass/locale, fixture conformance), `tests/unit/proxy.test.ts` (CSP + bypass/rewrite/header/locale), `tests/unit/components/admin-config-page.test.tsx` (maintenance controls -> PATCH payload).
 E2E: `tests/e2e/maintenance.spec.ts` (vi/en maintenance page, retry control, noindex meta).
+
+---
+
+## Group Detail Unified (2026-12-16) ? contract v1.0
+
+FE-only contract `plans/group-detail-unified/contract.md` v1.0.
+
+### Unit cases
+
+| File                                                     | Tests | Covers                                                                                                                                                                                                                                  |
+| -------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/components/group-detail-page.test.tsx`       | 13    | Unified page (no tablist/tabs/Exposure), Overview+Members rendered together, legacy `?tab=members` same page, 7D range refetches stats/chart/members with 7D, existing search/edit/cancel/remove/not-found/empty/error/notify/add flows |
+| `tests/unit/components/group-performance-chart.test.tsx` | 6     | Existing axes/ROI/1D/insufficient tests plus `embedded` chrome-free wrapper and `refreshKey` refetch                                                                                                                                    |
+| `tests/unit/components/groups-notify-toggle.test.tsx`    | 2     | Mocks updated for always-on overview stats/chart; notify toggle PATCH unchanged                                                                                                                                                         |
+| `tests/unit/components/groups-auth-gate.test.tsx`        | 3     | Unauthenticated group detail still skips group/member/stats calls                                                                                                                                                                       |
+
+### E2E cases (`tests/e2e/groups.spec.ts`)
+
+- Group Detail routes navigate to `/en/groups/g1` (no tab query); no tab bar; Overview + Members visible together.
+- Range control 1D/7D/30D refetches stats, performance chart, and members with the selected period.
+- Member list/search/CRUD/scan link/note edit flows pass as before; Group Alerts routes/test removed.
+
+### Removed FE stacks
+
+- Components: `group-exposure.tsx`, `group-activity-timeline.tsx`, `group-alerts-panel.tsx`, `group-alert-form-dialog.tsx`.
+- Tests: `tests/unit/components/group-exposure.test.tsx`.
+- Services: `getGroupPositions`, `getGroupExposure`, `getGroupActivity`, alert CRUD/events functions.
+- i18n: deleted groups keys only used by removed positions/exposure/activity/alerts UI; en/vi parity kept.

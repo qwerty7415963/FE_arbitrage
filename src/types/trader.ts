@@ -262,26 +262,6 @@ export interface GroupPositionsResponse {
   positions: GroupPosition[];
 }
 
-export interface GroupExposureRow {
-  coin: string;
-  long_ntl: number;
-  short_ntl: number;
-  net_ntl: number;
-  gross_ntl: number;
-  long_wallets: number;
-  short_wallets: number;
-  avg_leverage: number | null;
-}
-
-export interface GroupExposureResponse {
-  period: string;
-  as_of: string;
-  data_status: 'empty' | 'ready' | 'partial' | 'stale' | 'error';
-  partial: boolean;
-  missing_wallets: number;
-  rows: GroupExposureRow[];
-}
-
 export interface GroupActivityEvent {
   id: number;
   type: string;
@@ -320,11 +300,6 @@ export interface GroupAlert {
   created_at: string;
   updated_at: string;
   unread_events?: number;
-}
-
-export interface GroupAlertsListResponse {
-  alerts: GroupAlert[];
-  unread_events: number;
 }
 
 export interface GroupAlertEvent {

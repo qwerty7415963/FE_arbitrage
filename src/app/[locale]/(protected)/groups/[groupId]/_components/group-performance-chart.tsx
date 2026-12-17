@@ -32,6 +32,8 @@ const METRIC_LABEL: Record<Metric, string> = {
 export interface GroupPerformanceChartProps {
   groupId: string;
   period?: Range;
+  embedded?: boolean;
+  refreshKey?: number;
 }
 
 function parseTime(iso: string): number {
@@ -87,7 +89,12 @@ interface ChartPoint {
  * - X: time ticks (HH:mm for 1D, "Mon DD" for 7D/30D).
  * - ROI is derived from the BE 100-based roi_index as % return since the first point.
  */
-export function GroupPerformanceChart({ groupId, period }: GroupPerformanceChartProps) {
+export function GroupPerformanceChart({
+  groupId,
+  period,
+  embedded = false,
+  refreshKey,
+}: GroupPerformanceChartProps) {
   const t = useTranslations('groups');
   const range: Range = period ?? '30D';
   const [metric, setMetric] = useState<Metric>('pnl');
@@ -126,7 +133,7 @@ export function GroupPerformanceChart({ groupId, period }: GroupPerformanceChart
     return () => {
       cancelled = true;
     };
-  }, [groupId, range]);
+  }, [groupId, range, refreshKey]);
 
   const roiBase = useMemo(() => {
     const first = (data?.points ?? []).find(
@@ -256,7 +263,12 @@ export function GroupPerformanceChart({ groupId, period }: GroupPerformanceChart
   const clipId = `group-perf-${groupId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   return (
-    <section className="bg-surface border-border-subtle flex min-w-0 flex-col gap-4 rounded-xl border p-3 sm:p-4">
+    <section
+      className={cn(
+        'flex min-w-0 flex-col gap-4',
+        !embedded && 'bg-surface border-border-subtle rounded-xl border p-3 sm:p-4',
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2">
