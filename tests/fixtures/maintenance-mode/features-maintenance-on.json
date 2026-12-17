@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "data": {
+    "copy_trade_enabled": false,
+    "maintenance_mode": true,
+    "maintenance_message": "Hệ thống đang nâng cấp, dự kiến trở lại lúc 15:00."
+  }
+}

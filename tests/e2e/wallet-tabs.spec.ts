@@ -197,26 +197,6 @@ const mockHistoricalOrders = {
   ],
 };
 
-const mockTransfers = {
-  rows: [
-    {
-      time: '2026-10-08T00:00:00Z',
-      hash: '0xabc',
-      type: 'subAccountTransfer',
-      usdc: 50000.0,
-      token: null,
-      amount: null,
-      usdc_value: null,
-      is_deposit: null,
-      source_dex: null,
-      destination_dex: null,
-      counterparty: '0x2222222222222222222222222222222222222222',
-    },
-  ],
-  next_cursor: null,
-  has_more: false,
-};
-
 const mockPerformance = {
   period: '30D',
   mode: 'perps',
@@ -359,7 +339,6 @@ async function mockWalletTabs(page: Page, overrides: MockOverrides = {}) {
       const status = url.searchParams.get('status');
       return ok(status === 'historical' ? mockHistoricalOrders : mockOpenOrders);
     }
-    if (url.pathname.endsWith('/transfers')) return ok(mockTransfers);
     if (url.pathname.endsWith('/performance')) {
       const period = url.searchParams.get('period') ?? '30D';
       return ok({ ...mockPerformance, period });
@@ -376,28 +355,25 @@ async function mockWalletTabs(page: Page, overrides: MockOverrides = {}) {
 }
 
 test.describe('Wallet tabs (contract v1)', () => {
-  test('E61 renders nine tabs with positions active by default', async ({ page }) => {
+  test('E61 renders six tabs with positions active by default', async ({ page }) => {
     await seedAuth(page);
     await mockWalletTabs(page);
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByRole('heading', { name: 'Tab Wallet' })).toBeVisible();
-    for (const label of [
-      'Positions',
-      'Balances',
-      'Predictions',
-      'Orders',
-      'Fills',
-      'Trades',
-      'Swap',
-      'Transfers',
-      'Performance',
-    ]) {
+    const tabs = page.getByRole('tab');
+    await expect(tabs).toHaveCount(6);
+    for (const label of ['Positions', 'Balances', 'Orders', 'Fills', 'Trades', 'Performance']) {
       await expect(page.getByRole('tab', { name: label })).toBeVisible();
     }
+    await expect(page.getByRole('tab', { name: 'Predictions' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Swap' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Transfers' })).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
+    await expect(page.locator('#wallet-tabs [role="tablist"]')).toBeVisible();
+    await expect(page.locator('#wallet-tabs [role="tabpanel"] table').first()).toBeVisible();
     await expect(page.getByText('BTC').first()).toBeVisible();
   });
 
@@ -409,8 +385,10 @@ test.describe('Wallet tabs (contract v1)', () => {
       'aria-selected',
       'true',
     );
-    await expect(page.getByText('Perp account')).toBeVisible();
-    await expect(page.locator('#wallet-panel-balances').getByText('HYPE')).toBeVisible();
+    const panel = page.locator('#wallet-panel-balances');
+    await expect(panel.locator('table')).toBeVisible();
+    await expect(panel.getByText('HYPE')).toBeVisible();
+    await expect(panel.getByText('Withdrawable')).toHaveCount(0);
   });
 
   test('E63 clicking a tab writes ?tab= to the URL', async ({ page }) => {
@@ -425,15 +403,17 @@ test.describe('Wallet tabs (contract v1)', () => {
     );
   });
 
-  test('E64 predictions and swap show coming-soon with no fake data', async ({ page }) => {
+  test('E64 removed tab ids fall back to positions', async ({ page }) => {
     await seedAuth(page);
     await mockWalletTabs(page);
-    await page.goto(`/en/traders/${WALLET}?tab=predictions`);
-    await expect(page.getByText('Predictions coming soon')).toBeVisible();
-    await expect(page.locator('#wallet-panel-predictions table')).toHaveCount(0);
-    await page.getByRole('tab', { name: 'Swap' }).click();
-    await expect(page.getByText('Swap coming soon')).toBeVisible();
-    await expect(page.locator('#wallet-panel-swap table')).toHaveCount(0);
+    for (const stale of ['predictions', 'swap', 'transfers']) {
+      await page.goto(`/en/traders/${WALLET}?tab=${stale}`);
+      await expect(page.getByRole('tab', { name: 'Positions' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await expect(page.locator('#wallet-panel-positions')).toBeVisible();
+    }
   });
 
   test('E65 positions sortable header sends server-side sort+dir', async ({ page }) => {
@@ -528,15 +508,18 @@ test.describe('Wallet tabs (contract v1)', () => {
     await expect(page.locator('#wallet-panel-trades').getByText('No closed trades')).toBeVisible();
   });
 
-  test('E72 balances shows perp and spot fields', async ({ page }) => {
+  test('E72 balances shows only the spot token table', async ({ page }) => {
     await seedAuth(page);
     await mockWalletTabs(page);
     await page.goto(`/en/traders/${WALLET}?tab=balances`);
     const panel = page.locator('#wallet-panel-balances');
-    await expect(panel.getByText('Withdrawable')).toBeVisible();
-    await expect(panel.getByText('$11.00K')).toBeVisible();
+    await expect(panel.locator('table')).toBeVisible();
+    await expect(panel.getByRole('columnheader', { name: 'Token' })).toBeVisible();
     await expect(panel.getByText('HYPE')).toBeVisible();
     await expect(panel.getByText('USDC')).toBeVisible();
+    await expect(panel.getByText('Withdrawable')).toHaveCount(0);
+    await expect(panel.getByText('Perp account')).toHaveCount(0);
+    await expect(panel.getByText('Cross account value')).toHaveCount(0);
   });
 
   test('E73 fills table matches the contract shape', async ({ page }) => {
@@ -558,15 +541,6 @@ test.describe('Wallet tabs (contract v1)', () => {
     await expect(panel.getByText('filled')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Historical' }).click();
     await expect(panel.getByText('filled')).toBeVisible();
-  });
-
-  test('E75 transfers shows the enum type row', async ({ page }) => {
-    await seedAuth(page);
-    await mockWalletTabs(page);
-    await page.goto(`/en/traders/${WALLET}?tab=transfers`);
-    const panel = page.locator('#wallet-panel-transfers');
-    await expect(panel.getByText('subAccountTransfer')).toBeVisible();
-    await expect(panel.getByText('$50.00K')).toBeVisible();
   });
 
   test('E76 performance shows the portfolio chart, metrics and the equity curve', async ({
@@ -594,7 +568,7 @@ test.describe('Wallet tabs (contract v1)', () => {
     const panel = page.locator('#wallet-panel-balances');
     await expect(panel.getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: 20000 });
     await panel.getByRole('button', { name: 'Retry' }).click();
-    await expect(panel.getByText('Perp account')).toBeVisible();
+    await expect(panel.getByText('HYPE')).toBeVisible();
   });
 
   test('E78 vietnamese locale renders translated tabs', async ({ page }) => {

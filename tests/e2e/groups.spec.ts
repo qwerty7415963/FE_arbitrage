@@ -437,6 +437,84 @@ test.describe('Group Detail Membership', () => {
     },
   };
 
+  const mockGroupStats = {
+    period: '30D',
+    from: '2026-01-01T00:00:00Z',
+    to: '2026-01-31T00:00:00Z',
+    as_of: '2026-01-31T00:00:00Z',
+    evaluated_at: '2026-01-31T00:00:00Z',
+    data_status: 'ready',
+    partial: false,
+    members_total: 1,
+    members_with_data: 1,
+    missing_wallets: 0,
+    account_value: 10000,
+    total_notional: 5000,
+    unrealized_pnl: 120,
+    realized_pnl: 480,
+    funding: -10,
+    roi: 0.048,
+    win_count: 4,
+    loss_count: 2,
+    breakeven_count: 0,
+    trade_count: 12,
+    win_rate: 0.667,
+    volume: 250000,
+    profit_factor: 1.8,
+    max_drawdown_pct: 6.5,
+    open_positions: 3,
+    definitions_version: 1,
+    roi_coverage: { with_data: 1, total: 1 },
+    window_days: 30,
+  };
+
+  const mockPerformance = (period: string | null) => ({
+    period: period ?? '30D',
+    granularity: 'daily',
+    from: '2026-01-01T00:00:00Z',
+    to: '2026-01-31T00:00:00Z',
+    partial: false,
+    missing_wallets: 0,
+    insufficient_data: false,
+    metric_availability: { account_value: true, cumulative_realized_pnl: true, roi: true },
+    points: [
+      {
+        t: '2026-01-01T00:00:00Z',
+        account_value: 1000,
+        cumulative_realized_pnl: 0,
+        roi_index: 100,
+      },
+      {
+        t: '2026-01-31T00:00:00Z',
+        account_value: 1500,
+        cumulative_realized_pnl: 500,
+        roi_index: 150,
+      },
+    ],
+  });
+
+  async function mockStatsAndPerformance(page: Page) {
+    await page.route('**/api/v1/trader-groups/g1/stats*', (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period');
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { ...mockGroupStats, period: period ?? '30D' },
+        }),
+      });
+    });
+    await page.route('**/api/v1/trader-groups/g1/performance*', (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period');
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: mockPerformance(period) }),
+      });
+    });
+  }
+
   async function mockDetail(page: Page, members: unknown[]) {
     await seedAuth(page);
     await page.route('**/api/v1/trader-groups/g1', (route) =>
@@ -446,6 +524,7 @@ test.describe('Group Detail Membership', () => {
         body: JSON.stringify({ success: true, data: mockGroup }),
       }),
     );
+    await mockStatsAndPerformance(page);
     await page.route('**/api/v1/trader-groups/g1/members*', (route) =>
       route.fulfill({
         status: 200,
@@ -455,23 +534,85 @@ test.describe('Group Detail Membership', () => {
     );
   }
 
+  test('renders one unified page without tabs and period refetches stats, chart, members', async ({
+    page,
+  }) => {
+    await seedAuth(page);
+    const statsPeriods: (string | null)[] = [];
+    const performancePeriods: (string | null)[] = [];
+    const memberPeriods: (string | null)[] = [];
+    await page.route('**/api/v1/trader-groups/g1', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: mockGroup }),
+      }),
+    );
+    await page.route('**/api/v1/trader-groups/g1/stats*', (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period');
+      statsPeriods.push(period);
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { ...mockGroupStats, period: period ?? '30D' },
+        }),
+      });
+    });
+    await page.route('**/api/v1/trader-groups/g1/performance*', (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period');
+      performancePeriods.push(period);
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: mockPerformance(period) }),
+      });
+    });
+    await page.route('**/api/v1/trader-groups/g1/members*', (route) => {
+      const period = new URL(route.request().url()).searchParams.get('period');
+      memberPeriods.push(period);
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: [mockMember] }),
+      });
+    });
+    await page.goto('/en/groups/g1');
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Members/ })).toBeVisible();
+    await expect(page.getByText('0x1234...5678')).toBeVisible();
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /Exposure/i })).toHaveCount(0);
+    await expect.poll(() => statsPeriods[statsPeriods.length - 1]).toBe('30D');
+    await expect.poll(() => performancePeriods[performancePeriods.length - 1]).toBe('30D');
+    await expect.poll(() => memberPeriods[memberPeriods.length - 1]).toBe('30D');
+
+    await page.getByRole('button', { name: '7D' }).click();
+    await expect.poll(() => statsPeriods[statsPeriods.length - 1]).toBe('7D');
+    await expect.poll(() => performancePeriods[performancePeriods.length - 1]).toBe('7D');
+    await expect.poll(() => memberPeriods[memberPeriods.length - 1]).toBe('7D');
+    await expect(page.getByText('0x1234...5678')).toBeVisible();
+  });
+
   test('lists member wallets automatically', async ({ page }) => {
     await mockDetail(page, [mockMember]);
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByText('0x1234...5678')).toBeVisible();
     await expect(page.getByText('+12.50%')).toBeVisible();
   });
 
   test('shows display name and note', async ({ page }) => {
     await mockDetail(page, [mockMember]);
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByText('Smart Money')).toBeVisible();
     await expect(page.getByText('watch', { exact: true })).toBeVisible();
   });
 
   test('shows empty state when there are no members', async ({ page }) => {
     await mockDetail(page, []);
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByText('No members yet')).toBeVisible();
   });
 
@@ -489,7 +630,7 @@ test.describe('Group Detail Membership', () => {
       }
       return route.fallback();
     });
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByText('0x1234...5678')).toBeVisible();
     await page.getByRole('button', { name: 'Remove member' }).click();
     await expect.poll(() => deletes).toBe(1);
@@ -497,7 +638,7 @@ test.describe('Group Detail Membership', () => {
 
   test('links to global scanner', async ({ page }) => {
     await mockDetail(page, [mockMember]);
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByRole('link', { name: /Scan for more wallets/ })).toHaveAttribute(
       'href',
       /\/traders\?group=g1/,
@@ -520,7 +661,7 @@ test.describe('Group Detail Membership', () => {
       gets += 1;
       return route.fallback();
     });
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByText('0x1234...5678')).toBeVisible();
     await page
       .getByRole('button', { name: 'Edit member 0x1234567890abcdef1234567890abcdef12345678' })
@@ -543,6 +684,7 @@ test.describe('Group Detail Membership', () => {
 
   test('full flow: add two members, remove one updates count', async ({ page }) => {
     await seedAuth(page);
+    await mockStatsAndPerformance(page);
     const first = { ...mockMember, wallet_address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' };
     const second = { ...mockMember, wallet_address: '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' };
     let members = [first, second];
@@ -573,7 +715,7 @@ test.describe('Group Detail Membership', () => {
         body: JSON.stringify({ success: true, data: members }),
       });
     });
-    await page.goto('/en/groups/g1?tab=members');
+    await page.goto('/en/groups/g1');
     await expect(page.getByText('0xaaaa...aaaa')).toBeVisible();
     await expect(page.getByText('0xbbbb...bbbb')).toBeVisible();
     const row = page.getByText('0xaaaa...aaaa').locator('xpath=ancestor::tr[1]');
@@ -1223,56 +1365,6 @@ test.describe('Trader Detail', () => {
     await expect(page.getByText(/Stale/)).toHaveCount(0);
     await expect(page.getByText('Error').first()).toBeVisible();
     await expect(page.getByText(/Partial data/)).toBeVisible();
-  });
-});
-
-test.describe('Group Alerts', () => {
-  test('alerts tab shows empty state', async ({ page }) => {
-    await seedAuth(page);
-    await page.route('**/api/v1/trader-groups/g1', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            id: 'g1',
-            user_id: 'u1',
-            name: 'Main',
-            description: null,
-            member_count: 0,
-            notify_enabled: false,
-          },
-        }),
-      }),
-    );
-    await page.route('**/api/v1/trader-groups/g1/members*', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: [] }),
-      }),
-    );
-    await page.route('**/api/v1/trader-groups/g1/alerts*', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: [] }),
-      }),
-    );
-    await page.route('**/api/v1/trader-groups/g1/alert-events*', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: { items: [], next_cursor: null, has_more: false, unread_count: 0 },
-        }),
-      }),
-    );
-    await page.goto('/en/groups/g1?tab=members');
-    await page.getByRole('tab', { name: 'Alerts' }).click();
-    await expect(page.getByText('No alerts yet')).toBeVisible();
   });
 });
 

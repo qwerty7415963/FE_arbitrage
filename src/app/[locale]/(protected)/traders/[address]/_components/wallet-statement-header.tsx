@@ -68,7 +68,7 @@ export interface WalletStatementHeaderProps {
   summary: PositionSummary | null;
   positions: OpenPosition[];
   metrics: PeriodMetrics | PerformanceMetrics | null;
-  /** Live perp + spot balances; total account value comes from here. */
+  /** Live spot balances; the header's balance figures are spot-only. */
   balances?: BalancesSnapshot | null;
   metricsSource?: string | null;
   /** positions.as_of ?? positions.summary.as_of ?? metrics.metrics_as_of. */
@@ -168,10 +168,9 @@ export function WalletStatementHeader({
     (metricsAny as Record<string, unknown> | null)?.account_value !== undefined
       ? ((metricsAny as Record<string, unknown>).account_value as number | null)
       : null;
-  const perpAccountValue = balances?.perp?.account_value ?? summary?.account_value ?? null;
+  const spotTotal = balances?.spot?.total_usd ?? null;
   const spotAvailable = balances?.spot?.available_usd ?? null;
-  const totalAccountValue =
-    balances?.total_account_value ?? metricsAccountValue ?? summary?.account_value ?? null;
+  const accountValueForRatio = summary?.account_value ?? metricsAccountValue;
   const totalNotional =
     (metricsAny as Record<string, unknown> | null)?.total_ntl_pos !== undefined
       ? ((metricsAny as Record<string, unknown>).total_ntl_pos as number | null)
@@ -180,18 +179,9 @@ export function WalletStatementHeader({
     (metricsAny as Record<string, unknown> | null)?.total_margin_used !== undefined
       ? ((metricsAny as Record<string, unknown>).total_margin_used as number | null)
       : (summary?.total_margin_used ?? null);
-  const perpAccountForRatio = perpAccountValue ?? metricsAccountValue;
-  const hasAccountValue = perpAccountForRatio !== null && perpAccountForRatio > 0;
+  const hasAccountValue = accountValueForRatio !== null && accountValueForRatio > 0;
 
-  const available = (() => {
-    const withdrawable = balances?.perp?.withdrawable;
-    if (withdrawable != null || spotAvailable != null) {
-      return (withdrawable ?? 0) + (spotAvailable ?? 0);
-    }
-    return totalAccountValue === null || totalMargin === null
-      ? null
-      : totalAccountValue - totalMargin;
-  })();
+  const available = spotAvailable;
   const unrealized =
     (metricsAny as Record<string, unknown> | null)?.unrealized_pnl !== undefined
       ? ((metricsAny as Record<string, unknown>).unrealized_pnl as number | null)
@@ -203,9 +193,9 @@ export function WalletStatementHeader({
         ? 'text-financial-positive'
         : 'text-destructive';
   const marginUsage =
-    hasAccountValue && totalMargin !== null ? (totalMargin / perpAccountForRatio) * 100 : null;
+    hasAccountValue && totalMargin !== null ? (totalMargin / accountValueForRatio) * 100 : null;
   const accountLeverage =
-    hasAccountValue && totalNotional !== null ? totalNotional / perpAccountForRatio : null;
+    hasAccountValue && totalNotional !== null ? totalNotional / accountValueForRatio : null;
   const pnlSource = metrics && 'pnl_source' in metrics ? metrics.pnl_source : undefined;
   const roiSource = metrics && 'roi_source' in metrics ? metrics.roi_source : undefined;
 
@@ -393,24 +383,15 @@ export function WalletStatementHeader({
 
         <div className="flex min-w-0 flex-col gap-3 border-t pt-3 lg:items-end lg:border-t-0 lg:pt-0 lg:text-right">
           <div className="min-w-0">
-            <span className="text-label block text-[13px] font-medium">
-              {t('totalAccountValue')}
-            </span>
+            <span className="text-label block text-[13px] font-medium">{t('spotTotal')}</span>
             <span className="block text-[clamp(1.75rem,8vw,2.5rem)] leading-none font-semibold tracking-tight tabular-nums">
-              {formatUsd(totalAccountValue) ?? NULL_GLYPH}
+              {formatUsd(spotTotal) ?? NULL_GLYPH}
             </span>
-            {(perpAccountValue !== null || spotAvailable !== null) && (
+            {spotAvailable !== null && (
               <span className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] tabular-nums">
-                {perpAccountValue !== null && (
-                  <span>
-                    {t('perpAccount')}: {formatUsd(perpAccountValue) ?? NULL_GLYPH}
-                  </span>
-                )}
-                {spotAvailable !== null && (
-                  <span>
-                    {t('spotAvailable')}: {formatUsd(spotAvailable) ?? NULL_GLYPH}
-                  </span>
-                )}
+                <span>
+                  {t('spotAvailable')}: {formatUsd(spotAvailable) ?? NULL_GLYPH}
+                </span>
               </span>
             )}
           </div>

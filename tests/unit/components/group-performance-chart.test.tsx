@@ -103,4 +103,35 @@ describe('GroupPerformanceChart', () => {
 
     expect(await screen.findByText('Insufficient historical data')).toBeInTheDocument();
   });
+
+  it('renders standalone chrome by default and drops it when embedded', async () => {
+    const standalone = render(wrapper(<GroupPerformanceChart groupId="g1" period="30D" />));
+    await screen.findByText('$540.00');
+    const standaloneSection = standalone.container.querySelector('section');
+    expect(standaloneSection?.className).toContain('bg-surface');
+    expect(standaloneSection?.className).toContain('rounded-xl');
+    standalone.unmount();
+
+    const embedded = render(wrapper(<GroupPerformanceChart groupId="g1" period="30D" embedded />));
+    await screen.findByText('$540.00');
+    const embeddedSection = embedded.container.querySelector('section');
+    expect(embeddedSection?.className).toContain('flex');
+    expect(embeddedSection?.className).toContain('flex-col');
+    expect(embeddedSection?.className).toContain('gap-4');
+    expect(embeddedSection?.className).not.toContain('bg-surface');
+    expect(embeddedSection?.className).not.toContain('rounded-xl');
+    expect(embeddedSection?.className).not.toContain('border');
+    expect(embeddedSection?.className).not.toContain('p-3');
+  });
+
+  it('refetches when refreshKey changes', async () => {
+    const view = render(
+      wrapper(<GroupPerformanceChart groupId="g1" period="30D" refreshKey={0} />),
+    );
+    await screen.findByText('$540.00');
+    expect(getGroupPerformance).toHaveBeenCalledTimes(1);
+
+    view.rerender(wrapper(<GroupPerformanceChart groupId="g1" period="30D" refreshKey={1} />));
+    await waitFor(() => expect(getGroupPerformance).toHaveBeenCalledTimes(2));
+  });
 });

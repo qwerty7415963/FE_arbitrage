@@ -13,6 +13,7 @@ import { useTraderBalances } from '@/hooks/use-trader-balances';
 import { useUnfollowConfirm } from '@/hooks/use-unfollow-confirm';
 import { UnfollowConfirmDialog } from '@/components/shared/traders/unfollow-confirm-dialog';
 import { FollowGroupDialog } from '@/components/shared/traders/follow-group-dialog';
+import { CopyTradeControl } from '@/components/shared/copy-trade/copy-trade-control';
 import { useAuthStore } from '@/lib/stores/auth';
 import { useTelegramStatus } from '@/hooks/use-telegram';
 
@@ -189,6 +190,16 @@ export default function ClientDetailPage({
               onRename={(nextAlias: string) => {
                 if (!requireAuth()) return;
                 rename.mutate(nextAlias);
+              }}
+            />
+
+            <CopyTradeControl
+              venue={resolvedVenue}
+              wallet={wallet}
+              followed={isFollowed ?? true}
+              onFollow={() => {
+                if (!requireAuth()) return;
+                setFollowDialogOpen(true);
               }}
             />
 

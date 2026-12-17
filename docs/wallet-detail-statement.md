@@ -2,7 +2,7 @@
 
 Approved design for the wallet detail page (`/traders/[address]`). The page reads
 as one account statement instead of a stack of metric cards: identity, one hero
-account value, a balance row and a period performance strip. Every derived
+spot total, a balance row and a period performance strip. Every derived
 number is computed on the client from the live snapshot payloads; no new API
 fields, no invented deltas or sparklines.
 
@@ -12,7 +12,7 @@ fields, no invented deltas or sparklines.
 
 ```text
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│ (A) Smart Money                         ACCOUNT VALUE                       │
+│ (A) Smart Money                         SPOT TOTAL                          │
 │     0xaaaa…aaaa [copy]  [hyperliquid]        $12.35K                        │
 │     [trophy]                      [⋯]        uPnL +$1,300                   │
 │     Ready · Last updated 2m ago · Metrics as of 1m ago · Partial data       │
@@ -40,8 +40,9 @@ fields, no invented deltas or sparklines.
 │ 0xaaaa…aaaa [copy]           │
 │ [hyperliquid] [trophy]       │
 │ Ready · Last updated 2m ago  │
-│ ACCOUNT VALUE                │
+│ SPOT TOTAL                   │
 │ $12.35K                      │
+│ Spot available $11.55K       │
 │ uPnL +$1,300                 │
 │ Available margin $11.55K     │
 │ ▾ Details                    │
@@ -73,16 +74,19 @@ tracking-tight`.
 
 ## Derived formulas
 
-All inputs come from `PositionSnapshot.summary` / `OpenPosition[]`:
+Inputs come from `BalancesSnapshot.spot`, `PositionSnapshot.summary` and
+`OpenPosition[]`. The header never reads `balances.perp`.
 
-| Value            | Formula                                             | Null guard                                                 |
-| ---------------- | --------------------------------------------------- | ---------------------------------------------------------- |
-| uPnL             | `Σ position.unrealized_pnl` over non-null rows      | no non-null rows → `—`                                     |
-| Available margin | `summary.account_value − summary.total_margin_used` | either operand null → `—`                                  |
-| Margin usage     | `total_margin_used / account_value × 100`           | either null or `account_value ≤ 0` → `—`                   |
-| Account leverage | `total_ntl_pos / account_value`                     | either null or `account_value ≤ 0` → `—`; 2 decimals + `×` |
+| Value            | Formula                                         | Null guard                                                       |
+| ---------------- | ----------------------------------------------- | ---------------------------------------------------------------- |
+| Spot total       | `balances.spot.total_usd`                       | spot null → `—`                                                  |
+| Spot available   | `balances.spot.available_usd`                   | spot null → `—`                                                  |
+| uPnL             | `Σ position.unrealized_pnl` over non-null rows  | no non-null rows → `—`                                           |
+| Available margin | `balances.spot.available_usd` (no fallback)     | spot null → `—`                                                  |
+| Margin usage     | `total_margin_used / ratio_account_value × 100` | either null or `ratio_account_value ≤ 0` → `—`                   |
+| Account leverage | `total_ntl_pos / ratio_account_value`           | either null or `ratio_account_value ≤ 0` → `—`; 2 decimals + `×` |
 
-Margin usage renders with one decimal (`40.0%`) via `formatPercent(value, 1)`.
+`ratio_account_value = summary.account_value ?? metrics.account_value`.
 
 ## Details disclosure
 
@@ -101,6 +105,26 @@ Behaviour:
 - `window.matchMedia` is feature-detected so non-browser test environments do
   not crash.
 
+## Wallet tabs ledger (Approach A)
+
+The tab area is one card (`bg-surface border-border-subtle rounded-xl border
+overflow-hidden`). The tab strip is the card header with a bottom border:
+`flex gap-1 overflow-x-auto border-b border-border-subtle px-2 sm:px-3`.
+
+- Active tab: 2px `--primary` underline (`relative -mb-px border-b-2`) plus
+  foreground text; inactive tabs are `border-transparent` + muted text. The
+  Positions count badge is kept.
+- Panel content is flush under the header. Tables use the shared `Table` with
+  `containerClassName="rounded-none border-0 bg-transparent"`; toolbars/meta
+  rows use `border-b border-border-subtle px-3 py-2`; non-table states and the
+  Performance chart use `p-3 sm:p-4`. No nested card borders or shadows.
+- Tabs: `positions (badge)`, `balances`, `orders`, `fills`, `trades`,
+  `performance`. `?tab=` URL state and `wallet-tab-*` / `wallet-panel-*` ids are
+  unchanged; removed `?tab=` values fall back to Positions.
+- Balances shows only the spot token table (Coin | Token | Total | Hold |
+  Value (USD) | Entry ntl) with loading, error + retry and empty states. Perp
+  cards, totals and the status/as-of line are gone.
+
 ## Responsive rules
 
 | Breakpoint | Statement header                                                                                  | Performance strip          | Positions                  |
@@ -117,7 +141,7 @@ LIVE/RECONNECTING badge (`Last updated` still renders).
 
 | Value                                 | Before                                | After                                                                              |
 | ------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| Account value                         | stat card + positions summary card    | statement hero only                                                                |
+| Account value                         | stat card + positions summary card    | statement hero shows **Spot total**                                                |
 | Total notional                        | stat card + positions summary card    | balance row only                                                                   |
 | Total margin                          | stat card + positions summary card    | balance row only                                                                   |
 | Available margin                      | stat card                             | right column under uPnL                                                            |
@@ -140,8 +164,9 @@ visible `Add to group` text (no separate `aria-label`).
 Unit (`vitest`):
 
 - `tests/unit/components/wallet-statement-header.test.tsx`
-  - hero + formatted account value, available, uPnL sum (positive, negative, mixed)
-  - margin usage percentage and account leverage, including null guards
+  - spot total hero, spot available subline, no Perp line
+  - available margin = spot available, uPnL sum (positive, negative, mixed)
+  - margin usage percentage and account leverage from summary account value
   - null summary/positions → `—`
   - details closed when `matchMedia('(max-width: 1023px)')` is false, open when true
   - add button calls `onAdd`; status line shows Ready / Error / Partial
@@ -153,28 +178,29 @@ Unit (`vitest`):
   - no Account value / Total notional / Total margin inside positions
   - error status only when `data_status === 'error'`; TP/SL and sorting kept
 - `tests/unit/components/wallet-tabs.test.tsx`
-  - nine tabs; `Positions` tab shows the open-position count badge
+  - six tabs in order; `Positions` tab shows the open-position count badge
+  - tablist + flush table inside `#wallet-tabs`; removed tab ids fall back
 - `tests/unit/components/trader-detail-page.test.tsx`
-  - one Account value on the page, one Total notional, statement header,
+  - one Spot total on the page, one Total notional, statement header,
     performance strip, period refetch
 
 E2E (`tests/e2e/trader-detail.spec.ts`):
 
-- Account value visible exactly once
+- Spot total visible exactly once
 - Details toggles: click closes/opens `First seen`
 - period buttons visible in the main column
 - Positions tab shows the open-position count badge
 
 ## Typography scale v2
 
-| Token / size | Weight       | Color                | Usage                                                      |
-| ------------ | ------------ | -------------------- | ---------------------------------------------------------- |
-| ext-[40px]   | ont-semibold | foreground           | Hero account value                                         |
-| ext-xl       | ont-semibold | foreground           | BalanceItem value, uPnL value, available margin value      |
-| ext-lg       | ont-semibold | foreground           | Performance strip value                                    |
-| ext-[13px]   | ont-medium   | ext-label (#a6b7ae)  | Labels: BalanceItem, account value, uPnL, available margin |
-| ext-xs       | ont-medium   | ext-label (#a6b7ae)  | Performance strip label                                    |
-| ext-xs       | —            | ext-muted-foreground | Status line and details summary (metadata, stays quiet)    |
+| Token / size | Weight        | Color                | Usage                                                   |
+| ------------ | ------------- | -------------------- | ------------------------------------------------------- |
+| ext-[40px]   | font-semibold | foreground           | Hero spot total                                         |
+| ext-xl       | ont-semibold  | foreground           | BalanceItem value, uPnL value, available margin value   |
+| ext-lg       | ont-semibold  | foreground           | Performance strip value                                 |
+| ext-[13px]   | ont-medium    | ext-label (#a6b7ae)  | Labels: BalanceItem, spot total, uPnL, available margin |
+| ext-xs       | ont-medium    | ext-label (#a6b7ae)  | Performance strip label                                 |
+| ext-xs       | —             | ext-muted-foreground | Status line and details summary (metadata, stays quiet) |
 
 Contrast note: label color #a6b7ae on card background #121714 is ≈ 8.7:1, exceeding WCAG AA for small text.
 

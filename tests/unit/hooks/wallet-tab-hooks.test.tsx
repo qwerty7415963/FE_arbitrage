@@ -5,7 +5,6 @@ import { useTraderPositions } from '@/hooks/use-trader-positions';
 import { useTraderBalances } from '@/hooks/use-trader-balances';
 import { useTraderFills } from '@/hooks/use-trader-fills';
 import { useTraderOrders } from '@/hooks/use-trader-orders';
-import { useTraderTransfers } from '@/hooks/use-trader-transfers';
 import { useTraderPerformance } from '@/hooks/use-trader-performance';
 import {
   fetchTraderBalances,
@@ -13,7 +12,6 @@ import {
   fetchTraderOrders,
   fetchTraderPerformance,
   fetchTraderPositions,
-  fetchTraderTransfers,
 } from '@/services/traders';
 
 vi.mock('@/services/traders', () => ({
@@ -21,7 +19,6 @@ vi.mock('@/services/traders', () => ({
   fetchTraderBalances: vi.fn(),
   fetchTraderFills: vi.fn(),
   fetchTraderOrders: vi.fn(),
-  fetchTraderTransfers: vi.fn(),
   fetchTraderPerformance: vi.fn(),
   fetchTraderActivity: vi.fn(),
 }));
@@ -146,19 +143,6 @@ describe('wallet tab hooks', () => {
     expect(vi.mocked(fetchTraderOrders).mock.calls[0][1]).toMatchObject({
       status: 'historical',
     });
-  });
-
-  it('useTraderTransfers forwards days and pages by cursor', async () => {
-    vi.mocked(fetchTraderTransfers).mockResolvedValue({
-      rows: [],
-      next_cursor: null,
-      has_more: false,
-    });
-    const { result } = renderHook(() => useTraderTransfers(WALLET, { days: 7 }), { wrapper });
-
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(vi.mocked(fetchTraderTransfers).mock.calls[0][1]).toMatchObject({ days: 7 });
-    expect(result.current.transfers).toEqual([]);
   });
 
   it('useTraderPerformance forwards the period', async () => {

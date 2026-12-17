@@ -95,13 +95,26 @@ describe('PositionsSection (contract v1.2)', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('exposes sortable headers with aria-sort and reports the picked column', () => {
+  it('keeps coin and leverage headers non-sortable', () => {
     const onSortChange = vi.fn();
     renderSection({ sort: 'coin', dir: 'asc', onSortChange });
     const coinHeader = screen.getByRole('columnheader', { name: /Coin/ });
-    expect(coinHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(coinHeader).not.toHaveAttribute('aria-sort');
+    expect(screen.queryByRole('button', { name: /Coin/ })).not.toBeInTheDocument();
+    const leverageHeader = screen.getByRole('columnheader', { name: /Lev/ });
+    expect(leverageHeader).not.toHaveAttribute('aria-sort');
+    expect(screen.queryByRole('button', { name: /Lev/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /uPnL/ }));
     expect(onSortChange).toHaveBeenCalledWith('unrealized_pnl');
+  });
+
+  it('aligns coin left and centers side and leverage', () => {
+    renderSection();
+    expect(screen.getByRole('columnheader', { name: /Coin/ })).toHaveClass('text-left');
+    expect(screen.getByRole('columnheader', { name: /Side/ })).toHaveClass('text-center');
+    expect(screen.getByRole('columnheader', { name: /Lev/ })).toHaveClass('text-center');
+    expect(screen.getByText('LONG').closest('td')).toHaveClass('text-center');
+    expect(screen.getByText('3x').closest('td')).toHaveClass('text-center');
   });
 
   it('renders TP and SL column headers', () => {
@@ -132,5 +145,38 @@ describe('PositionsSection (contract v1.2)', () => {
     });
     // two dash cells for tp/sl
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
+
+  it('shows the USD notional inline next to the size', () => {
+    renderSection({
+      snapshot: {
+        ...snapshot,
+        positions: [position({ size: 0.5, position_value: 31500 })],
+      },
+    });
+    const usd = screen.getByText(/\$31\.50K/);
+    expect(usd.closest('td')).toHaveTextContent('0.5 · $31.50K');
+  });
+
+  it('falls back to size × mark price when position_value is null', () => {
+    renderSection({
+      snapshot: {
+        ...snapshot,
+        positions: [position({ size: 0.5, mark_price: 20000, position_value: null })],
+      },
+    });
+    const usd = screen.getByText(/\$10\.00K/);
+    expect(usd.closest('td')).toHaveTextContent('0.5 · $10.00K');
+  });
+
+  it('omits the USD value when both position_value and mark_price are null', () => {
+    renderSection({
+      snapshot: {
+        ...snapshot,
+        positions: [position({ size: 0.5, position_value: null, mark_price: null })],
+      },
+    });
+    const sizeCell = screen.getByText('0.5', { exact: true }).closest('td');
+    expect(sizeCell).not.toHaveTextContent(/\$/);
   });
 });

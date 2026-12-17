@@ -110,7 +110,7 @@ export function TradesSection({ walletAddress, venue, enabled = true }: TradesSe
 
   if (isLoading && trades.length === 0) {
     return (
-      <section aria-label={t('tabTrades')} className="flex flex-col gap-2">
+      <section aria-label={t('tabTrades')} className="p-3 sm:p-4">
         <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-24 rounded-lg" />
@@ -121,7 +121,7 @@ export function TradesSection({ walletAddress, venue, enabled = true }: TradesSe
 
   if (error && trades.length === 0) {
     return (
-      <section aria-label={t('tabTrades')} className="flex flex-col items-start gap-2">
+      <section aria-label={t('tabTrades')} className="flex flex-col items-start gap-2 p-3 sm:p-4">
         <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
           {t('unknownError')}
         </div>
@@ -144,14 +144,18 @@ export function TradesSection({ walletAddress, venue, enabled = true }: TradesSe
   ];
 
   return (
-    <section aria-label={t('tabTrades')} className="flex flex-col gap-3">
-      <p className="text-muted-foreground text-xs">
+    <section aria-label={t('tabTrades')}>
+      <p className="border-border-subtle text-muted-foreground flex items-center gap-2 border-b px-3 py-2 text-xs">
         {dataStatus === 'error' ? t('statusError') : t('statusReady')}
         {asOf && ` · ${t('asOf', { time: formatRelativeTime(asOf) ?? '' })}`}
         {partial && ` · ${t('partialData')}`}
       </p>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t('colStatus')}>
+      <div
+        className="border-border-subtle flex flex-wrap items-center gap-2 border-b px-3 py-2"
+        role="group"
+        aria-label={t('colStatus')}
+      >
         <div className="flex gap-1" role="group" aria-label="result">
           {resultChips.map((chip) => (
             <Button
@@ -183,103 +187,103 @@ export function TradesSection({ walletAddress, venue, enabled = true }: TradesSe
       </div>
 
       {trades.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('noTrades')}</p>
+        <p className="text-muted-foreground p-3 text-sm sm:p-4">{t('noTrades')}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {sortableHead('market', t('colAsset'))}
-                <TableHead>{t('side')}</TableHead>
-                {sortableHead('entry_price', t('colEntry'))}
-                {sortableHead('exit_price', t('colExit'))}
-                {sortableHead('volume', t('colNotional'))}
-                {sortableHead('duration', t('colDuration'))}
-                <TableHead className="text-right">{t('colFunding')}</TableHead>
-                {sortableHead('net_pnl', t('netPnl'))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {trades.map((trade) => {
-                const tone = activitySideTone(trade.side);
-                const entryPrice = trade.entry_price ?? null;
-                const exitPrice = trade.exit_price ?? null;
-                const funding = typeof trade.funding === 'number' ? trade.funding : null;
-                return (
-                  <TableRow key={`${trade.market}-${trade.opened_at}-${trade.closed_at}`}>
-                    <TableCell className="font-medium">{trade.market}</TableCell>
-                    <TableCell>
-                      <span
-                        className={cn(
-                          'rounded px-1.5 py-0.5 text-xs font-medium',
-                          tone === 'positive'
-                            ? 'bg-direction-long/10 text-direction-long'
-                            : 'bg-direction-short/10 text-direction-short',
-                        )}
-                      >
-                        {t(trade.side === 'LONG' ? 'long' : 'short')}
-                      </span>
-                    </TableCell>
-                    <TableCell
-                      className="text-right tabular-nums"
-                      title={formatDateTimeUtc(trade.opened_at) ?? undefined}
-                    >
-                      <span className="block">
-                        {entryPrice === null ? '—' : (formatUsd(entryPrice) ?? '—')}
-                      </span>
-                      <span className="text-muted-foreground block text-xs">
-                        {formatRelativeTime(trade.opened_at) ?? trade.opened_at}
-                      </span>
-                    </TableCell>
-                    <TableCell
-                      className="text-right tabular-nums"
-                      title={formatDateTimeUtc(trade.closed_at) ?? undefined}
-                    >
-                      <span className="block">
-                        {exitPrice === null ? '—' : (formatUsd(exitPrice) ?? '—')}
-                      </span>
-                      <span className="text-muted-foreground block text-xs">
-                        {formatRelativeTime(trade.closed_at) ?? trade.closed_at}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatUsd(trade.volume) ?? '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {formatDurationSec(trade.duration_sec)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {funding === null ? '—' : formatSignedUsd(funding)}
-                    </TableCell>
-                    <TableCell
+        <Table containerClassName="rounded-none border-0 bg-transparent">
+          <TableHeader>
+            <TableRow>
+              {sortableHead('market', t('colAsset'))}
+              <TableHead>{t('side')}</TableHead>
+              {sortableHead('entry_price', t('colEntry'))}
+              {sortableHead('exit_price', t('colExit'))}
+              {sortableHead('volume', t('colNotional'))}
+              {sortableHead('duration', t('colDuration'))}
+              <TableHead className="text-right">{t('colFunding')}</TableHead>
+              {sortableHead('net_pnl', t('netPnl'))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {trades.map((trade) => {
+              const tone = activitySideTone(trade.side);
+              const entryPrice = trade.entry_price ?? null;
+              const exitPrice = trade.exit_price ?? null;
+              const funding = typeof trade.funding === 'number' ? trade.funding : null;
+              return (
+                <TableRow key={`${trade.market}-${trade.opened_at}-${trade.closed_at}`}>
+                  <TableCell className="font-medium">{trade.market}</TableCell>
+                  <TableCell>
+                    <span
                       className={cn(
-                        'text-right font-medium tabular-nums opacity-[0.88]',
-                        trade.net_pnl > 0
-                          ? 'text-financial-positive'
-                          : trade.net_pnl < 0
-                            ? 'text-destructive'
-                            : undefined,
+                        'rounded px-1.5 py-0.5 text-xs font-medium',
+                        tone === 'positive'
+                          ? 'bg-direction-long/10 text-direction-long'
+                          : 'bg-direction-short/10 text-direction-short',
                       )}
                     >
-                      {formatSignedUsd(trade.net_pnl)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                      {t(trade.side === 'LONG' ? 'long' : 'short')}
+                    </span>
+                  </TableCell>
+                  <TableCell
+                    className="text-right tabular-nums"
+                    title={formatDateTimeUtc(trade.opened_at) ?? undefined}
+                  >
+                    <span className="block">
+                      {entryPrice === null ? '—' : (formatUsd(entryPrice) ?? '—')}
+                    </span>
+                    <span className="text-muted-foreground block text-xs">
+                      {formatRelativeTime(trade.opened_at) ?? trade.opened_at}
+                    </span>
+                  </TableCell>
+                  <TableCell
+                    className="text-right tabular-nums"
+                    title={formatDateTimeUtc(trade.closed_at) ?? undefined}
+                  >
+                    <span className="block">
+                      {exitPrice === null ? '—' : (formatUsd(exitPrice) ?? '—')}
+                    </span>
+                    <span className="text-muted-foreground block text-xs">
+                      {formatRelativeTime(trade.closed_at) ?? trade.closed_at}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatUsd(trade.volume) ?? '—'}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {formatDurationSec(trade.duration_sec)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {funding === null ? '—' : formatSignedUsd(funding)}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      'text-right font-medium tabular-nums opacity-[0.88]',
+                      trade.net_pnl > 0
+                        ? 'text-financial-positive'
+                        : trade.net_pnl < 0
+                          ? 'text-destructive'
+                          : undefined,
+                    )}
+                  >
+                    {formatSignedUsd(trade.net_pnl)}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
       )}
 
       {hasMore && (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => fetchNextPage()}
-          disabled={isFetchingNextPage}
-        >
-          {t('loadMore')}
-        </Button>
+        <div className="px-3 py-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            {t('loadMore')}
+          </Button>
+        </div>
       )}
     </section>
   );

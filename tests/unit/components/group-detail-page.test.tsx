@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { Suspense, act } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,9 +12,7 @@ import {
   removeGroupMembers,
   updateGroupMembers,
   getGroupStats,
-  getGroupPositions,
   getGroupPerformance,
-  getGroupExposure,
   listTraderGroups,
 } from '@/services/traders';
 import { getStatus } from '@/services/telegram';
@@ -28,9 +26,7 @@ vi.mock('@/services/traders', () => ({
   updateTraderGroup: vi.fn(),
   listTraderGroups: vi.fn(),
   getGroupStats: vi.fn(),
-  getGroupPositions: vi.fn(),
   getGroupPerformance: vi.fn(),
-  getGroupExposure: vi.fn(),
 }));
 vi.mock('@/services/telegram', () => ({
   getStatus: vi.fn(),
@@ -100,6 +96,49 @@ const metricsBase = {
   calculation_version: 1,
 } as const;
 
+const groupStats = {
+  period: '30D',
+  from: '2026-01-01T00:00:00Z',
+  to: '2026-01-31T00:00:00Z',
+  as_of: '2026-01-31T00:00:00Z',
+  evaluated_at: '2026-01-31T00:00:00Z',
+  data_status: 'ready',
+  partial: false,
+  members_total: 2,
+  members_with_data: 2,
+  missing_wallets: 0,
+  account_value: 10000,
+  total_notional: 5000,
+  unrealized_pnl: 120,
+  realized_pnl: 480,
+  funding: -10,
+  roi: 0.048,
+  win_count: 4,
+  loss_count: 2,
+  breakeven_count: 0,
+  trade_count: 12,
+  win_rate: 0.667,
+  volume: 250000,
+  profit_factor: 1.8,
+  max_drawdown_pct: 6.5,
+  open_positions: 3,
+  definitions_version: 1,
+  roi_coverage: { with_data: 2, total: 2 },
+  window_days: 30,
+};
+
+const performanceBase = {
+  period: '30D',
+  granularity: 'daily',
+  from: '2026-01-01T00:00:00Z',
+  to: '2026-01-02T00:00:00Z',
+  partial: false,
+  missing_wallets: 0,
+  insufficient_data: false,
+  metric_availability: { account_value: true, cumulative_realized_pnl: true, roi: true },
+  points: [],
+};
+
 const members = [
   {
     group_id: 'g1',
@@ -145,27 +184,10 @@ describe('GroupDetailPage', () => {
     vi.mocked(getTraderGroup).mockResolvedValue(group);
     vi.mocked(listTraderGroups).mockResolvedValue([group]);
     vi.mocked(listGroupMembers).mockResolvedValue(members);
-    vi.mocked(getGroupStats).mockResolvedValue(null as never);
-    vi.mocked(getGroupPositions).mockResolvedValue(null as never);
-    vi.mocked(getGroupPerformance).mockResolvedValue({
-      period: '30D',
-      granularity: 'daily',
-      from: '2026-01-01T00:00:00Z',
-      to: '2026-01-02T00:00:00Z',
-      partial: false,
-      missing_wallets: 0,
-      insufficient_data: false,
-      metric_availability: { account_value: true, cumulative_realized_pnl: true, roi: true },
-      points: [],
-    } as never);
-    vi.mocked(getGroupExposure).mockResolvedValue({
-      period: '30D',
-      as_of: '',
-      data_status: 'ready',
-      partial: false,
-      missing_wallets: 0,
-      rows: [],
-    } as never);
+    vi.mocked(getGroupStats).mockResolvedValue(groupStats as never);
+    vi.mocked(getGroupPerformance).mockImplementation(
+      async (_id, period) => ({ ...performanceBase, period: period ?? '30D' }) as never,
+    );
     vi.mocked(getStatus).mockResolvedValue({
       connected: false,
       tg_username: null,
@@ -175,50 +197,57 @@ describe('GroupDetailPage', () => {
     } as never);
   });
 
-  it('renders the redesigned overview with 1D/7D/30D and the KPI strip', async () => {
+  it('renders one unified page with Overview and Members together, no tabs or exposure', async () => {
     nav.tab = 'overview';
-    vi.mocked(getGroupStats).mockResolvedValue({
-      period: '30D',
-      from: '2026-01-01T00:00:00Z',
-      to: '2026-01-31T00:00:00Z',
-      as_of: '2026-01-31T00:00:00Z',
-      evaluated_at: '2026-01-31T00:00:00Z',
-      data_status: 'ready',
-      partial: false,
-      members_total: 2,
-      members_with_data: 2,
-      missing_wallets: 0,
-      account_value: 10000,
-      total_notional: 5000,
-      unrealized_pnl: 120,
-      realized_pnl: 480,
-      funding: -10,
-      roi: 0.048,
-      win_count: 4,
-      loss_count: 2,
-      breakeven_count: 0,
-      trade_count: 12,
-      win_rate: 0.667,
-      volume: 250000,
-      profit_factor: 1.8,
-      max_drawdown_pct: 6.5,
-      open_positions: 3,
-      definitions_version: 1,
-      roi_coverage: { with_data: 2, total: 2 },
-      window_days: 30,
-    } as never);
-
     await renderDetail();
 
     expect(await screen.findByRole('heading', { name: 'Main' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Positions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Activity' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Alerts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /Exposure/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Exposure')).not.toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Members/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '1D' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '7D' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '30D' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '90D' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ALL' })).not.toBeInTheDocument();
     expect(screen.getByText('Performance')).toBeInTheDocument();
-    expect(screen.getByText('Group details')).toBeInTheDocument();
     expect(screen.getAllByText('Account Value').length).toBeGreaterThan(0);
+    expect(screen.getByText('0xaaaa...aaaa')).toBeInTheDocument();
+    expect(listGroupMembers).toHaveBeenCalledWith('g1', '30D');
+  });
+
+  it('renders the same unified page for legacy ?tab=members', async () => {
+    nav.tab = 'members';
+    await renderDetail();
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Members/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '30D' })).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByText('0xaaaa...aaaa')).toBeInTheDocument();
+  });
+
+  it('range change 7D refetches stats, chart, and members with 7D', async () => {
+    const user = userEvent.setup();
+    await renderDetail();
+    await screen.findByText('0xaaaa...aaaa');
+    await waitFor(() => expect(listGroupMembers).toHaveBeenCalledWith('g1', '30D'));
+    vi.mocked(getGroupStats).mockClear();
+    vi.mocked(getGroupPerformance).mockClear();
+    vi.mocked(listGroupMembers).mockClear();
+
+    await user.click(screen.getByRole('button', { name: '7D' }));
+
+    await waitFor(() => expect(getGroupStats).toHaveBeenCalledWith('g1', '7D'));
+    await waitFor(() => expect(getGroupPerformance).toHaveBeenCalledWith('g1', '7D'));
+    await waitFor(() => expect(listGroupMembers).toHaveBeenCalledWith('g1', '7D'));
   });
 
   it('renders group header and member rows', async () => {
@@ -227,7 +256,7 @@ describe('GroupDetailPage', () => {
     expect(screen.getByText('0xaaaa...aaaa')).toBeInTheDocument();
     expect(screen.getByText('watch')).toBeInTheDocument();
     expect(screen.getByText('0xbbbb...bbbb')).toBeInTheDocument();
-    expect(listGroupMembers).toHaveBeenCalledWith('g1');
+    expect(listGroupMembers).toHaveBeenCalledWith('g1', '30D');
   });
 
   it('renders member metrics with dashes for missing data', async () => {
@@ -239,7 +268,7 @@ describe('GroupDetailPage', () => {
     expect(dashes.length).toBeGreaterThan(0);
   });
 
-  it('members tab has no follow filter and exposes notify + add-to-group', async () => {
+  it('members section has no follow filter and exposes notify + add-to-group', async () => {
     await renderDetail();
     await screen.findByText('0xaaaa...aaaa');
 
@@ -271,7 +300,7 @@ describe('GroupDetailPage', () => {
     expect(removeGroupMembers).toHaveBeenCalledWith('g1', [
       { venue: 'hyperliquid', wallet_address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },
     ]);
-    expect(listGroupMembers).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(listGroupMembers).toHaveBeenCalledTimes(2));
   });
 
   it('shows not found when the group is missing', async () => {
@@ -311,7 +340,7 @@ describe('GroupDetailPage', () => {
         note: 'top trader',
       },
     ]);
-    expect(listGroupMembers).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(listGroupMembers).toHaveBeenCalledTimes(2));
   });
 
   it('cancels editing with Escape without saving', async () => {

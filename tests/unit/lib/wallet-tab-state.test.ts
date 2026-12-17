@@ -3,16 +3,13 @@ import { buildWalletTabParams, isWalletTab, parseWalletTabParam } from '@/lib/wa
 import { DEFAULT_WALLET_TAB, WALLET_TABS } from '@/types/trader';
 
 describe('wallet-tab-state', () => {
-  it('exposes nine tabs in contract order with positions default', () => {
+  it('exposes six tabs in contract order with positions default', () => {
     expect(WALLET_TABS).toEqual([
       'positions',
       'balances',
-      'predictions',
       'orders',
       'fills',
       'trades',
-      'swap',
-      'transfers',
       'performance',
     ]);
     expect(DEFAULT_WALLET_TAB).toBe('positions');
@@ -22,11 +19,12 @@ describe('wallet-tab-state', () => {
     for (const tab of WALLET_TABS) {
       expect(isWalletTab(tab)).toBe(true);
     }
-    expect(isWalletTab('swap')).toBe(true);
-    expect(isWalletTab('predictions')).toBe(true);
   });
 
-  it('rejects unknown tab ids', () => {
+  it('rejects removed and unknown tab ids', () => {
+    expect(isWalletTab('swap')).toBe(false);
+    expect(isWalletTab('predictions')).toBe(false);
+    expect(isWalletTab('transfers')).toBe(false);
     expect(isWalletTab('funding')).toBe(false);
     expect(isWalletTab('')).toBe(false);
     expect(isWalletTab(null)).toBe(false);
@@ -38,16 +36,19 @@ describe('wallet-tab-state', () => {
     expect(parseWalletTabParam('performance')).toBe('performance');
   });
 
-  it('falls back to positions for missing or invalid values', () => {
+  it('falls back to positions for missing, invalid or removed values', () => {
     expect(parseWalletTabParam(null)).toBe('positions');
     expect(parseWalletTabParam(undefined)).toBe('positions');
     expect(parseWalletTabParam('')).toBe('positions');
     expect(parseWalletTabParam('funding')).toBe('positions');
+    expect(parseWalletTabParam('transfers')).toBe('positions');
+    expect(parseWalletTabParam('swap')).toBe('positions');
+    expect(parseWalletTabParam('predictions')).toBe('positions');
   });
 
   it('sets ?tab= for non-default tabs', () => {
     expect(buildWalletTabParams('trades').get('tab')).toBe('trades');
-    expect(buildWalletTabParams('swap').get('tab')).toBe('swap');
+    expect(buildWalletTabParams('performance').get('tab')).toBe('performance');
   });
 
   it('omits ?tab= for the default positions tab', () => {

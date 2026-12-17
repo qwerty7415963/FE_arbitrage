@@ -20,9 +20,7 @@ import { BalancesSection } from './balances-section';
 import { OrdersSection } from './orders-section';
 import { FillsSection } from './fills-section';
 import { TradesSection } from './trades-section';
-import { TransfersSection } from './transfers-section';
 import { PerformanceSection } from './performance-section';
-import { PlaceholderTab } from './placeholder-tab';
 
 export interface WalletTabsProps {
   walletAddress: string;
@@ -35,12 +33,9 @@ export interface WalletTabsProps {
 const TAB_LABEL_KEYS: Record<WalletTabId, string> = {
   positions: 'tabPositions',
   balances: 'tabBalances',
-  predictions: 'tabPredictions',
   orders: 'tabOrders',
   fills: 'tabFills',
   trades: 'tabTrades',
-  swap: 'tabSwap',
-  transfers: 'tabTransfers',
   performance: 'tabPerformance',
 };
 
@@ -78,10 +73,13 @@ export function WalletTabs({
   }
 
   return (
-    <div id="wallet-tabs" className="flex scroll-mt-4 flex-col gap-3">
+    <div
+      id="wallet-tabs"
+      className="bg-surface border-border-subtle scroll-mt-4 overflow-hidden rounded-xl border"
+    >
       <div
         ref={tablistRef}
-        className="bg-surface border-border-subtle flex [scrollbar-width:none] gap-1 overflow-x-auto rounded-xl border p-1.5 [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+        className="border-border-subtle flex [scrollbar-width:none] gap-1 overflow-x-auto border-b px-2 [-ms-overflow-style:none] sm:px-3 [&::-webkit-scrollbar]:hidden"
         role="tablist"
         aria-label={t('walletTabs')}
       >
@@ -110,10 +108,10 @@ export function WalletTabs({
               id={`wallet-tab-${tabId}`}
               onClick={() => setTab(tabId)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
+                'focus-visible:ring-focus-ring relative -mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
                 active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                  ? 'border-primary text-foreground'
+                  : 'text-muted-foreground hover:text-foreground border-transparent',
               )}
             >
               {t(TAB_LABEL_KEYS[tabId])}
@@ -123,7 +121,7 @@ export function WalletTabs({
                   className={cn(
                     'rounded-full px-1.5 text-[10px] leading-4 font-semibold tabular-nums',
                     active
-                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      ? 'bg-primary-subtle text-primary-text'
                       : 'bg-muted text-muted-foreground',
                   )}
                 >
@@ -150,14 +148,9 @@ export function WalletTabs({
         {tab === 'balances' && (
           <BalancesSection walletAddress={walletAddress} venue={venue} enabled />
         )}
-        {tab === 'predictions' && <PlaceholderTab kind="predictions" />}
         {tab === 'orders' && <OrdersSection walletAddress={walletAddress} venue={venue} enabled />}
         {tab === 'fills' && <FillsSection walletAddress={walletAddress} venue={venue} enabled />}
         {tab === 'trades' && <TradesSection walletAddress={walletAddress} venue={venue} enabled />}
-        {tab === 'swap' && <PlaceholderTab kind="swap" />}
-        {tab === 'transfers' && (
-          <TransfersSection walletAddress={walletAddress} venue={venue} enabled />
-        )}
         {tab === 'performance' && (
           <PerformanceSection
             walletAddress={walletAddress}

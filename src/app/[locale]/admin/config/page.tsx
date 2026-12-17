@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState } from '@/components/shared/error-state';
@@ -17,13 +18,17 @@ import { useToast } from '@/components/ui/toast';
 interface FormState {
   max_wallets_per_user: string;
   perp_dexes: string;
+  copy_trade_enabled: boolean;
   overview_snapshot_interval_seconds: string;
+  maintenance_mode: boolean;
+  maintenance_message: string;
 }
 
 interface FormErrors {
   max_wallets_per_user?: string;
   perp_dexes?: string;
   overview_snapshot_interval_seconds?: string;
+  maintenance_message?: string;
 }
 
 function parseDexes(value: string): string[] {
@@ -38,7 +43,10 @@ function validate(form: FormState): {
   value?: {
     max_wallets_per_user: number;
     perp_dexes: string[];
+    copy_trade_enabled: boolean;
     overview_snapshot_interval_seconds: number;
+    maintenance_mode: boolean;
+    maintenance_message: string;
   };
 } {
   const errors: FormErrors = {};
@@ -55,13 +63,20 @@ function validate(form: FormState): {
   if (dexes.some((d) => d.trim() === '')) errors.perp_dexes = 'Entries must be non-empty';
   const unique = new Set(dexes);
   if (unique.size !== dexes.length) errors.perp_dexes = 'Duplicates are not allowed';
+  const maintenanceMessage = form.maintenance_message.trim();
+  if (Array.from(maintenanceMessage).length > 500) {
+    errors.maintenance_message = 'Must be at most 500 characters';
+  }
   if (Object.keys(errors).length > 0) return { errors };
   return {
     errors: {},
     value: {
       max_wallets_per_user: max,
       perp_dexes: dexes,
+      copy_trade_enabled: form.copy_trade_enabled,
       overview_snapshot_interval_seconds: interval,
+      maintenance_mode: form.maintenance_mode,
+      maintenance_message: maintenanceMessage,
     },
   };
 }
@@ -79,7 +94,10 @@ export default function AdminConfigPage() {
   const [form, setForm] = useState<FormState>({
     max_wallets_per_user: '',
     perp_dexes: '',
+    copy_trade_enabled: false,
     overview_snapshot_interval_seconds: '',
+    maintenance_mode: false,
+    maintenance_message: '',
   });
   const [initial, setInitial] = useState<FormState | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -90,9 +108,12 @@ export default function AdminConfigPage() {
       const next: FormState = {
         max_wallets_per_user: String(settingsQuery.data.max_wallets_per_user),
         perp_dexes: settingsQuery.data.perp_dexes.join(', '),
+        copy_trade_enabled: Boolean(settingsQuery.data.copy_trade_enabled),
         overview_snapshot_interval_seconds: String(
           settingsQuery.data.overview_snapshot_interval_seconds,
         ),
+        maintenance_mode: Boolean(settingsQuery.data.maintenance_mode),
+        maintenance_message: settingsQuery.data.maintenance_message ?? '',
       };
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm(next);
@@ -105,7 +126,10 @@ export default function AdminConfigPage() {
     return (
       form.max_wallets_per_user !== initial.max_wallets_per_user ||
       form.perp_dexes !== initial.perp_dexes ||
-      form.overview_snapshot_interval_seconds !== initial.overview_snapshot_interval_seconds
+      form.copy_trade_enabled !== initial.copy_trade_enabled ||
+      form.overview_snapshot_interval_seconds !== initial.overview_snapshot_interval_seconds ||
+      form.maintenance_mode !== initial.maintenance_mode ||
+      form.maintenance_message !== initial.maintenance_message
     );
   }, [form, initial]);
 
@@ -120,13 +144,17 @@ export default function AdminConfigPage() {
       const next: FormState = {
         max_wallets_per_user: String(data.max_wallets_per_user),
         perp_dexes: data.perp_dexes.join(', '),
+        copy_trade_enabled: Boolean(data.copy_trade_enabled),
         overview_snapshot_interval_seconds: String(data.overview_snapshot_interval_seconds),
+        maintenance_mode: Boolean(data.maintenance_mode),
+        maintenance_message: data.maintenance_message ?? '',
       };
       setForm(next);
       setInitial(next);
       setErrors({});
       setBanner(null);
       queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
+      queryClient.invalidateQueries({ queryKey: ['feature-flags'] });
       toast.showSuccess('Saved');
     },
     onError: (err) => {
@@ -163,6 +191,53 @@ export default function AdminConfigPage() {
           {banner}
         </div>
       ) : null}
+      <section className="space-y-4 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">{t('featureFlags')}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="copy-trade-enabled">{t('copyTradeEnabled')}</Label>
+            <p className="text-muted-foreground text-sm">{t('copyTradeEnabledHint')}</p>
+          </div>
+          <Switch
+            id="copy-trade-enabled"
+            checked={form.copy_trade_enabled}
+            onCheckedChange={(next) => setForm((f) => ({ ...f, copy_trade_enabled: next }))}
+            aria-label={t('copyTradeEnabled')}
+          />
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-lg border p-4">
+        <h2 className="text-lg font-semibold">{t('maintenanceTitle')}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="maintenance-mode">{t('maintenanceMode')}</Label>
+            <p className="text-muted-foreground text-sm">{t('maintenanceModeHint')}</p>
+          </div>
+          <Switch
+            id="maintenance-mode"
+            checked={form.maintenance_mode}
+            onCheckedChange={(next) => setForm((f) => ({ ...f, maintenance_mode: next }))}
+            aria-label={t('maintenanceMode')}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="maintenance-message">{t('maintenanceMessage')}</Label>
+          <textarea
+            id="maintenance-message"
+            className="border-input bg-background min-h-[80px] w-full rounded-md border px-3 py-2 text-sm"
+            maxLength={500}
+            value={form.maintenance_message}
+            onChange={(e) => setForm((f) => ({ ...f, maintenance_message: e.target.value }))}
+          />
+          {errors.maintenance_message ? (
+            <p className="text-destructive text-sm">{errors.maintenance_message}</p>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t('maintenanceMessageHint')}</p>
+          )}
+        </div>
+      </section>
+
       <section className="space-y-4 rounded-lg border p-4">
         <h2 className="text-lg font-semibold">{t('telegramWalletCap')}</h2>
         <div className="space-y-2">

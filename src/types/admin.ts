@@ -1,7 +1,23 @@
 export interface AdminSettings {
   max_wallets_per_user: number;
   perp_dexes: string[];
+  copy_trade_enabled: boolean;
   overview_snapshot_interval_seconds: number;
+  trader_sync_hot_interval_seconds: number;
+  trader_portfolio_interval_seconds: number;
+  trader_portfolio_cold_interval_seconds: number;
+  trader_sync_batch_size: number;
+  telegram_digest_window_seconds: number;
+  telegram_hft_order_threshold: number;
+  telegram_hft_hold_seconds: number;
+  maintenance_mode: boolean;
+  maintenance_message: string;
+}
+
+export interface FeatureFlags {
+  copy_trade_enabled: boolean;
+  maintenance_mode: boolean;
+  maintenance_message: string;
 }
 
 export interface LoginRequest {

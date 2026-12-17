@@ -36,7 +36,7 @@ export function PerformanceSection({
 
   if (isLoading && !performance) {
     return (
-      <section aria-label={t('tabPerformance')} className="flex flex-col gap-2">
+      <section aria-label={t('tabPerformance')} className="p-3 sm:p-4">
         <div className="flex flex-col gap-2" role="status" aria-label={t('loading')}>
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-24 rounded-lg" />
@@ -47,7 +47,10 @@ export function PerformanceSection({
 
   if (error && !performance) {
     return (
-      <section aria-label={t('tabPerformance')} className="flex flex-col items-start gap-2">
+      <section
+        aria-label={t('tabPerformance')}
+        className="flex flex-col items-start gap-2 p-3 sm:p-4"
+      >
         <div className="bg-destructive/10 text-destructive rounded-md p-3 text-sm">
           {t('unknownError')}
         </div>
@@ -59,7 +62,7 @@ export function PerformanceSection({
   }
 
   return (
-    <section aria-label={t('tabPerformance')} className="flex flex-col gap-3">
+    <section aria-label={t('tabPerformance')} className="p-3 sm:p-4">
       {enabled && (
         <PortfolioChart
           series={performance?.series}

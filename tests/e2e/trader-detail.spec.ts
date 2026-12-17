@@ -209,7 +209,7 @@ test.describe('Trader Detail positions + statement header', () => {
     await page.goto(`/en/traders/${WALLET}`);
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
 
-    await expect(page.getByText('Total account value', { exact: true })).toHaveCount(1);
+    await expect(page.getByText('Spot total', { exact: true })).toHaveCount(1);
     await expect(page.getByText('$12.35K', { exact: true })).toBeVisible();
     await expect(page.getByText('Total notional', { exact: true })).toHaveCount(1);
     await expect(page.getByText('Margin usage', { exact: true })).toBeVisible();

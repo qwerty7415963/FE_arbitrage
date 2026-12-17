@@ -17,7 +17,6 @@ import {
   fetchTraderOrders,
   fetchTraderPerformance,
   fetchTraderPositions,
-  fetchTraderTransfers,
   getTraderGroup,
   listGroupMembers,
   listTraderGroups,
@@ -335,22 +334,6 @@ describe('traders service', () => {
     it('fetchTraderOrders throws when no data returned', async () => {
       vi.mocked(apiClient.apiClient).mockResolvedValueOnce({ success: true });
       await expect(fetchTraderOrders('0xabc')).rejects.toThrow('No data returned');
-    });
-
-    it('fetchTraderTransfers defaults to 30 days and forwards cursor', async () => {
-      vi.mocked(apiClient.apiClient).mockResolvedValueOnce({
-        success: true,
-        data: { rows: [], next_cursor: null, has_more: false },
-      });
-      await fetchTraderTransfers('0xabc');
-      const url = vi.mocked(apiClient.apiClient).mock.calls[0][0] as string;
-      expect(url).toContain('days=30');
-      expect(url).toContain('limit=200');
-    });
-
-    it('fetchTraderTransfers throws when no data returned', async () => {
-      vi.mocked(apiClient.apiClient).mockResolvedValueOnce({ success: true });
-      await expect(fetchTraderTransfers('0xabc')).rejects.toThrow('No data returned');
     });
 
     it('fetchTraderPerformance defaults to 30D/perps and forwards period and mode', async () => {

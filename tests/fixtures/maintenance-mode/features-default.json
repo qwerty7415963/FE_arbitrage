@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "data": {
+    "copy_trade_enabled": false,
+    "maintenance_mode": false,
+    "maintenance_message": ""
+  }
+}

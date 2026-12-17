@@ -7,6 +7,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import GroupDetailPage from '@/app/[locale]/(protected)/groups/[groupId]/page';
 import {
   getTraderGroup,
+  getGroupStats,
+  getGroupPerformance,
   listGroupMembers,
   listTraderGroups,
   updateTraderGroup,
@@ -25,9 +27,7 @@ vi.mock('@/services/traders', () => ({
   removeGroupMembers: vi.fn(),
   updateGroupMembers: vi.fn(),
   getGroupStats: vi.fn(),
-  getGroupPositions: vi.fn(),
   getGroupPerformance: vi.fn(),
-  getGroupExposure: vi.fn(),
 }));
 vi.mock('@/services/telegram', () => ({
   getStatus: vi.fn(),
@@ -86,6 +86,18 @@ describe('GroupDetail notify toggle', () => {
     vi.mocked(getTraderGroup).mockResolvedValue(group);
     vi.mocked(listTraderGroups).mockResolvedValue([group]);
     vi.mocked(listGroupMembers).mockResolvedValue([]);
+    vi.mocked(getGroupStats).mockResolvedValue(null as never);
+    vi.mocked(getGroupPerformance).mockResolvedValue({
+      period: '30D',
+      granularity: 'daily',
+      from: '2026-01-01T00:00:00Z',
+      to: '2026-01-02T00:00:00Z',
+      partial: false,
+      missing_wallets: 0,
+      insufficient_data: false,
+      metric_availability: { account_value: true, cumulative_realized_pnl: true, roi: true },
+      points: [],
+    } as never);
   });
 
   it('switch disabled with hint when telegram not connected', async () => {

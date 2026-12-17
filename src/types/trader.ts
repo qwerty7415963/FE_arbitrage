@@ -262,26 +262,6 @@ export interface GroupPositionsResponse {
   positions: GroupPosition[];
 }
 
-export interface GroupExposureRow {
-  coin: string;
-  long_ntl: number;
-  short_ntl: number;
-  net_ntl: number;
-  gross_ntl: number;
-  long_wallets: number;
-  short_wallets: number;
-  avg_leverage: number | null;
-}
-
-export interface GroupExposureResponse {
-  period: string;
-  as_of: string;
-  data_status: 'empty' | 'ready' | 'partial' | 'stale' | 'error';
-  partial: boolean;
-  missing_wallets: number;
-  rows: GroupExposureRow[];
-}
-
 export interface GroupActivityEvent {
   id: number;
   type: string;
@@ -320,11 +300,6 @@ export interface GroupAlert {
   created_at: string;
   updated_at: string;
   unread_events?: number;
-}
-
-export interface GroupAlertsListResponse {
-  alerts: GroupAlert[];
-  unread_events: number;
 }
 
 export interface GroupAlertEvent {
@@ -772,76 +747,6 @@ export const ORDERS_LIMIT_MIN = 1;
 
 export const ORDERS_LIMIT_MAX = 2000;
 
-export type TransferType =
-  | 'deposit'
-  | 'withdraw'
-  | 'internalTransfer'
-  | 'subAccountTransfer'
-  | 'accountClassTransfer'
-  | 'spotTransfer'
-  | 'send'
-  | 'vaultDeposit'
-  | 'vaultWithdraw'
-  | 'vaultCreate'
-  | 'vaultDistribution'
-  | 'cStakingTransfer'
-  | 'other';
-
-export const TRANSFER_TYPES: TransferType[] = [
-  'deposit',
-  'withdraw',
-  'internalTransfer',
-  'subAccountTransfer',
-  'accountClassTransfer',
-  'spotTransfer',
-  'send',
-  'vaultDeposit',
-  'vaultWithdraw',
-  'vaultCreate',
-  'vaultDistribution',
-  'cStakingTransfer',
-  'other',
-];
-
-export interface TransferRow {
-  time: string;
-  hash: string;
-  type: TransferType;
-  usdc: number | null;
-  token: string | null;
-  amount: number | null;
-  usdc_value: number | null;
-  is_deposit: boolean | null;
-  source_dex: string | null;
-  destination_dex: string | null;
-  counterparty: string | null;
-}
-
-export interface TransfersPage {
-  rows: TransferRow[];
-  next_cursor: string | null;
-  has_more: boolean;
-}
-
-export interface TransfersQuery {
-  venue?: string;
-  days?: number;
-  limit?: number;
-  cursor?: string;
-}
-
-export const TRANSFERS_DAYS_DEFAULT = 30;
-
-export const TRANSFERS_DAYS_MIN = 1;
-
-export const TRANSFERS_DAYS_MAX = 180;
-
-export const TRANSFERS_LIMIT_DEFAULT = 200;
-
-export const TRANSFERS_LIMIT_MIN = 1;
-
-export const TRANSFERS_LIMIT_MAX = 500;
-
 export interface PerformanceMetrics {
   roi: number | null;
   pnl: number | null;
@@ -896,26 +801,14 @@ export interface PerformanceQuery {
   sync?: boolean;
 }
 
-export type WalletTabId =
-  | 'positions'
-  | 'balances'
-  | 'predictions'
-  | 'orders'
-  | 'fills'
-  | 'trades'
-  | 'swap'
-  | 'transfers'
-  | 'performance';
+export type WalletTabId = 'positions' | 'balances' | 'orders' | 'fills' | 'trades' | 'performance';
 
 export const WALLET_TABS: WalletTabId[] = [
   'positions',
   'balances',
-  'predictions',
   'orders',
   'fills',
   'trades',
-  'swap',
-  'transfers',
   'performance',
 ];
 

@@ -3,11 +3,18 @@
 import * as React from 'react';
 import { cn } from 'cn';
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+function Table({
+  className,
+  containerClassName,
+  ...props
+}: React.ComponentProps<'table'> & { containerClassName?: string }) {
   return (
     <div
       data-slot="table-container"
-      className="border-border bg-surface relative w-full touch-auto overflow-x-auto rounded-xl border"
+      className={cn(
+        'border-border bg-surface relative w-full touch-auto overflow-x-auto rounded-xl border',
+        containerClassName,
+      )}
     >
       <table
         data-slot="table"

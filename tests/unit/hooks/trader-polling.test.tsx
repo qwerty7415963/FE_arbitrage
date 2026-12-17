@@ -8,7 +8,6 @@ import { useTraderPerformance } from '@/hooks/use-trader-performance';
 import { useTraderBalances } from '@/hooks/use-trader-balances';
 import { useTraderFills } from '@/hooks/use-trader-fills';
 import { useTraderOrders } from '@/hooks/use-trader-orders';
-import { useTraderTransfers } from '@/hooks/use-trader-transfers';
 import { TRADER_DATA_REFETCH_INTERVAL_MS, traderDataRefetchInterval } from '@/lib/trader-poll';
 import {
   fetchTraderActivity,
@@ -18,7 +17,6 @@ import {
   fetchTraderOrders,
   fetchTraderPerformance,
   fetchTraderPositions,
-  fetchTraderTransfers,
 } from '@/services/traders';
 
 vi.mock('@/services/traders', () => ({
@@ -28,7 +26,6 @@ vi.mock('@/services/traders', () => ({
   fetchTraderBalances: vi.fn(),
   fetchTraderFills: vi.fn(),
   fetchTraderOrders: vi.fn(),
-  fetchTraderTransfers: vi.fn(),
   fetchTraderPerformance: vi.fn(),
 }));
 
@@ -113,11 +110,6 @@ describe('trader-data polling (30s, FE-only)', () => {
     });
     vi.mocked(fetchTraderFills).mockResolvedValue({ rows: [], next_cursor: null, has_more: false });
     vi.mocked(fetchTraderOrders).mockResolvedValue({ status: 'open', rows: [] });
-    vi.mocked(fetchTraderTransfers).mockResolvedValue({
-      rows: [],
-      next_cursor: null,
-      has_more: false,
-    });
   });
 
   afterEach(() => {
@@ -172,13 +164,6 @@ describe('trader-data polling (30s, FE-only)', () => {
     await vi.waitFor(() => expect(fetchTraderOrders).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(60_000);
     await vi.waitFor(() => expect(fetchTraderOrders).toHaveBeenCalledTimes(2));
-  });
-
-  it('useTraderTransfers refetches after 120s', async () => {
-    renderHook(() => useTraderTransfers(WALLET), { wrapper: createWrapper() });
-    await vi.waitFor(() => expect(fetchTraderTransfers).toHaveBeenCalledTimes(1));
-    await vi.advanceTimersByTimeAsync(120_000);
-    await vi.waitFor(() => expect(fetchTraderTransfers).toHaveBeenCalledTimes(2));
   });
 
   it('stops polling after an error (manual retry only)', async () => {

@@ -196,7 +196,7 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     expect(screen.getByRole('button', { name: '7D' })).toBeInTheDocument();
     expect(screen.queryByText('Equity curve')).not.toBeInTheDocument();
     expect(screen.queryByText('Top Positions')).not.toBeInTheDocument();
-    expect(screen.getAllByText('Total account value')).toHaveLength(1);
+    expect(screen.getAllByText('Spot total')).toHaveLength(1);
     expect(screen.getAllByText('Total notional')).toHaveLength(1);
     expect(screen.getByText('Margin usage')).toBeInTheDocument();
     expect(screen.getByText('Account leverage')).toBeInTheDocument();

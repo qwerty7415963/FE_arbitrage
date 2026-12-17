@@ -4,19 +4,16 @@ import { NextIntlClientProvider } from 'next-intl';
 import { BalancesSection } from '@/app/[locale]/(protected)/traders/[address]/_components/balances-section';
 import { OrdersSection } from '@/app/[locale]/(protected)/traders/[address]/_components/orders-section';
 import { FillsSection } from '@/app/[locale]/(protected)/traders/[address]/_components/fills-section';
-import { TransfersSection } from '@/app/[locale]/(protected)/traders/[address]/_components/transfers-section';
 import { PerformanceSection } from '@/app/[locale]/(protected)/traders/[address]/_components/performance-section';
 import { useTraderBalances } from '@/hooks/use-trader-balances';
 import { useTraderOrders } from '@/hooks/use-trader-orders';
 import { useTraderFills } from '@/hooks/use-trader-fills';
-import { useTraderTransfers } from '@/hooks/use-trader-transfers';
 import { useTraderPerformance } from '@/hooks/use-trader-performance';
 import enMessages from '@/messages/en.json';
 
 vi.mock('@/hooks/use-trader-balances', () => ({ useTraderBalances: vi.fn() }));
 vi.mock('@/hooks/use-trader-orders', () => ({ useTraderOrders: vi.fn() }));
 vi.mock('@/hooks/use-trader-fills', () => ({ useTraderFills: vi.fn() }));
-vi.mock('@/hooks/use-trader-transfers', () => ({ useTraderTransfers: vi.fn() }));
 vi.mock('@/hooks/use-trader-performance', () => ({ useTraderPerformance: vi.fn() }));
 
 const WALLET = '0x1111111111111111111111111111111111111111';
@@ -82,20 +79,6 @@ const fillFixture = {
   oid: 391239781497,
   crossed: false,
   start_position: '8.97',
-};
-
-const transferFixture = {
-  time: '2026-10-08T00:00:00Z',
-  hash: '0xabc',
-  type: 'subAccountTransfer' as const,
-  usdc: 50000,
-  token: null,
-  amount: null,
-  usdc_value: null,
-  is_deposit: null,
-  source_dex: null,
-  destination_dex: null,
-  counterparty: '0x2222222222222222222222222222222222222222',
 };
 
 const performanceFixture = {
@@ -167,7 +150,7 @@ describe('wallet tab sections', () => {
     vi.restoreAllMocks();
   });
 
-  it('balances renders perp cards and spot rows from the fixture', () => {
+  it('balances renders only the spot token table with no perp cards', () => {
     vi.mocked(useTraderBalances).mockReturnValue({
       balances: balancesFixture,
       isLoading: false,
@@ -175,15 +158,20 @@ describe('wallet tab sections', () => {
       refetch: vi.fn(),
     });
     renderWithIntl(<BalancesSection walletAddress={WALLET} />);
-    expect(screen.getByText('Perp account')).toBeInTheDocument();
-    expect(screen.getByText('Withdrawable')).toBeInTheDocument();
-    expect(screen.getByText('$11.00K')).toBeInTheDocument();
     expect(screen.getByText('HYPE')).toBeInTheDocument();
     expect(screen.getByText('USDC')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Token' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Entry ntl' })).toBeInTheDocument();
+    expect(screen.queryByText('Perp account')).toBeNull();
+    expect(screen.queryByText('Withdrawable')).toBeNull();
+    expect(screen.queryByText('Cross account value')).toBeNull();
+    expect(screen.queryByText('Cross notional')).toBeNull();
+    expect(screen.queryByText('Cross margin')).toBeNull();
+    expect(screen.queryByText('Spot balances')).toBeNull();
+    expect(screen.queryByText('$11.00K')).toBeNull();
     expect(screen.queryByText('Account value')).toBeNull();
     expect(screen.queryByText('Total notional')).toBeNull();
     expect(screen.queryByText('Total margin')).toBeNull();
-    expect(screen.queryByText('Positions value')).toBeNull();
   });
 
   it('balances shows the empty state and retries after an error', () => {
@@ -275,35 +263,6 @@ describe('wallet tab sections', () => {
     });
     renderWithIntl(<FillsSection walletAddress={WALLET} />);
     expect(screen.getByText('No fills')).toBeInTheDocument();
-  });
-
-  it('transfers renders the fixture row with type and hash', () => {
-    vi.mocked(useTraderTransfers).mockReturnValue({
-      transfers: [transferFixture],
-      isLoading: false,
-      error: null,
-      fetchNextPage: vi.fn(),
-      refetch: vi.fn(),
-      hasMore: false,
-      isFetchingNextPage: false,
-    });
-    renderWithIntl(<TransfersSection walletAddress={WALLET} />);
-    expect(screen.getByText('subAccountTransfer')).toBeInTheDocument();
-    expect(screen.getByText('$50.00K')).toBeInTheDocument();
-  });
-
-  it('transfers renders the empty state', () => {
-    vi.mocked(useTraderTransfers).mockReturnValue({
-      transfers: [],
-      isLoading: false,
-      error: null,
-      fetchNextPage: vi.fn(),
-      refetch: vi.fn(),
-      hasMore: false,
-      isFetchingNextPage: false,
-    });
-    renderWithIntl(<TransfersSection walletAddress={WALLET} />);
-    expect(screen.getByText('No transfers')).toBeInTheDocument();
   });
 
   it('performance renders metrics and the equity curve', () => {
