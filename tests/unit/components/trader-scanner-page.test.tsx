@@ -13,6 +13,7 @@ const nav = vi.hoisted(() => ({
   replace: vi.fn(),
   push: vi.fn(),
 }));
+const openWindow = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => nav.params,
@@ -87,6 +88,18 @@ async function applyFilters(user: ReturnType<typeof userEvent.setup>) {
 describe('TradersScannerPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    openWindow.mockReset();
+    vi.stubGlobal('open', openWindow);
+    if (!window.matchMedia) {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: false,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+    }
     nav.params = new URLSearchParams();
     window.localStorage.clear();
     window.sessionStorage.clear();
@@ -121,6 +134,18 @@ describe('TradersScannerPage', () => {
     renderPage();
     expect(await screen.findByText('0xaaaa...aaaa')).toBeInTheDocument();
     expect(listTraderGroups).not.toHaveBeenCalled();
+  });
+
+  it('opens the wallet detail in a new tab when a result row is clicked', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('0xaaaa...aaaa');
+    await user.click(screen.getByText('0xaaaa...aaaa'));
+    expect(openWindow).toHaveBeenCalledWith(
+      '/en/traders/0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 
   it('searches with merged defaults and syncs the URL', async () => {

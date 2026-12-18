@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useMarketWallets } from '@/hooks/use-market-wallets';
 import { formatUsd, formatPercent } from '@/lib/trader-format';
+import { openInNewTab } from '@/lib/open-new-tab';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -42,6 +43,7 @@ function parseNum(v: string): number | undefined {
 
 export function MarketWalletTable(props: MarketWalletTableProps) {
   const t = useTranslations('traders');
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const router = useRouter();
 
@@ -249,11 +251,11 @@ export function MarketWalletTable(props: MarketWalletTableProps) {
                 <TableRow
                   key={r.address}
                   className="cursor-pointer"
-                  onClick={() => router.push(`/traders/${r.address}`)}
+                  onClick={() => openInNewTab(`/${locale}/traders/${r.address}`)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      router.push(`/traders/${r.address}`);
+                      openInNewTab(`/${locale}/traders/${r.address}`);
                     }
                   }}
                   tabIndex={0}

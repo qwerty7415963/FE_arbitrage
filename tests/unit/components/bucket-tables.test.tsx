@@ -10,6 +10,7 @@ import { useBucketWallets } from '@/hooks/use-bucket-wallets';
 import { useBucketMarkets } from '@/hooks/use-bucket-markets';
 
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
+const openWindow = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/use-bucket-wallets', () => ({ useBucketWallets: vi.fn() }));
 vi.mock('@/hooks/use-bucket-markets', () => ({ useBucketMarkets: vi.fn() }));
@@ -63,6 +64,8 @@ function renderTables(row: BucketWalletRow) {
 describe('BucketTables', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    openWindow.mockReset();
+    vi.stubGlobal('open', openWindow);
   });
 
   it('renders scanner-style address with alias, short address and status', () => {
@@ -103,23 +106,29 @@ describe('BucketTables', () => {
     expect(screen.getByText('Volume (range)')).toBeInTheDocument();
   });
 
-  it('navigates to wallet detail on row click', async () => {
+  it('opens wallet detail in a new tab on row click', async () => {
     const user = userEvent.setup();
     renderTables(makeRow());
-    nav.push.mockClear();
     const row = screen.getByRole('row', { name: /View wallet/ });
     await user.click(row);
-    expect(nav.push).toHaveBeenCalledWith('/traders/0x1111111111111111111111111111111111111111');
+    expect(openWindow).toHaveBeenCalledWith(
+      '/en/traders/0x1111111111111111111111111111111111111111',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 
-  it('navigates to wallet detail on Enter key', async () => {
+  it('opens wallet detail in a new tab on Enter key', async () => {
     const user = userEvent.setup();
     renderTables(makeRow());
-    nav.push.mockClear();
     const row = screen.getByRole('row', { name: /View wallet/ });
     row.focus();
     await user.keyboard('{Enter}');
-    expect(nav.push).toHaveBeenCalledWith('/traders/0x1111111111111111111111111111111111111111');
+    expect(openWindow).toHaveBeenCalledWith(
+      '/en/traders/0x1111111111111111111111111111111111111111',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 
   it('has aria-label on wallet row', () => {

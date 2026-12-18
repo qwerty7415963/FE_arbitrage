@@ -112,6 +112,7 @@
     "note": "Ghi chú",
     "removeMember": "Xóa thành viên",
     "editMember": "Sửa thành viên",
+    "viewWallet": "Xem ví {address}",
     "retry": "Thử lại",
     "forbidden": "Bạn không có quyền xem nhóm này",
     "notFound": "Không tìm thấy nhóm",

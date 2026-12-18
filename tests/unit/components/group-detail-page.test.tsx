@@ -34,11 +34,14 @@ vi.mock('@/services/telegram', () => ({
   unlink: vi.fn(),
 }));
 
+const push = vi.hoisted(() => vi.fn());
+const openWindow = vi.hoisted(() => vi.fn());
+
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useRouter: () => ({ push, replace: vi.fn() }),
 }));
 const nav = vi.hoisted(() => ({ tab: 'members' }));
 
@@ -180,6 +183,9 @@ async function renderDetail() {
 describe('GroupDetailPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    push.mockReset();
+    openWindow.mockReset();
+    vi.stubGlobal('open', openWindow);
     nav.tab = 'members';
     vi.mocked(getTraderGroup).mockResolvedValue(group);
     vi.mocked(listTraderGroups).mockResolvedValue([group]);
@@ -288,6 +294,67 @@ describe('GroupDetailPage', () => {
     await user.type(screen.getByPlaceholderText('Search address or tag'), 'watch');
     expect(screen.getByText('0xaaaa...aaaa')).toBeInTheDocument();
     expect(screen.queryByText('0xbbbb...bbbb')).not.toBeInTheDocument();
+  });
+
+  it('opens wallet detail in a new tab when a member row is clicked', async () => {
+    const user = userEvent.setup();
+    await renderDetail();
+    await screen.findByText('0xaaaa...aaaa');
+    await user.click(screen.getByText('0xaaaa...aaaa'));
+    expect(openWindow).toHaveBeenCalledWith(
+      '/en/traders/0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?venue=hyperliquid',
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('opens wallet detail in a new tab with the member venue', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listGroupMembers).mockResolvedValue([{ ...members[0], venue: 'binance' }]);
+    await renderDetail();
+    await screen.findByText('watch');
+    await user.click(screen.getByText('watch'));
+    expect(openWindow).toHaveBeenCalledWith(
+      '/en/traders/0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?venue=binance',
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('opens a new tab with keyboard Enter and Space on a member row', async () => {
+    const user = userEvent.setup();
+    await renderDetail();
+    await screen.findByText('0xaaaa...aaaa');
+    const row = screen.getByText('0xaaaa...aaaa').closest('tr') as HTMLElement;
+    row.focus();
+    await user.keyboard('{Enter}');
+    expect(openWindow).toHaveBeenCalledTimes(1);
+    await user.keyboard(' ');
+    expect(openWindow).toHaveBeenCalledTimes(2);
+    expect(openWindow).toHaveBeenLastCalledWith(
+      '/en/traders/0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa?venue=hyperliquid',
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('does not open a tab when clicking in-row actions or while editing', async () => {
+    const user = userEvent.setup();
+    await renderDetail();
+    await screen.findByText('0xaaaa...aaaa');
+    const row = screen.getByText('0xaaaa...aaaa').closest('tr') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'Copy address' }));
+    expect(openWindow).not.toHaveBeenCalled();
+
+    await user.click(
+      within(row).getByRole('button', {
+        name: 'Edit member 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      }),
+    );
+    expect(openWindow).not.toHaveBeenCalled();
+    await user.click(within(row).getByText('0xaaaa...aaaa'));
+    await user.click(row);
+    expect(openWindow).not.toHaveBeenCalled();
   });
 
   it('removes a member with venue and address then refetches', async () => {

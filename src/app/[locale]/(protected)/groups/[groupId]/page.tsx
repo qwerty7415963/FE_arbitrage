@@ -2,7 +2,7 @@
 
 import { use, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useRouter } from '@/i18n/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,6 +25,7 @@ import { ConnectWalletButton } from '@/components/shared/auth/connect-wallet-but
 import { CopyAddress } from '@/components/shared/traders/copy-address';
 import { NULL_DISPLAY } from '@/components/shared/traders/trader-table';
 import { formatDecimal, formatPercent, formatSignedPercent, formatUsd } from '@/lib/trader-format';
+import { openInNewTab } from '@/lib/open-new-tab';
 import type { GroupStats, TraderGroup, TraderMember } from '@/types/trader';
 import { cn } from 'cn';
 import {
@@ -65,6 +66,7 @@ const STATUS_TONE: Record<string, string> = {
 
 export default function GroupDetailPage({ params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = use(params);
+  const locale = useLocale();
   const t = useTranslations('groups');
   const tt = useTranslations('traders');
   const tc = useTranslations('common');
@@ -289,6 +291,12 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
     } finally {
       setIsSavingEdit(false);
     }
+  }
+
+  function openWallet(member: TraderMember) {
+    openInNewTab(
+      `/${locale}/traders/${member.wallet_address}?venue=${encodeURIComponent(member.venue)}`,
+    );
   }
 
   if (isLoadingGroup) {
@@ -550,7 +558,33 @@ export default function GroupDetailPage({ params }: { params: Promise<{ groupId:
                     const key = `${m.venue}:${m.wallet_address}`;
                     const isEditing = editingKey === key;
                     return (
-                      <tr key={key} className="border-b last:border-0">
+                      <tr
+                        key={key}
+                        className={cn(
+                          'border-b last:border-0',
+                          !isEditing && 'hover:bg-muted/50 cursor-pointer',
+                        )}
+                        tabIndex={isEditing ? undefined : 0}
+                        aria-label={t('viewWallet', { address: m.wallet_address })}
+                        onClick={(e) => {
+                          if (isEditing) return;
+                          const target = e.target;
+                          if (
+                            target instanceof Element &&
+                            target.closest('button, a, input, textarea, select')
+                          ) {
+                            return;
+                          }
+                          openWallet(m);
+                        }}
+                        onKeyDown={(e) => {
+                          if (isEditing || e.target !== e.currentTarget) return;
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            openWallet(m);
+                          }
+                        }}
+                      >
                         <td className="p-2">
                           {m.display_name && <div className="font-medium">{m.display_name}</div>}
                           <CopyAddress address={m.wallet_address} />

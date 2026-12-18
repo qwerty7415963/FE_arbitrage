@@ -603,6 +603,18 @@ test.describe('Group Detail Membership', () => {
     await expect(page.getByText('+12.50%')).toBeVisible();
   });
 
+  test('opens wallet detail in a new tab when a member row is clicked', async ({ page }) => {
+    await mockDetail(page, [mockMember]);
+    await page.goto('/en/groups/g1');
+    const pagePromise = page.context().waitForEvent('page');
+    await page.getByText('0x1234...5678').click();
+    const detail = await pagePromise;
+    await expect(detail).toHaveURL(
+      `/en/traders/${mockMember.wallet_address}?venue=${mockMember.venue}`,
+    );
+    await expect(page).toHaveURL('/en/groups/g1');
+  });
+
   test('shows display name and note', async ({ page }) => {
     await mockDetail(page, [mockMember]);
     await page.goto('/en/groups/g1');

@@ -43,14 +43,14 @@
 | `services/auth.ts`                                                                     | `tests/unit/services/auth.test.ts`                         | 8       | âœ…    |
 | `services/funding-arbitrage.ts`                                                        | `tests/unit/services/funding-arbitrage.test.ts`            | 13      | âœ…    |
 | `components/group-form.tsx`                                                            | `tests/unit/components/group-form.test.tsx`                | 7       | âœ…    |
-| `components/group-detail-page.tsx`                                                     | `tests/unit/components/group-detail-page.test.tsx`         | 9       | âœ…    |
+| `components/group-detail-page.tsx`                                                     | `tests/unit/components/group-detail-page.test.tsx`         | 17      | âœ…    |
 | `components/trader-table.tsx`                                                          | `tests/unit/components/trader-table.test.tsx`              | 10      | âœ…    |
 | `traders/_components/scanner-header.tsx`                                               | `tests/unit/components/scanner-header.test.tsx`            | 6       | âœ…    |
 | `traders/_components/filter-sheet.tsx`                                                 | `tests/unit/components/filter-sheet.test.tsx`              | 11      | âœ…    |
 | `traders/_components/filter-chips.tsx`                                                 | `tests/unit/components/filter-chips.test.tsx`              | 6       | âœ…    |
 | `components/add-to-trader-group-modal.tsx`                                             | `tests/unit/components/add-to-trader-group-modal.test.tsx` | 5       | âœ…    |
 | `components/saved-searches.tsx`                                                        | `tests/unit/components/saved-searches.test.tsx`            | 3       | âœ…    |
-| `app/[locale]/(protected)/traders/page.tsx`                                            | `tests/unit/components/trader-scanner-page.test.tsx`       | 20      | âœ…    |
+| `app/[locale]/(protected)/traders/page.tsx`                                            | `tests/unit/components/trader-scanner-page.test.tsx`       | 21      | âœ…    |
 | `app/[locale]/(protected)/traders/[address]/page.tsx` (reskin, live â€” no sync)       | `tests/unit/components/trader-detail-page.test.tsx`        | 10      | âœ…    |
 | `components/copy-address.tsx`                                                          | `tests/unit/components/copy-address.test.tsx`              | 2       | âœ…    |
 | `services/traders.ts` (live, no POST /sync)                                            | `tests/unit/services/traders.test.ts`                      | 30      | âœ…    |
@@ -315,23 +315,27 @@
 | success calls onSuccess+close | Create flow               |
 | unauthenticated opens modal   | requireAuth, no API call  |
 
-#### `components/group-detail-page.tsx` (13 tests)
+#### `components/group-detail-page.tsx` (17 tests)
 
-| Test                     | Description                                      |
-| ------------------------ | ------------------------------------------------ |
-| unified Overview+Members | No tabs, no Exposure; KPI+chart+members together |
-| legacy ?tab=members      | Renders same unified page                        |
-| range 7D refetches       | stats, chart, members all called with 7D         |
-| header + member rows     | Name, address, note                              |
-| member metrics columns   | ROI/PnL + dashes                                 |
-| no follow filter         | Notify + add-to-group actions kept               |
-| local search filters     | Client-side filter                               |
-| remove refetches         | venue+address, reload                            |
-| group 404 not found      | Error + retry                                    |
-| empty members            | No members yet                                   |
-| inline edit saves        | PATCH trimmed note                               |
-| Escape cancels edit      | No API call                                      |
-| edit error surfaces      | Inline banner                                    |
+| Test                     | Description                                                      |
+| ------------------------ | ---------------------------------------------------------------- |
+| unified Overview+Members | No tabs, no Exposure; KPI+chart+members together                 |
+| legacy ?tab=members      | Renders same unified page                                        |
+| range 7D refetches       | stats, chart, members all called with 7D                         |
+| header + member rows     | Name, address, note                                              |
+| member metrics columns   | ROI/PnL + dashes                                                 |
+| no follow filter         | Notify + add-to-group actions kept                               |
+| local search filters     | Client-side filter                                               |
+| remove refetches         | venue+address, reload                                            |
+| group 404 not found      | Error + retry                                                    |
+| empty members            | No members yet                                                   |
+| inline edit saves        | PATCH trimmed note                                               |
+| Escape cancels edit      | No API call                                                      |
+| edit error surfaces      | Inline banner                                                    |
+| row click opens wallet   | Row click opens `/en/traders/<address>?venue=<venue>` in new tab |
+| row click uses venue     | Non-default member venue included in URL                         |
+| row keyboard opens       | Enter/Space opens new tab with wallet URL                        |
+| row actions don't open   | Copy/edit buttons and edit mode do not open a tab                |
 
 #### `lib/trader-saved-searches.ts` (4 tests)
 
@@ -894,7 +898,8 @@ reviewing diffs â€” never blindly.
 - 2026-11-13: Expanded crypto icons (~50) + stock icons (~10) from simple-icons; added use-element-size hook; pixel-based treemap levels (XL/L/M/S/XS/hidden); larger treemap fonts/icons; lazy loading for table icons; eager for treemap.
 - 2026-11-15: Fixed bucket wallet table win_rate display: BE returns 0..100, so FE no longer multiplies by 100; null volume/realized_pnl/win_rate render "â€”". Type BucketWalletRow fields nullable. Added tests/unit/components/bucket-tables.test.tsx cases (44.49 -> "44.5%", null -> "â€”").
 - 2026-11-16: Added sort indicator arrows (lucide ArrowUp/ArrowDown/ArrowUpDown) to WALLETS sortable columns (Equity, Win Rate, Volume, PnL) in bucket-tables.tsx. Added unit tests (default equity desc indicator, win rate click, aria-sort) and E2E trader-bucket-detail.spec.ts sort header case.
-- Clickable wallet rows in bucket table: wallet rows navigate to trader detail on click/Enter with aria-label; tests in `bucket-tables.test.tsx` and `trader-bucket-detail.spec.ts`.
+  | Clickable wallet rows in bucket table: wallet rows opened trader detail on click/Enter with aria-label; now opens in a new tab (`window.open` `_blank`, `noopener,noreferrer`); tests in `bucket-tables.test.tsx` and `trader-bucket-detail.spec.ts`.
+- 2026-12-19: Wallet-detail row navigations (scanner desktop table + mobile list, market wallet table, bucket wallet table, group members) now open in a new tab via `window.open(..., '_blank', 'noopener,noreferrer')`; copy/checkbox/action controls remain non-navigating. Tests: `trader-scanner-page`, `bucket-tables`, `market-wallet-table`, `group-detail-page`, `scanner-mobile-tap`, `trader-bucket-detail`, `groups` E2E.
 - 2026-11-16: Positions table TP/SL columns (contract v2.2): added tp_pxs/sl_pxs to OpenPosition, formatTpSlList helper, TP/SL columns after liquidation price, i18n tp/sl, unit + E2E tests: `positions-section.test.tsx`, `trader-detail.spec.ts`, `trader-format.test.ts`.
 
 ## Asset Logo Registry (Phase 4)
@@ -975,7 +980,7 @@ reviewing diffs â€” never blindly.
 | ScannerPageHeader      | tests/unit/components/scanner-page-header.test.tsx   | last updated i18n                                       |
 | ScannerBottomBar       | tests/unit/components/scanner-bottom-bar.test.tsx    | showing/no results                                      |
 | Pagination (compact)   | tests/unit/components/pagination.test.tsx            | compact variant                                         |
-| ScannerToolbar         | tests/unit/components/scanner-toolbar.test.tsx       | period/venue/filters/save dialog                        |
+| ScannerToolbar         | tests/unit/components/scanner-toolbar.test.tsx       | period/venue/filters/save dialog/sticky stacking        |
 | ScannerFiltersPanel    | tests/unit/components/scanner-filters-panel.test.tsx | docked/sheet, presets, checkbox                         |
 | TraderTable (redesign) | tests/unit/components/trader-table.test.tsx          | columns, split bar, view action                         |
 | Visual snapshots       | tests/e2e/visual.spec.ts                             | scanner default/results/narrow/filters-open regenerated |
@@ -996,6 +1001,7 @@ reviewing diffs â€” never blindly.
 
 - Group detail header shows status badge, updated X min ago, Refresh.
 - Group detail is one unified page (no tabs): Overview ledger (KPI strip, embedded performance chart, horizontal details/data-quality strip) + Members ledger; Positions/Activity/Alerts tabs and Exposure table removed (contract `group-detail-unified` v1.0).
+- Members ledger rows are clickable (and keyboard Enter/Space) to open wallet detail `/traders/<address>?venue=<venue>` in a new tab; in-row copy/actions and inline note edit never open a tab.
 - Positions tab renders grouped positions with liquidation warnings.
 - Win Rate displays count fraction; PF null shows sample message.
 - Chart uses shared period, crops x-axis, breaks nulls, local time.
@@ -1180,6 +1186,7 @@ Contract: `plans/copy-trade/contract.md` v2 (D8/D9/D10/N1).
 | MAINT-08 | Maintenance page locales   | Open `/vi/maintenance` and `/en/maintenance`                                                | Localized title/description, Logo, retry button, auto-refresh hint, robots noindex/nofollow                                                                   |
 | MAINT-09 | Custom message header      | `x-maintenance-message` = base64url UTF-8 trimmed message                                   | Page shows decoded plain-text message with line breaks; invalid/absent -> localized description                                                               |
 | MAINT-10 | Auto-refresh client        | Maintenance page; `/api/health` + `/api/v1/public/features` OK and `maintenance_mode=false` | Polls every 30s, waits 5s after recovery then reloads once                                                                                                    |
+| MAINT-11 | Features API failure       | `/api/v1/public/features` unreachable/non-2xx while `/health` OK                            | Ignored: normal app (no maintenance), even if a previous check had `maintenance_mode=true`                                                                    |
 
 Unit: `tests/unit/lib/maintenance.test.ts` (gate matrix, TTL, single-flight, base resolution, message encode/decode, bypass/locale, fixture conformance), `tests/unit/proxy.test.ts` (CSP + bypass/rewrite/header/locale), `tests/unit/components/admin-config-page.test.tsx` (maintenance controls -> PATCH payload).
 E2E: `tests/e2e/maintenance.spec.ts` (vi/en maintenance page, retry control, noindex meta).
@@ -1192,18 +1199,19 @@ FE-only contract `plans/group-detail-unified/contract.md` v1.0.
 
 ### Unit cases
 
-| File                                                     | Tests | Covers                                                                                                                                                                                                                                  |
-| -------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/unit/components/group-detail-page.test.tsx`       | 13    | Unified page (no tablist/tabs/Exposure), Overview+Members rendered together, legacy `?tab=members` same page, 7D range refetches stats/chart/members with 7D, existing search/edit/cancel/remove/not-found/empty/error/notify/add flows |
-| `tests/unit/components/group-performance-chart.test.tsx` | 6     | Existing axes/ROI/1D/insufficient tests plus `embedded` chrome-free wrapper and `refreshKey` refetch                                                                                                                                    |
-| `tests/unit/components/groups-notify-toggle.test.tsx`    | 2     | Mocks updated for always-on overview stats/chart; notify toggle PATCH unchanged                                                                                                                                                         |
-| `tests/unit/components/groups-auth-gate.test.tsx`        | 3     | Unauthenticated group detail still skips group/member/stats calls                                                                                                                                                                       |
+| File                                                     | Tests | Covers                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/components/group-detail-page.test.tsx`       | 17    | Unified page (no tablist/tabs/Exposure), Overview+Members rendered together, legacy `?tab=members` same page, 7D range refetches stats/chart/members with 7D, existing search/edit/cancel/remove/not-found/empty/error/notify/add flows, member row click/keyboard opens wallet detail with venue in a new tab while in-row actions/edit mode do not open a tab |
+| `tests/unit/components/group-performance-chart.test.tsx` | 6     | Existing axes/ROI/1D/insufficient tests plus `embedded` chrome-free wrapper and `refreshKey` refetch                                                                                                                                                                                                                                                            |
+| `tests/unit/components/groups-notify-toggle.test.tsx`    | 2     | Mocks updated for always-on overview stats/chart; notify toggle PATCH unchanged                                                                                                                                                                                                                                                                                 |
+| `tests/unit/components/groups-auth-gate.test.tsx`        | 3     | Unauthenticated group detail still skips group/member/stats calls                                                                                                                                                                                                                                                                                               |
 
 ### E2E cases (`tests/e2e/groups.spec.ts`)
 
 - Group Detail routes navigate to `/en/groups/g1` (no tab query); no tab bar; Overview + Members visible together.
 - Range control 1D/7D/30D refetches stats, performance chart, and members with the selected period.
 - Member list/search/CRUD/scan link/note edit flows pass as before; Group Alerts routes/test removed.
+- Clicking a member row opens `/en/traders/<address>?venue=<venue>` in a new tab; the group detail tab stays on `/en/groups/g1`.
 
 ### Removed FE stacks
 
