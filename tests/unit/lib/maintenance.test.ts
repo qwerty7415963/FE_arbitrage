@@ -168,7 +168,7 @@ describe('maintenance gate decision matrix', () => {
     expect(decision).toEqual({ enabled: false, message: '' });
   });
 
-  it('features failure with healthy backend reuses last-known ON decision', async () => {
+  it('features failure with healthy backend is ignored even after a last-known ON decision', async () => {
     let now = 1_000;
     let failFeatures = false;
     const fetchImpl = makeFetch({
@@ -193,7 +193,7 @@ describe('maintenance gate decision matrix', () => {
       origin: ORIGIN,
       now: () => now,
     });
-    expect(second).toEqual({ enabled: true, message: featuresOn.data.maintenance_message });
+    expect(second).toEqual({ enabled: false, message: '' });
   });
 
   it('production health failure with both calls failing reuses last-known message', async () => {

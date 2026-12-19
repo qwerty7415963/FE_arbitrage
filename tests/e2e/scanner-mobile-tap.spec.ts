@@ -40,7 +40,7 @@ async function applyFilters(page: Page) {
 test.describe('Scanner mobile row tap', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test('tapping a scanner row navigates to trader detail', async ({ page }) => {
+  test('tapping a scanner row opens trader detail in a new tab', async ({ page }) => {
     await page.route('**/api/v1/traders/search', (route) =>
       route.fulfill({
         status: 200,
@@ -55,10 +55,14 @@ test.describe('Scanner mobile row tap', () => {
 
     await page.goto('/en/traders');
     await applyFilters(page);
-    await expect(page.getByText('Trader 1')).toBeVisible();
+    const mobileList = page.getByRole('list', { name: 'Trader Scanner' });
+    await expect(mobileList.getByText('Trader 1')).toBeVisible();
 
-    await page.getByText('Trader 1').first().tap();
+    const pagePromise = page.context().waitForEvent('page');
+    await mobileList.getByText('Trader 1').tap();
+    const detail = await pagePromise;
 
-    await expect(page).toHaveURL(/\/traders\/0x[0-9a-f]+/i);
+    await expect(detail).toHaveURL(/\/traders\/0x[0-9a-f]+/i);
+    await expect(page).toHaveURL(/\/en\/traders(\?|$)/);
   });
 });

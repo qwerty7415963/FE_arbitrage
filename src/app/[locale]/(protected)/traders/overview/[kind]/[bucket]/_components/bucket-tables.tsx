@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { cn } from 'cn';
 import { useRouter } from '@/i18n/navigation';
 import { useQueryClient } from '@tanstack/react-query';
@@ -30,6 +30,7 @@ import {
 } from '@/components/shared/traders/trader-status';
 import { Pagination } from '@/components/shared/pagination';
 import { stripDexPrefix } from '@/lib/asset-meta';
+import { openInNewTab } from '@/lib/open-new-tab';
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from 'lucide-react';
 import type { BucketDetail, BucketKind, BucketMarketRow, BucketWalletRow } from '@/types/trader';
 
@@ -47,6 +48,7 @@ export interface BucketTablesProps {
 
 export function BucketTables(props: BucketTablesProps) {
   const t = useTranslations('traders.bucketDetail');
+  const locale = useLocale();
   const router = useRouter();
   let queryClient: QueryClient | undefined = props.queryClient;
   try {
@@ -262,12 +264,12 @@ export function BucketTables(props: BucketTablesProps) {
                           queryFn: () => fetchTraderDetail(wallet, { period: period as never }),
                         });
                       }}
-                      onClick={() => router.push('/traders/' + r.address)}
+                      onClick={() => openInNewTab(`/${locale}/traders/${r.address}`)}
                       tabIndex={0}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
-                          router.push('/traders/' + r.address);
+                          openInNewTab(`/${locale}/traders/${r.address}`);
                         }
                       }}
                       aria-label={t('viewWallet', { address: r.address })}

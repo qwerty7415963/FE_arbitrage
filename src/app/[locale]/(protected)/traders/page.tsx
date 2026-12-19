@@ -23,6 +23,7 @@ import {
   type FilterDraft,
   type MetricFilterKey,
 } from '@/lib/trader-filter-draft';
+import { openInNewTab } from '@/lib/open-new-tab';
 import { ScannerPageHeader } from './_components/scanner-page-header';
 import { ScannerToolbar } from './_components/scanner-toolbar';
 import { ScannerBottomBar } from './_components/scanner-bottom-bar';
@@ -570,7 +571,7 @@ function ScannerContent() {
                     selectable
                     selected={selected}
                     onSelect={setSelected}
-                    onView={(row) => router.push(`/${locale}/traders/${row.wallet_address}`)}
+                    onView={(row) => openInNewTab(`/${locale}/traders/${row.wallet_address}`)}
                   />
                 </div>
                 <TraderMobileList
@@ -579,7 +580,7 @@ function ScannerContent() {
                   selectable
                   selected={selected}
                   onSelect={setSelected}
-                  onView={(row) => router.push(`/${locale}/traders/${row.wallet_address}`)}
+                  onView={(row) => openInNewTab(`/${locale}/traders/${row.wallet_address}`)}
                   onAdd={
                     isAuthenticated ? (row) => openAddForAddresses([row.wallet_address]) : undefined
                   }

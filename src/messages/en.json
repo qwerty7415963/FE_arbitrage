@@ -112,6 +112,7 @@
     "note": "Note",
     "removeMember": "Remove member",
     "editMember": "Edit member",
+    "viewWallet": "View wallet {address}",
     "retry": "Retry",
     "forbidden": "You don't have permission to view this group",
     "notFound": "Group not found",

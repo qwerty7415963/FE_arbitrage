@@ -163,7 +163,7 @@ export function evaluateMaintenance(input: EvaluateMaintenanceInput): Evaluation
 
   if (!input.featuresOk) {
     return {
-      decision: { enabled: lastKnown.enabled, message: lastKnown.message },
+      decision: { enabled: false, message: '' },
       lastKnown,
       bothOk: false,
     };

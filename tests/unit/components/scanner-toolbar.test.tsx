@@ -97,4 +97,11 @@ describe('ScannerToolbar', () => {
     expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save Filter' })).toBeDisabled();
   });
+
+  it('stacks the sticky toolbar above sticky table columns', () => {
+    const { container } = renderToolbar();
+    const bar = container.firstElementChild as HTMLElement;
+    expect(bar.className).toContain('sticky');
+    expect(bar.className).toContain('z-30');
+  });
 });

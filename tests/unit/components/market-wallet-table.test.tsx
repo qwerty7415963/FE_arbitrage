@@ -13,6 +13,7 @@ const nav = vi.hoisted(() => ({
   ),
   replace: vi.fn(),
 }));
+const openWindow = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => nav.params,
@@ -61,6 +62,8 @@ function lastReplaceParams(): URLSearchParams {
 describe('MarketWalletTable date range', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    openWindow.mockReset();
+    vi.stubGlobal('open', openWindow);
     nav.params = new URLSearchParams(
       'venue=hyperliquid&from=2026-01-01T00:00:00.000Z&to=2026-01-08T00:00:00.000Z',
     );
@@ -102,6 +105,39 @@ describe('MarketWalletTable date range', () => {
     await user.click(screen.getByRole('button', { name: 'pick-range-later' }));
 
     expect(lastReplaceParams().toString()).toBe(first);
+  });
+
+  it('opens wallet detail in a new tab on row click', async () => {
+    const user = userEvent.setup();
+    vi.mocked(useMarketWallets).mockReturnValue({
+      data: {
+        data: [
+          {
+            address: '0x1111111111111111111111111111111111111111',
+            display_name: 'Smart Wallet',
+            cohort: 'whale',
+            bias: 'bullish',
+            volume: 1000,
+            trades: 10,
+            win_rate: 60,
+            realized_pnl: 100,
+            last_trade_at: null,
+          },
+        ],
+        meta: {},
+      },
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      refetch: vi.fn(),
+    } as never);
+    renderTable();
+    await user.click(screen.getByText('Smart Wallet'));
+    expect(openWindow).toHaveBeenCalledWith(
+      '/en/traders/0x1111111111111111111111111111111111111111',
+      '_blank',
+      'noopener,noreferrer',
+    );
   });
 
   it('reset writes a normalized default range to the URL', async () => {

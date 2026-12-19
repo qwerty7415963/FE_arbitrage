@@ -265,12 +265,25 @@ test.describe('Trader Bucket Detail', () => {
     await expect(page.getByText('VOLUME SPLIT (≈)')).toHaveCount(0);
   });
 
-  test('clicking wallet row navigates to wallet detail and back', async ({ page }) => {
-    await seedAuth(page);
+  test('clicking wallet row opens wallet detail in a new tab', async ({ page }) => {
+    await page.context().addInitScript(() => {
+      localStorage.setItem('access_token', 'test-token');
+      localStorage.setItem('refresh_token', 'test-refresh');
+    });
+    await page.context().route('**/api/v1/auth/me', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+        }),
+      }),
+    );
     await mockBucketDetail(page);
-    await page.route(
-      /\/api\/v1\/traders\/0x1111111111111111111111111111111111111111(\?|$)/,
-      (route) =>
+    await page
+      .context()
+      .route(/\/api\/v1\/traders\/0x1111111111111111111111111111111111111111(\?|$)/, (route) =>
         route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -294,10 +307,10 @@ test.describe('Trader Bucket Detail', () => {
             },
           }),
         }),
-    );
-    await page.route(
-      /\/api\/v1\/traders\/0x1111111111111111111111111111111111111111\/positions/,
-      (route) =>
+      );
+    await page
+      .context()
+      .route(/\/api\/v1\/traders\/0x1111111111111111111111111111111111111111\/positions/, (route) =>
         route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -306,14 +319,14 @@ test.describe('Trader Bucket Detail', () => {
             data: { summary: null, positions: [], data_status: 'ready', as_of: null },
           }),
         }),
-    );
+      );
     await page.goto('/en/traders/overview/pnl/profitable');
 
+    const pagePromise = page.context().waitForEvent('page');
     await page.getByRole('row', { name: /View wallet/i }).click();
-    await expect(page).toHaveURL(/\/en\/traders\/0x1111111111111111111111111111111111111111/);
-    await expect(page.getByRole('heading', { name: 'Trader One' })).toBeVisible();
-
-    await page.getByRole('button', { name: /Back to scanner/i }).click();
+    const detail = await pagePromise;
+    await expect(detail).toHaveURL(/\/en\/traders\/0x1111111111111111111111111111111111111111/);
+    await expect(detail.getByRole('heading', { name: 'Trader One' })).toBeVisible();
     await expect(page).toHaveURL(/\/en\/traders\/overview\/pnl\/profitable/);
   });
 });
