@@ -34,6 +34,83 @@ async function applyFilters(page: Page) {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
 }
 
+async function seedAuth(page: Page) {
+  await page.addInitScript(() => {
+    localStorage.setItem('access_token', 'test-token');
+    localStorage.setItem('refresh_token', 'test-refresh');
+  });
+  await page.route('**/api/v1/auth/me', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+      }),
+    }),
+  );
+  await page.route('**/api/v1/auth/refresh', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          access_token: 'test-token',
+          expires_at: Date.now() + 3_600_000,
+          user: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+        },
+      }),
+    }),
+  );
+}
+
+async function mockGroups(page: Page) {
+  await page.route('**/api/v1/telegram/status', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          connected: false,
+          tg_username: null,
+          locale: 'en',
+          status: 'disconnected',
+          groups_enabled: 0,
+        },
+      }),
+    }),
+  );
+  await page.route('**/api/v1/trader-groups**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [] }),
+    }),
+  );
+  await page.route('**/api/v1/trader-groups/overview**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          total_groups: 0,
+          unique_wallets: 0,
+          account_value: null,
+          unrealized_pnl: null,
+          partial: false,
+          missing_wallets: 0,
+          stale_groups: 0,
+          empty_groups: 0,
+          as_of: new Date().toISOString(),
+        },
+      }),
+    }),
+  );
+}
+
 async function mockScanner(page: Page) {
   await page.route('**/api/v1/traders/search', (route) =>
     route.fulfill({
@@ -114,13 +191,8 @@ test.describe('Keyboard', () => {
   });
 
   test('dialog traps focus and closes with Escape', async ({ page }) => {
-    await page.route('**/api/v1/trader-groups', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: [] }),
-      }),
-    );
+    await seedAuth(page);
+    await mockGroups(page);
     await page.goto('/en/groups');
     await page.getByRole('button', { name: 'Create' }).first().click();
     const dialog = page.locator('[data-slot="dialog-content"]');
@@ -163,21 +235,18 @@ test.describe('Keyboard', () => {
   test.describe('narrow viewport', () => {
     test.use({ viewport: { width: 640, height: 900 } });
 
-    test('table scrolls internally without page overflow', async ({ page }) => {
+    test('mobile list renders without page overflow', async ({ page }) => {
       await mockScanner(page);
       await page.goto('/en/traders');
       await applyFilters(page);
-      await expect(page.getByText('Smart Money')).toBeVisible();
+      await expect(
+        page.getByRole('list', { name: 'Trader Scanner' }).getByText('Smart Money'),
+      ).toBeVisible();
       const overflow = await page.evaluate(() => {
         const doc = document.scrollingElement as HTMLElement;
-        const table = document.querySelector('[data-slot="table-container"]') as HTMLElement;
-        return {
-          pageOverflow: doc.scrollWidth - doc.clientWidth,
-          tableScrollable: table.scrollWidth - table.clientWidth,
-        };
+        return { pageOverflow: doc.scrollWidth - doc.clientWidth };
       });
       expect(overflow.pageOverflow).toBeLessThanOrEqual(1);
-      expect(overflow.tableScrollable).toBeGreaterThan(0);
     });
   });
 });

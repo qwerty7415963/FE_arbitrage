@@ -31,13 +31,23 @@ const TRADER = {
 };
 
 async function expectNoViolations(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const analyze = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  let results = await analyze();
+  if (
+    results.violations.length > 0 &&
+    results.violations.every((violation) => violation.id === 'document-title')
+  ) {
+    // Next dev may transiently drop <title> while a client route transition streams.
+    await expect(page).toHaveTitle(/\S/);
+    results = await analyze();
+  }
   expect(results.violations).toEqual([]);
 }
 
 async function applyFilters(page: Page) {
   await page.getByRole('button', { name: /Filters/ }).click();
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(page.locator('[data-slot="sheet-content"]')).toBeHidden();
 }
 
 async function mockScanner(page: Page) {
@@ -46,6 +56,13 @@ async function mockScanner(page: Page) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ success: true, data: [TRADER], meta: {} }),
+    }),
+  );
+  await page.route('**/api/v1/trader-follows**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [] }),
     }),
   );
   await page.route('**/api/v1/trader-groups**', (route) =>
@@ -89,6 +106,20 @@ async function seedAuth(page: Page) {
       body: JSON.stringify({
         success: true,
         data: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+      }),
+    }),
+  );
+  await page.route('**/api/v1/auth/refresh', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          access_token: 'test-token',
+          expires_at: Date.now() + 3_600_000,
+          user: { id: 'u1', email: 't@t.com', role: 'user', status: 'active', created_at: '' },
+        },
       }),
     }),
   );
@@ -214,6 +245,31 @@ test.describe('Accessibility', () => {
   test('add-to-group modal has no violations', async ({ page }) => {
     await seedAuth(page);
     await mockScanner(page);
+    await page.route('**/api/v1/traders/0x**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            registry: {
+              wallet_address: TRADER.wallet_address,
+              venue: 'hyperliquid',
+              venue_id: null,
+              display_name: 'Smart Money',
+              discovery_source: 'leaderboard',
+              first_seen_at: '2024-01-01T00:00:00Z',
+              last_seen_at: '2024-01-02T00:00:00Z',
+              last_trade_at: '2024-01-02T00:00:00Z',
+              leaderboard_seen_at: null,
+              status: 'active',
+            },
+            metrics: TRADER,
+            period: '30D',
+          },
+        }),
+      }),
+    );
     await page.route('**/api/v1/trader-groups', (route) =>
       route.fulfill({
         status: 200,

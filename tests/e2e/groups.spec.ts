@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 
 async function seedAuth(page: Page) {
   await page.addInitScript(() => {
@@ -61,6 +61,44 @@ test.beforeEach(async ({ page }) => {
       }),
     }),
   );
+  await page.route('**/api/v1/trader-follows**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: [] }),
+    }),
+  );
+  await page.route('**/api/v1/traders/0x**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: true,
+        data: {
+          registry: {
+            wallet_address: '0x1234567890abcdef1234567890abcdef12345678',
+            venue: 'hyperliquid',
+            venue_id: null,
+            display_name: 'Smart Money',
+            discovery_source: 'leaderboard',
+            first_seen_at: '2024-01-01T00:00:00Z',
+            last_seen_at: '2024-01-02T00:00:00Z',
+            last_trade_at: '2024-01-02T00:00:00Z',
+            leaderboard_seen_at: null,
+            status: 'active',
+          },
+          metrics: {
+            wallet_address: '0x1234567890abcdef1234567890abcdef12345678',
+            venue: 'hyperliquid',
+            venue_id: null,
+            period: '30D',
+            display_name: 'Smart Money',
+          },
+          period: '30D',
+        },
+      }),
+    }),
+  );
   await page.route('**/api/v1/trader-groups**', (route) =>
     route.fulfill({
       status: 200,
@@ -93,10 +131,11 @@ test.beforeEach(async ({ page }) => {
 test.describe('Groups', () => {
   test('renders groups page title', async ({ page }) => {
     await page.goto('/en/groups');
-    await expect(page.getByRole('heading', { name: 'Groups' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Watchlist' })).toBeVisible();
   });
 
   test('renders create button', async ({ page }) => {
+    await seedAuth(page);
     await page.goto('/en/groups');
     await expect(page.getByRole('button', { name: 'Create' }).first()).toBeVisible();
   });
@@ -165,9 +204,8 @@ test.describe('Groups', () => {
     );
     await page.goto('/en/groups');
     await expect(page.getByText('Main')).toBeVisible();
-    await expect(
-      page.getByRole('row').filter({ hasText: 'Main' }).getByText('2', { exact: true }),
-    ).toBeVisible();
+    const row = page.getByRole('row').filter({ hasText: 'Main' });
+    await expect(row.getByRole('cell', { name: '2 0 followed' })).toBeVisible();
   });
 
   test('shows retry on API error', async ({ page }) => {
@@ -352,7 +390,7 @@ test.describe('Groups', () => {
           body: JSON.stringify({
             success: true,
             data: {
-              total_groups: deleted ? 0 : 1,
+              total_groups: deleted ? 0 : 2,
               unique_wallets: 0,
               account_value: null,
               unrealized_pnl: null,
@@ -876,8 +914,8 @@ test.describe('Wallet Scanner', () => {
       .getByRole('columnheader', { name: 'PnL' })
       .getByRole('button', { name: 'PnL' })
       .click();
-    await expect.poll(() => bodies.length).toBe(3);
-    expect(bodies[2]).toMatchObject({ sort_by: 'pnl', sort_direction: 'asc' });
+    await expect.poll(() => bodies[bodies.length - 1]?.sort_direction).toBe('asc');
+    expect(bodies[bodies.length - 1]).toMatchObject({ sort_by: 'pnl', sort_direction: 'asc' });
   });
 
   test('numbered pagination replaces rows without duplicates', async ({ page }) => {
@@ -1204,6 +1242,47 @@ test.describe('Trader Detail', () => {
     period: '30D',
   };
 
+  function mockDetailRoute(
+    target: Page | BrowserContext,
+    data: unknown,
+    onDetail?: (period: string | null) => void,
+  ) {
+    return target.route('**/api/v1/traders/0x**', (route) => {
+      const url = new URL(route.request().url());
+      if (url.pathname.endsWith('/positions')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: true,
+            data: {
+              summary: { account_value: 0, total_ntl_pos: 0, total_margin_used: 0, as_of: null },
+              positions: [],
+              data_status: 'ready',
+              as_of: null,
+            },
+          }),
+        });
+      }
+      if (url.pathname.endsWith('/balances')) {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: true,
+            data: { balances: [], data_status: 'ready', as_of: null },
+          }),
+        });
+      }
+      onDetail?.(url.searchParams.get('period'));
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data }),
+      });
+    });
+  }
+
   test('opens detail from row and returns with filters preserved', async ({ page }) => {
     await seedAuth(page);
     await page.route('**/api/v1/traders/search', (route) =>
@@ -1246,13 +1325,7 @@ test.describe('Trader Detail', () => {
         }),
       }),
     );
-    await page.route('**/api/v1/traders/0x*', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: mockDetail }),
-      }),
-    );
+    await mockDetailRoute(page, mockDetail);
     await page.route('**/api/v1/trader-groups**', (route) =>
       route.fulfill({
         status: 200,
@@ -1265,13 +1338,88 @@ test.describe('Trader Detail', () => {
     await page.getByLabel('ROI from (%)').fill('25');
     await page.getByRole('button', { name: 'Apply', exact: true }).click();
     await expect(page.getByText('Smart Money')).toBeVisible();
-    await page.getByRole('button', { name: 'View', exact: true }).click();
-    await expect(page).toHaveURL(/\/traders\/0x[0-9a-f]+/i, { timeout: 15000 });
-    await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
-    await expect(page.getByRole('img', { name: 'Leaderboard' })).toBeVisible();
-    await page.getByRole('button', { name: 'Back to scanner' }).click();
-    await expect(page).toHaveURL(/\/traders(\?|$)/);
-    await expect(page).toHaveURL(/roi_min=25/);
+    const ctx = page.context();
+    const fulfill = (data: unknown) => ({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data }),
+    });
+    const user = {
+      id: 'u1',
+      email: 't@t.com',
+      role: 'user',
+      status: 'active',
+      created_at: '',
+    };
+    const trader = {
+      wallet_address: '0x1234567890abcdef1234567890abcdef12345678',
+      venue: 'hyperliquid',
+      venue_id: null,
+      period: '30D',
+      display_name: 'Smart Money',
+      pnl: 5000,
+      realized_pnl: 5000,
+      roi: 25,
+      win_rate: 70,
+      volume: 100000,
+      trade_count: 50,
+      profit_factor: 2.1,
+      max_drawdown_pct: null,
+      long_count: 30,
+      long_wins: 24,
+      short_count: 20,
+      short_wins: 10,
+      gross_profit: null,
+      gross_loss: null,
+      avg_trade_pnl: null,
+      avg_holding_time_sec: null,
+      last_trade_at: '2024-01-02T00:00:00Z',
+      data_status: 'ready',
+      is_partial: false,
+      metrics_as_of: '2024-01-02T01:00:00Z',
+      calculation_version: 1,
+    };
+    await ctx.route('**/api/v1/auth/me', (route) => route.fulfill(fulfill(user)));
+    await ctx.route('**/api/v1/auth/refresh', (route) =>
+      route.fulfill(
+        fulfill({ access_token: 'test-token', expires_at: Date.now() + 3_600_000, user }),
+      ),
+    );
+    await ctx.route('**/api/v1/trader-follows**', (route) => route.fulfill(fulfill([])));
+    await ctx.route('**/api/v1/trader-groups**', (route) => route.fulfill(fulfill([])));
+    await ctx.route('**/api/v1/telegram/status', (route) =>
+      route.fulfill(
+        fulfill({
+          connected: false,
+          tg_username: null,
+          locale: 'en',
+          status: 'disconnected',
+          groups_enabled: 0,
+        }),
+      ),
+    );
+    await ctx.route('**/api/v1/public/features', (route) =>
+      route.fulfill(fulfill({ copy_trade_enabled: true })),
+    );
+    await ctx.route('**/api/v1/traders/search', (route) =>
+      route.fulfill({ ...fulfill([trader]), contentType: 'application/json' }),
+    );
+    await mockDetailRoute(ctx, mockDetail);
+    const [detail] = await Promise.all([
+      ctx.waitForEvent('page'),
+      page
+        .getByRole('row')
+        .filter({ hasText: 'Smart Money' })
+        .getByText('Smart Money', { exact: true })
+        .click(),
+    ]);
+    await expect(detail).toHaveURL(/\/traders\/0x[0-9a-f]+/i, { timeout: 15000 });
+    await expect(detail.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
+    await expect(detail.getByRole('img', { name: 'Leaderboard' })).toBeVisible();
+    await detail.getByRole('button', { name: 'Back to scanner' }).click();
+    await expect(detail).toHaveURL(/\/traders(\?|$)/);
+    await expect(detail.getByText('Smart Money')).toBeVisible();
+    await detail.close();
     await openFilters(page);
     await expect(page.getByLabel('ROI from (%)')).toHaveValue('25');
     await expect(page.getByText('0x1234...5678')).toBeVisible();
@@ -1279,14 +1427,7 @@ test.describe('Trader Detail', () => {
 
   test('detail period tabs refetch with the new period', async ({ page }) => {
     const periods: (string | null)[] = [];
-    await page.route('**/api/v1/traders/0x*', (route) => {
-      periods.push(new URL(route.request().url()).searchParams.get('period'));
-      return route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: mockDetail }),
-      });
-    });
+    await mockDetailRoute(page, mockDetail, (period) => periods.push(period));
     await page.goto('/en/traders/0x1234567890abcdef1234567890abcdef12345678');
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
     await page.getByRole('button', { name: '7D' }).click();
@@ -1308,15 +1449,35 @@ test.describe('Trader Detail', () => {
     await expect(page.getByText('Trader not found')).toBeVisible();
   });
 
-  test('detail add-to-group supports inline group creation', async ({ page }) => {
+  test('detail follow supports inline group creation', async ({ page }) => {
     await seedAuth(page);
-    await page.route('**/api/v1/traders/0x*', (route) =>
-      route.fulfill({
+    await mockDetailRoute(page, mockDetail);
+    let followBody: Record<string, unknown> | null = null;
+    await page.route('**/api/v1/trader-follows/hyperliquid/0x**', (route) => {
+      const req = route.request();
+      if (req.method() === 'GET') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: true,
+            data: {
+              is_followed: false,
+              notify_enabled: false,
+              alias: null,
+              display_name: 'Smart Money',
+              in_groups: [],
+            },
+          }),
+        });
+      }
+      followBody = JSON.parse(req.postData() || '{}');
+      return route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: mockDetail }),
-      }),
-    );
+        body: JSON.stringify({ success: true, data: { followed: 1, skipped: 0 } }),
+      });
+    });
     await page.route('**/api/v1/trader-groups**', (route) => {
       if (route.request().method() === 'POST') {
         return route.fulfill({
@@ -1334,44 +1495,23 @@ test.describe('Trader Detail', () => {
         body: JSON.stringify({ success: true, data: [] }),
       });
     });
-    await page.route('**/api/v1/trader-groups/g9/members', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: { added: 1 } }),
-      }),
-    );
     await page.goto('/en/traders/0x1234567890abcdef1234567890abcdef12345678');
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
-    await page.getByRole('button', { name: 'Add to group' }).click();
-    await expect(page.getByText('Add wallets to group')).toBeVisible();
-    await page.getByPlaceholder('e.g. Main watchlist').fill('Fresh');
-    await page
-      .locator('[data-slot="dialog-content"]')
-      .getByRole('button', { name: 'Create' })
-      .click();
-    await expect(page.locator('[data-slot="dialog-content"]').getByText('Fresh')).toBeVisible();
-    await page
-      .locator('[data-slot="dialog-content"]')
-      .getByRole('button', { name: 'Add 1' })
-      .click();
-    await expect(page.locator('[data-slot="dialog-content"]').getByText('Added 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Follow', exact: true }).click();
+    const dialog = page.locator('[data-slot="dialog-content"]');
+    await expect(dialog.getByText('Choose a group')).toBeVisible();
+    await dialog.getByPlaceholder('New group name').fill('Fresh');
+    await dialog.getByRole('button', { name: 'Create new group' }).click();
+    await expect.poll(() => followBody).not.toBeNull();
+    expect(followBody).toMatchObject({ group_id: 'g9' });
+    await expect(dialog).not.toBeVisible();
   });
 
   test('error detail stays inspectable (live: no stale state)', async ({ page }) => {
-    await page.route('**/api/v1/traders/0x*', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            ...mockDetail,
-            metrics: { ...mockDetail.metrics, data_status: 'error', is_partial: true },
-          },
-        }),
-      }),
-    );
+    await mockDetailRoute(page, {
+      ...mockDetail,
+      metrics: { ...mockDetail.metrics, data_status: 'error', is_partial: true },
+    });
     await page.goto('/en/traders/0x1234567890abcdef1234567890abcdef12345678');
     await expect(page.getByRole('heading', { name: 'Smart Money' })).toBeVisible();
     await expect(page.getByText(/Stale/)).toHaveCount(0);

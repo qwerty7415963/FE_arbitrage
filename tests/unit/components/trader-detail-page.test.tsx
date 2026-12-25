@@ -278,8 +278,18 @@ describe('TraderDetailPage (contract v1.2 live, no sync)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument());
   });
 
+  it('pushes the scanner when opened in a fresh tab (no history)', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Smart Money' });
+    await user.click(screen.getByRole('button', { name: 'Back to scanner' }));
+    expect(nav.push).toHaveBeenCalledWith('/en/traders');
+    expect(nav.back).not.toHaveBeenCalled();
+  });
+
   it('goes back and follows the wallet', async () => {
     const user = userEvent.setup();
+    window.history.pushState({}, '', '/en/traders/0x1234567890abcdef1234567890abcdef12345678');
     renderPage();
     await screen.findByRole('heading', { name: 'Smart Money' });
     await user.click(screen.getByRole('button', { name: 'Back to scanner' }));

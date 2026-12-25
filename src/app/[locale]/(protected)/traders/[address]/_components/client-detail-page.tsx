@@ -109,8 +109,10 @@ export default function ClientDetailPage({
     const lastScan = readLastScan();
     if (lastScan) {
       router.push(`/${params.locale}/traders?${lastScan}`);
-    } else {
+    } else if (typeof window !== 'undefined' && window.history.length > 1) {
       router.back();
+    } else {
+      router.push(`/${params.locale}/traders`);
     }
   }
 

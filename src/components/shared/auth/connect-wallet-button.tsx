@@ -28,11 +28,9 @@ export function ConnectWalletButton() {
   if (isAuthenticated) {
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger render={<div />} nativeButton={false}>
-          <Button variant="outline" className="gap-2">
-            <div className="bg-success h-2 w-2 rounded-full" />
-            {address ? formatAddress(address) : user?.email || t('account')}
-          </Button>
+        <DropdownMenuTrigger render={<Button variant="outline" className="gap-2" />}>
+          <span className="bg-success inline-block h-2 w-2 rounded-full" />
+          {address ? formatAddress(address) : user?.email || t('account')}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem

@@ -122,13 +122,17 @@ export function GroupsTable({
                   {formatUsd(row.volume) ?? '—'}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
-                  <a
-                    href={`/groups/${row.id}?tab=positions`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="hover:underline"
-                  >
-                    {row.open_positions}
-                  </a>
+                  {row.open_positions != null ? (
+                    <a
+                      href={`/groups/${row.id}?tab=positions`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="hover:underline"
+                    >
+                      {row.open_positions}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatPercent(

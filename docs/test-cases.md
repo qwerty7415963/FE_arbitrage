@@ -1357,3 +1357,11 @@ Workspace grid + trading tabs panel: unit + E2E.
 ### Notes
 
 - Playwright run: 9 passed.
+
+## E2E regression fixes - 2026-12-26
+
+- `accessibility.spec.ts`: seedAuth now mocks `/api/v1/auth/refresh` (auth initialize always refreshes); `mockScanner` mocks `trader-follows/keys`; add-to-group test seeds auth + mocks trader detail prefetch (`/api/v1/traders/0x**`); `expectNoViolations` retries once on transient Next dev `document-title`; `applyFilters` waits for the sheet to close before axe runs.
+- `keyboard.spec.ts`: dialog test seeds auth + groups/telegram mocks; narrow-viewport case asserts the 640px mobile list with no page overflow (table shows at `lg`).
+- Product a11y/UX fixes: `ConnectWalletButton` (authenticated) now renders the dropdown trigger as the `Button` itself (no nested interactive control); `GroupsTable` renders `—` instead of an empty link when `open_positions` is missing; wallet detail `Back to scanner` falls back to `/${locale}/traders` when opened in a new tab (no history / no session scan).
+- `groups.spec.ts`: updated stale expectations to current UI (Watchlist title, auth-gated create, wallet cell with `0 followed`, last-group delete guard, path-aware detail mocks, clickable table row opening a new tab, follow dialog inline group creation).
+- Verified: accessibility + keyboard 14/14, groups 39/39, strategy-workspace 9/9.
