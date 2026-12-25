@@ -39,6 +39,7 @@ function buildCsp(nonce: string): string {
   const scriptSrc = [
     "'self'",
     `'nonce-${nonce}'`,
+    "'wasm-unsafe-eval'",
     'https://challenges.cloudflare.com',
     ...(isDev ? ["'unsafe-eval'"] : []),
   ].join(' ');

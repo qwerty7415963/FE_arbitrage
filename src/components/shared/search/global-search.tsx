@@ -14,7 +14,14 @@ export interface GlobalSearchProps {
 
 export function GlobalSearch({ className }: GlobalSearchProps) {
   const t = useTranslations('search');
+  const tc = useTranslations('common');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [isMac, setIsMac] = useState(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsMac(/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  }, []);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -29,20 +36,37 @@ export function GlobalSearch({ className }: GlobalSearchProps) {
 
   return (
     <div className={cn('contents', className)}>
-      <div className="hidden w-full max-w-md lg:block">
-        <SearchPanel variant="inline" />
-      </div>
-
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
-        className="lg:hidden"
+        className="min-[1440px]:hidden"
         aria-label={t('open')}
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
         onClick={() => setDialogOpen(true)}
       >
-        <SearchIcon className="h-4 w-4" />
+        <SearchIcon className="h-4 w-4" aria-hidden />
       </Button>
+
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={() => setDialogOpen(true)}
+        className="border-border text-text-muted hover:bg-interactive-hover hover:text-foreground focus-visible:ring-focus-ring hidden h-9 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none min-[1440px]:inline-flex"
+      >
+        <SearchIcon aria-hidden className="size-4" />
+        <span>{tc('search')}</span>
+        <span aria-hidden className="ml-3 flex items-center gap-1">
+          <kbd className="bg-surface-secondary border-border flex h-5 min-w-5 items-center justify-center rounded border px-1 font-sans text-[11px] leading-none font-medium">
+            {isMac ? '⌘' : 'Ctrl'}
+          </kbd>
+          <kbd className="bg-surface-secondary border-border flex h-5 min-w-5 items-center justify-center rounded border px-1 font-sans text-[11px] leading-none font-medium">
+            K
+          </kbd>
+        </span>
+      </button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="gap-0 p-3 sm:max-w-xl" showCloseButton>

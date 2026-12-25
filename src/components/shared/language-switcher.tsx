@@ -28,7 +28,7 @@ export function LanguageSwitcher() {
     document.cookie = `NEXT_LOCALE=${newLocale}; path=/; max-age=31536000; SameSite=Lax`;
     router.replace(href, { locale: newLocale });
     if (isAuthenticated) {
-      void apiClient('/v1/telegram/settings', {
+      void apiClient('/api/v1/telegram/settings', {
         method: 'PATCH',
         body: JSON.stringify({ locale: newLocale }),
       }).catch(() => {});

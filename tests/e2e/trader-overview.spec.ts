@@ -109,7 +109,7 @@ test.describe('Trader Overview', () => {
     expect(urls.every((url) => !url.includes('period='))).toBe(true);
   });
 
-  test('navigates to scanner via sidebar', async ({ page }) => {
+  test('navigates to scanner via top navigation', async ({ page }) => {
     await seedAuth(page);
     await page.route('**/api/v1/traders/overview**', (route) =>
       route.fulfill({
@@ -125,9 +125,34 @@ test.describe('Trader Overview', () => {
         body: JSON.stringify({ success: true, data: [], meta: {} }),
       }),
     );
+    await page.route('**/api/v1/trader-follows**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: [] }),
+      }),
+    );
+    await page.route('**/api/v1/trader-groups**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: [] }),
+      }),
+    );
     await page.goto('/en/traders/overview');
+    await expect(page.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     await page.getByRole('link', { name: 'Trader Scanner' }).click();
     await expect(page).toHaveURL(/\/traders$/);
+    await expect(page.getByRole('link', { name: 'Trader Scanner' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(page.getByRole('link', { name: 'Overview', exact: true })).not.toHaveAttribute(
+      'aria-current',
+    );
   });
 
   test('no console errors', async ({ page }) => {

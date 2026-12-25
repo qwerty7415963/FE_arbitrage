@@ -601,7 +601,9 @@ test.describe('Copy trade', () => {
     await page.goto('/en/copy-trade');
     await expect(page.getByRole('heading', { name: 'Copy trading is disabled' })).toBeVisible();
     await expect(page.getByText('No paper accounts yet')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Copy trade' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'More' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Copy trade' })).toHaveCount(0);
+    await expect(page.getByRole('menuitem')).toHaveCount(2);
     expect(copyRequests).toBe(0);
   });
 });

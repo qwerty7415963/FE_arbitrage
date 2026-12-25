@@ -109,6 +109,15 @@ describe('proxy security headers', () => {
     expect(tokens).toContain('wss:');
   });
 
+  it('allows wasm compilation in production CSP', async () => {
+    const proxy = await loadProxy('production');
+    const request = makeRequest();
+    const response = (await proxy(request as never)) as unknown as { headers: Headers };
+
+    const csp = response.headers.get('Content-Security-Policy') ?? '';
+    expect(csp).toContain("'wasm-unsafe-eval'");
+  });
+
   it('runs intl middleware and CSP for normal requests when maintenance is off', async () => {
     const proxy = await loadProxy('development');
     const request = makeRequest('/vi/traders');

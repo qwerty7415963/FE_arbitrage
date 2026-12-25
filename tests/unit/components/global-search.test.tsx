@@ -264,4 +264,19 @@ describe('GlobalSearch', () => {
       within(dialog).getByPlaceholderText('Search wallets and markets...'),
     ).toBeInTheDocument();
   });
+
+  it('does not render an inline search input before opening the dialog', () => {
+    renderGlobalSearch();
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('opens the search dialog from the labelled desktop trigger', async () => {
+    renderGlobalSearch();
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByPlaceholderText('Search wallets and markets...'),
+    ).toBeInTheDocument();
+  });
 });

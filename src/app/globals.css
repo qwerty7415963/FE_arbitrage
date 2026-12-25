@@ -3,9 +3,9 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-@source not "./docs";
-@source not "./test-results";
-@source not "./playwright-report";
+@source not './docs';
+@source not './test-results';
+@source not './playwright-report';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -134,88 +134,88 @@
 :root {
   color-scheme: light;
 
-  --background: #F3F5EF;
+  --background: #f3f5ef;
   --foreground: #141812;
-  --surface: #FAFBF7;
-  --surface-secondary: #F0F2EA;
-  --surface-tertiary: #E9ECE2;
-  --elevated: #FFFFFF;
+  --surface: #fafbf7;
+  --surface-secondary: #f0f2ea;
+  --surface-tertiary: #e9ece2;
+  --elevated: #ffffff;
   --overlay: rgba(20, 24, 18, 0.32);
-  --border: #D5DACB;
-  --border-subtle: #E2E6DB;
-  --border-strong: #828D76;
+  --border: #d5dacb;
+  --border-subtle: #e2e6db;
+  --border-strong: #828d76;
 
   --text-primary: #141812;
-  --text-secondary: #3D453A;
-  --text-muted: #5E685A;
-  --text-disabled: #8B9386;
-  --text-inverse: #F7F9F3;
+  --text-secondary: #3d453a;
+  --text-muted: #5e685a;
+  --text-disabled: #8b9386;
+  --text-inverse: #f7f9f3;
 
-  --primary: #B7E85A;
-  --primary-hover: #C6F26E;
-  --primary-active: #A9DB4A;
-  --primary-subtle: #EDF6D6;
+  --primary: #b7e85a;
+  --primary-hover: #c6f26e;
+  --primary-active: #a9db4a;
+  --primary-subtle: #edf6d6;
   --primary-foreground: #101210;
-  --primary-text: #4F6B12;
-  --primary-border: #5F7D18;
-  --accent: #177A6B;
-  --accent-subtle: #E0F0EA;
-  --accent-foreground: #F7F9F3;
+  --primary-text: #4f6b12;
+  --primary-border: #5f7d18;
+  --accent: #177a6b;
+  --accent-subtle: #e0f0ea;
+  --accent-foreground: #f7f9f3;
 
-  --interactive-hover: #EDF0E7;
-  --interactive-active: #E3E8D9;
-  --focus-ring: #4F6B12;
-  --selection: #E3F2C4;
-  --disabled-background: #E9ECE2;
-  --disabled-foreground: #8B9386;
+  --interactive-hover: #edf0e7;
+  --interactive-active: #e3e8d9;
+  --focus-ring: #4f6b12;
+  --selection: #e3f2c4;
+  --disabled-background: #e9ece2;
+  --disabled-foreground: #8b9386;
 
-  --success: #177A4D;
-  --success-subtle: #E3F2E9;
-  --warning: #8A6A12;
-  --warning-subtle: #F6EED6;
-  --danger: #C43D3D;
-  --danger-subtle: #F7E3E2;
-  --info: #2F6FA3;
-  --info-subtle: #E3EEF7;
+  --success: #177a4d;
+  --success-subtle: #e3f2e9;
+  --warning: #8a6a12;
+  --warning-subtle: #f6eed6;
+  --danger: #c43d3d;
+  --danger-subtle: #f7e3e2;
+  --info: #2f6fa3;
+  --info-subtle: #e3eef7;
 
-  --financial-positive: #177A4D;
-  --financial-positive-subtle: #E3F2E9;
-  --financial-negative: #C43D3D;
-  --financial-negative-subtle: #F7E3E2;
-  --financial-neutral: #5E685A;
-  --direction-long: #177A4D;
-  --direction-short: #B85C50;
-  --trade-buy: #177A4D;
-  --trade-sell: #C43D3D;
-  --funding-positive: #177A4D;
-  --funding-negative: #C43D3D;
-  --position-active: #4F6B12;
-  --position-inactive: #5E685A;
-  --wallet-ready: #177A4D;
-  --wallet-syncing: #2F6FA3;
-  --wallet-stale: #8A6A12;
-  --wallet-error: #C43D3D;
-  --alert-critical: #C43D3D;
-  --alert-warning: #8A6A12;
-  --alert-info: #2F6FA3;
-  --alert-success: #177A4D;
+  --financial-positive: #177a4d;
+  --financial-positive-subtle: #e3f2e9;
+  --financial-negative: #c43d3d;
+  --financial-negative-subtle: #f7e3e2;
+  --financial-neutral: #5e685a;
+  --direction-long: #177a4d;
+  --direction-short: #b85c50;
+  --trade-buy: #177a4d;
+  --trade-sell: #c43d3d;
+  --funding-positive: #177a4d;
+  --funding-negative: #c43d3d;
+  --position-active: #4f6b12;
+  --position-inactive: #5e685a;
+  --wallet-ready: #177a4d;
+  --wallet-syncing: #2f6fa3;
+  --wallet-stale: #8a6a12;
+  --wallet-error: #c43d3d;
+  --alert-critical: #c43d3d;
+  --alert-warning: #8a6a12;
+  --alert-info: #2f6fa3;
+  --alert-success: #177a4d;
 
-  --chart-1: #4F6B12;
-  --chart-2: #2F6FA3;
-  --chart-3: #8A6A12;
-  --chart-4: #6B4FA1;
-  --chart-5: #1E8E5A;
-  --chart-6: #B03A3A;
-  --chart-7: #177A6B;
-  --chart-8: #6F7868;
+  --chart-1: #4f6b12;
+  --chart-2: #2f6fa3;
+  --chart-3: #8a6a12;
+  --chart-4: #6b4fa1;
+  --chart-5: #1e8e5a;
+  --chart-6: #b03a3a;
+  --chart-7: #177a6b;
+  --chart-8: #6f7868;
 
   --chart-grid: rgba(94, 104, 90, 0.18);
-  --chart-axis: #5E685A;
-  --chart-crosshair: #5E685A;
-  --chart-tooltip-bg: #FFFFFF;
-  --chart-tooltip-border: #D5DACB;
+  --chart-axis: #5e685a;
+  --chart-crosshair: #5e685a;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #d5dacb;
   --chart-tooltip-text: #141812;
-  --chart-inactive: #B8C1AC;
+  --chart-inactive: #b8c1ac;
   --chart-selected: #141812;
   --chart-positive-area: rgba(23, 122, 77, 0.12);
   --chart-negative-area: rgba(196, 61, 61, 0.12);
@@ -271,88 +271,88 @@
   color-scheme: dark;
 
   --background: #101210;
-  --foreground: #F0F3EB;
-  --surface: #191D19;
-  --surface-secondary: #1E231E;
+  --foreground: #f0f3eb;
+  --surface: #191d19;
+  --surface-secondary: #1e231e;
   --surface-tertiary: #232923;
-  --elevated: #242A24;
+  --elevated: #242a24;
   --overlay: rgba(8, 10, 8, 0.64);
-  --border: #343D32;
-  --border-subtle: #29312A;
-  --border-strong: #66755E;
+  --border: #343d32;
+  --border-subtle: #29312a;
+  --border-strong: #66755e;
 
-  --text-primary: #F0F3EB;
-  --text-secondary: #C2C9BA;
-  --text-muted: #929A8D;
-  --text-disabled: #6A7266;
+  --text-primary: #f0f3eb;
+  --text-secondary: #c2c9ba;
+  --text-muted: #929a8d;
+  --text-disabled: #6a7266;
   --text-inverse: #101210;
 
-  --primary: #C1F36B;
-  --primary-hover: #D3FA86;
-  --primary-active: #AEE25C;
-  --primary-subtle: #2A331F;
+  --primary: #c1f36b;
+  --primary-hover: #d3fa86;
+  --primary-active: #aee25c;
+  --primary-subtle: #2a331f;
   --primary-foreground: #101210;
-  --primary-text: #C1F36B;
-  --primary-border: #66755E;
-  --accent: #8FD9C4;
-  --accent-subtle: #1B2B27;
+  --primary-text: #c1f36b;
+  --primary-border: #66755e;
+  --accent: #8fd9c4;
+  --accent-subtle: #1b2b27;
   --accent-foreground: #101210;
 
-  --interactive-hover: #232A22;
-  --interactive-active: #2C352A;
-  --focus-ring: #C1F36B;
-  --selection: #3A4A2A;
-  --disabled-background: #1E231E;
-  --disabled-foreground: #6A7266;
+  --interactive-hover: #232a22;
+  --interactive-active: #2c352a;
+  --focus-ring: #c1f36b;
+  --selection: #3a4a2a;
+  --disabled-background: #1e231e;
+  --disabled-foreground: #6a7266;
 
-  --success: #6DCE91;
-  --success-subtle: #1B2E22;
-  --warning: #E8C15A;
-  --warning-subtle: #332B17;
-  --danger: #F07878;
-  --danger-subtle: #3A1F1F;
-  --info: #7FB3D9;
-  --info-subtle: #1B2933;
+  --success: #6dce91;
+  --success-subtle: #1b2e22;
+  --warning: #e8c15a;
+  --warning-subtle: #332b17;
+  --danger: #f07878;
+  --danger-subtle: #3a1f1f;
+  --info: #7fb3d9;
+  --info-subtle: #1b2933;
 
-  --financial-positive: #6DCE91;
-  --financial-positive-subtle: #1B2E22;
-  --financial-negative: #F07878;
-  --financial-negative-subtle: #3A1F1F;
-  --financial-neutral: #929A8D;
-  --direction-long: #6DCE91;
-  --direction-short: #E88C7D;
-  --trade-buy: #6DCE91;
-  --trade-sell: #F07878;
-  --funding-positive: #6DCE91;
-  --funding-negative: #F07878;
-  --position-active: #C1F36B;
-  --position-inactive: #929A8D;
-  --wallet-ready: #6DCE91;
-  --wallet-syncing: #7FB3D9;
-  --wallet-stale: #E8C15A;
-  --wallet-error: #F07878;
-  --alert-critical: #F07878;
-  --alert-warning: #E8C15A;
-  --alert-info: #7FB3D9;
-  --alert-success: #6DCE91;
+  --financial-positive: #6dce91;
+  --financial-positive-subtle: #1b2e22;
+  --financial-negative: #f07878;
+  --financial-negative-subtle: #3a1f1f;
+  --financial-neutral: #929a8d;
+  --direction-long: #6dce91;
+  --direction-short: #e88c7d;
+  --trade-buy: #6dce91;
+  --trade-sell: #f07878;
+  --funding-positive: #6dce91;
+  --funding-negative: #f07878;
+  --position-active: #c1f36b;
+  --position-inactive: #929a8d;
+  --wallet-ready: #6dce91;
+  --wallet-syncing: #7fb3d9;
+  --wallet-stale: #e8c15a;
+  --wallet-error: #f07878;
+  --alert-critical: #f07878;
+  --alert-warning: #e8c15a;
+  --alert-info: #7fb3d9;
+  --alert-success: #6dce91;
 
-  --chart-1: #C1F36B;
-  --chart-2: #7FB3D9;
-  --chart-3: #E8C15A;
-  --chart-4: #C9A7EB;
-  --chart-5: #6DCE91;
-  --chart-6: #F49C9C;
-  --chart-7: #8FD9C4;
-  --chart-8: #B8B8B8;
+  --chart-1: #c1f36b;
+  --chart-2: #7fb3d9;
+  --chart-3: #e8c15a;
+  --chart-4: #c9a7eb;
+  --chart-5: #6dce91;
+  --chart-6: #f49c9c;
+  --chart-7: #8fd9c4;
+  --chart-8: #b8b8b8;
 
   --chart-grid: rgba(148, 160, 141, 0.16);
-  --chart-axis: #929A8D;
-  --chart-crosshair: #929A8D;
-  --chart-tooltip-bg: #242A24;
-  --chart-tooltip-border: #343D32;
-  --chart-tooltip-text: #F0F3EB;
-  --chart-inactive: #4F5C48;
-  --chart-selected: #F0F3EB;
+  --chart-axis: #929a8d;
+  --chart-crosshair: #929a8d;
+  --chart-tooltip-bg: #242a24;
+  --chart-tooltip-border: #343d32;
+  --chart-tooltip-text: #f0f3eb;
+  --chart-inactive: #4f5c48;
+  --chart-selected: #f0f3eb;
   --chart-positive-area: rgba(109, 206, 145, 0.18);
   --chart-negative-area: rgba(240, 120, 120, 0.18);
   --chart-volume: rgba(193, 243, 107, 0.24);
@@ -508,4 +508,89 @@ html {
 .preserve-control-size button svg {
   width: 16px;
   height: 16px;
+}
+/* Strategy workspace grid */
+.workspace-grid .react-grid-item.react-grid-placeholder {
+  background: var(--primary-subtle);
+  border: 1px dashed var(--primary-border);
+  border-radius: 0.75rem;
+  opacity: 1;
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle {
+  background: none;
+  background-image: none;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle::after {
+  content: '';
+  position: absolute;
+  background: var(--border-strong);
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-se::after,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-sw::after,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-ne::after,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-nw::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-e::after,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-w::after {
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-n::after,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-s::after {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.workspace-grid .react-grid-item:hover > .react-resizable-handle,
+.workspace-grid .react-grid-item:focus-within > .react-resizable-handle,
+.workspace-grid .react-grid-item.resizing > .react-resizable-handle {
+  opacity: 1;
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-w,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-e {
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 24px;
+}
+
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-n,
+.workspace-grid .react-grid-item > .react-resizable-handle.react-resizable-handle-s {
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 8px;
+}
+
+.workspace-grid .react-grid-item.react-draggable-dragging {
+  z-index: 30;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.workspace-grid .react-grid-item {
+  transition:
+    transform 200ms ease,
+    width 200ms ease,
+    height 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-grid .react-grid-item {
+    transition: none;
+  }
 }

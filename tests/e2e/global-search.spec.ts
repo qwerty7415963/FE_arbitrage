@@ -81,26 +81,35 @@ async function prepare(page: Page) {
 
 async function gotoScanner(page: Page) {
   await page.goto('/en/traders');
-  await expect(page.getByPlaceholder(PLACEHOLDER)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open search' })).toBeVisible();
+}
+
+async function openSearchDialog(page: Page) {
+  await page.getByRole('button', { name: 'Open search' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 test.describe('Global search', () => {
-  test('inline search redirects a wallet with its venue and keeps it recent', async ({ page }) => {
+  test('dialog search redirects a wallet with its venue and keeps it recent', async ({ page }) => {
     await prepare(page);
     await gotoScanner(page);
 
-    const input = page.getByPlaceholder(PLACEHOLDER);
+    const dialog = await openSearchDialog(page);
+    const input = dialog.getByPlaceholder(PLACEHOLDER);
     await input.fill('smart');
-    await expect(page.getByText('Wallets')).toBeVisible();
-    await expect(page.getByText('Markets')).toBeVisible();
+    await expect(dialog.getByText('Wallets')).toBeVisible();
+    await expect(dialog.getByText('Markets')).toBeVisible();
 
-    await page.getByRole('option', { name: /Smart Money/ }).click();
+    await dialog.getByRole('option', { name: /Smart Money/ }).click();
     await expect(page).toHaveURL(`/en/traders/${wallet.address}?venue=${wallet.venue}`);
 
     await gotoScanner(page);
-    await page.getByPlaceholder(PLACEHOLDER).focus();
-    await expect(page.getByText('Recent searches')).toBeVisible();
-    await expect(page.getByText('Smart Money').first()).toBeVisible();
+    const reopened = await openSearchDialog(page);
+    await reopened.getByPlaceholder(PLACEHOLDER).focus();
+    await expect(reopened.getByText('Recent searches')).toBeVisible();
+    await expect(reopened.getByText('Smart Money').first()).toBeVisible();
 
     const stored = await page.evaluate(() =>
       window.localStorage.getItem('hyperscan.recent-searches.v1'),
@@ -128,12 +137,13 @@ test.describe('Global search', () => {
     await prepare(page);
     await gotoScanner(page);
 
-    const input = page.getByPlaceholder(PLACEHOLDER);
+    const dialog = await openSearchDialog(page);
+    const input = dialog.getByPlaceholder(PLACEHOLDER);
     await input.fill('zzz');
-    await expect(page.getByText('No results for "zzz"').last()).toBeVisible();
+    await expect(dialog.getByText('No results for "zzz"').last()).toBeVisible();
 
     await input.fill('err');
-    await expect(page.getByText('Search failed. Please try again.').last()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(dialog.getByText('Search failed. Please try again.').last()).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Retry' })).toBeVisible();
   });
 });

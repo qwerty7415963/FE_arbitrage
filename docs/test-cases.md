@@ -1033,7 +1033,7 @@ reviewing diffs â€” never blindly.
 | ---------------------------------- | ----------------------------------------------------------------------------- | ----- |
 | `lib/recent-searches.ts`           | `tests/unit/lib/recent-searches.test.ts`                                      | 5     |
 | `services/search.ts`               | `tests/unit/services/search.test.ts`                                          | 3     |
-| `components/shared/search/*`       | `tests/unit/components/global-search.test.tsx`                                | 8     |
+| `components/shared/search/*`       | `tests/unit/components/global-search.test.tsx`                                | 10    |
 | Wallet detail venue propagation    | `tests/unit/components/trader-detail-page.test.tsx`, `wallet-tabs.test.tsx`   | +2    |
 | Wallet tab hooks venue propagation | `tests/unit/hooks/wallet-tab-hooks.test.tsx`, `use-trader-positions.test.tsx` | +3    |
 
@@ -1046,18 +1046,19 @@ reviewing diffs â€” never blindly.
 
 ### E2E cases (`tests/e2e/global-search.spec.ts`)
 
-| #         | Case                                   | Expected                                                        |
-| --------- | -------------------------------------- | --------------------------------------------------------------- |
-| GS-E2E-01 | Inline search wallet result            | `/en/traders/{address}?venue=hyperliquid`                       |
-| GS-E2E-02 | Recent search persists after reload    | Recent label visible with stored `hyperscan.recent-searches.v1` |
-| GS-E2E-03 | Ctrl/Cmd+K opens dialog, select market | `/en/traders/markets/BTC?venue=hyperliquid`                     |
-| GS-E2E-04 | Empty query result                     | `No results for "zzz"`                                          |
-| GS-E2E-05 | Search endpoint error                  | Error message + Retry button                                    |
+| #         | Case                                       | Expected                                                                       |
+| --------- | ------------------------------------------ | ------------------------------------------------------------------------------ |
+| GS-E2E-01 | Header trigger opens dialog, wallet result | `/en/traders/{address}?venue=hyperliquid`                                      |
+| GS-E2E-02 | Recent search persists after reload        | Reopen dialog; recent label visible with stored `hyperscan.recent-searches.v1` |
+| GS-E2E-03 | Ctrl/Cmd+K opens dialog, select market     | `/en/traders/markets/BTC?venue=hyperliquid`                                    |
+| GS-E2E-04 | Empty query result (dialog)                | `No results for "zzz"`                                                         |
+| GS-E2E-05 | Search endpoint error (dialog)             | Error message + Retry button                                                   |
 
 ### Changelog
 
 - 2026-12-03: Global Search FE (contract v1.0): search types/service/hook, recent searches (localStorage, cap 8), header inline search + mobile/Ctrl+K dialog, keyboard/a11y combobox, wallet detail `?venue=` plumbing, en/vi `search` namespace. No BE changes, no commits.
 - 2026-12-03: Trader alias unification: group member alias removed from UI/types (note remains), only follow alias remains; bucket-detail wallet address cell now shows avatar, alias/display name, short address + copy, and data-status dot (scanner parity). Tests: bucket-tables, group-detail-page, groups E2E, trader-bucket-detail E2E.
+- 2026-12-21: Top Navigation D3 removed the desktop inline search input; global search is now opened via the header trigger (icon-only < 1440px, labelled `Search` >= 1440px) or Ctrl/Cmd+K dialog. Global search E2E updated to the dialog flow; unit count 8 -> 10 (no inline combobox, labelled trigger opens dialog).
 
 ## Follow Groups & Notification Preferences (2026-12-04)
 
@@ -1122,21 +1123,21 @@ Contract: `plans/copy-trade/contract.md` v1.0 (§7 endpoints, §8 DTOs, §13 beh
 
 ## Copy-trade fixes + admin feature flag (2026-12-10)
 
-| #              | Case                         | Steps / Input                                                    | Expected                                                                                     |
-| -------------- | ---------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| COPY-FLAG-01   | Admin toggles copy trade     | Admin config -> Feature flags -> switch off/on -> Save           | `PATCH /v1/admin/settings` saves; sidebar hides/shows copy trade after flags refetch         |
-| COPY-FLAG-02   | Disabled direct URL          | Open `/vi/copy-trade` while `copy_trade_enabled=false`           | Disabled panel, no copy API polling                                                          |
-| COPY-FLAG-03   | API gated runtime            | `GET /v1/copy/accounts` while disabled                           | 404 `COMMON-909`; after admin enable without restart -> 200                                  |
-| COPY-FOLLOW-01 | Copy before follow           | Trader detail -> "Follow to copy" -> follow group -> save config | Follow succeeds and config dialog opens; no COPY-001 dead end                                |
-| COPY-FOLLOW-02 | COPY-001 fallback            | Force save while unfollowed                                      | Inline "follow this trader" message, not generic validation                                  |
-| COPY-MOVE-01   | Move config account          | Manage config -> change target account -> Save                   | Config moves; portfolio counts update on both accounts                                       |
-| COPY-ACCT-01   | Edit account                 | Detail header Edit -> rename/leverage/hedge -> Save              | Header + equity rail reflect changes                                                         |
-| COPY-ACCT-02   | Reset account                | Detail header Reset -> confirm                                   | Open positions cleared, cash back to starting balance                                        |
-| COPY-ADD-01    | Add config from account      | Account detail -> Add config -> pick followed trader -> Save     | Config appears under the account; already-configured traders hidden                          |
-| COPY-DEL-01    | Delete config confirm        | Trash icon -> Cancel/Confirm                                     | Cancel keeps config; confirm removes it                                                      |
-| COPY-SIZE-01   | Sizing summary               | Fixed / % equity / ratio configs                                 | `Fixed · 500.00 USD`, `10.00% of equity`, `Ratio · 0.50 × trader size` (no duplicated label) |
-| AUTH-HDR-01    | Session restored from cookie | Reload while authenticated without wagmi account                 | Header shows account menu + Disconnect, not "Connect wallet"                                 |
-| CSP-WC-01      | Wallet modal under CSP       | Open Connect wallet                                              | No CSP console errors for web3modal/fonts/RPC; modal loads                                   |
+| #              | Case                         | Steps / Input                                                    | Expected                                                                                       |
+| -------------- | ---------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| COPY-FLAG-01   | Admin toggles copy trade     | Admin config -> Feature flags -> switch off/on -> Save           | `PATCH /v1/admin/settings` saves; top nav More menu hides/shows copy trade after flags refetch |
+| COPY-FLAG-02   | Disabled direct URL          | Open `/vi/copy-trade` while `copy_trade_enabled=false`           | Disabled panel, no copy API polling                                                            |
+| COPY-FLAG-03   | API gated runtime            | `GET /v1/copy/accounts` while disabled                           | 404 `COMMON-909`; after admin enable without restart -> 200                                    |
+| COPY-FOLLOW-01 | Copy before follow           | Trader detail -> "Follow to copy" -> follow group -> save config | Follow succeeds and config dialog opens; no COPY-001 dead end                                  |
+| COPY-FOLLOW-02 | COPY-001 fallback            | Force save while unfollowed                                      | Inline "follow this trader" message, not generic validation                                    |
+| COPY-MOVE-01   | Move config account          | Manage config -> change target account -> Save                   | Config moves; portfolio counts update on both accounts                                         |
+| COPY-ACCT-01   | Edit account                 | Detail header Edit -> rename/leverage/hedge -> Save              | Header + equity rail reflect changes                                                           |
+| COPY-ACCT-02   | Reset account                | Detail header Reset -> confirm                                   | Open positions cleared, cash back to starting balance                                          |
+| COPY-ADD-01    | Add config from account      | Account detail -> Add config -> pick followed trader -> Save     | Config appears under the account; already-configured traders hidden                            |
+| COPY-DEL-01    | Delete config confirm        | Trash icon -> Cancel/Confirm                                     | Cancel keeps config; confirm removes it                                                        |
+| COPY-SIZE-01   | Sizing summary               | Fixed / % equity / ratio configs                                 | `Fixed · 500.00 USD`, `10.00% of equity`, `Ratio · 0.50 × trader size` (no duplicated label)   |
+| AUTH-HDR-01    | Session restored from cookie | Reload while authenticated without wagmi account                 | Header shows account menu + Disconnect, not "Connect wallet"                                   |
+| CSP-WC-01      | Wallet modal under CSP       | Open Connect wallet                                              | No CSP console errors for web3modal/fonts/RPC; modal loads                                     |
 
 Unit: `tests/unit/lib/copy-trade-format.test.ts` (sizing), `tests/unit/components/copy-config-dialog.test.tsx` (paper_account_id update), `tests/unit/components/admin-config-page.test.tsx` (flag field).
 E2E: extend `tests/e2e/copy-trade.spec.ts` for disabled state, move account, follow gate, delete confirm.
@@ -1219,3 +1220,140 @@ FE-only contract `plans/group-detail-unified/contract.md` v1.0.
 - Tests: `tests/unit/components/group-exposure.test.tsx`.
 - Services: `getGroupPositions`, `getGroupExposure`, `getGroupActivity`, alert CRUD/events functions.
 - i18n: deleted groups keys only used by removed positions/exposure/activity/alerts UI; en/vi parity kept.
+
+## Strategy Bot (TS → WASM) — FE Batch 6 / P4a (2026-12-20)
+
+Contract: `plans/strategy-bot/contract.md` v1.3 (§4.3/§4.4 P1 endpoints, §6 P3 sessions, §7 P4 FE scope, §2 ABI).
+Scope: FE types + service for `/v1/bot/*`, strategy list/detail editor (Monaco + params), compile & publish, backtest form + results (metrics/equity chart/trades), session monitor (start/stop/status/account/checkpoint). Conformance (browser wasm, `SBOT-C-01..C-03`) is Batch 7 / P4b and is not part of this batch.
+
+### Coverage Summary
+
+| Module                                                                                            | File                                                    | Tests        | Status |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------ | ------ |
+| `services/strategyBot.ts`                                                                         | `tests/unit/services/strategyBot.test.ts`               | 9            | ✅     |
+| `lib/strategy-bot.ts`                                                                             | `tests/unit/lib/strategy-bot.test.ts`                   | 19           | ✅     |
+| `components/shared/strategy-bot/strategy-editor-panel.tsx`                                        | `tests/unit/components/strategy-editor-panel.test.tsx`  | 6            | ✅     |
+| `components/shared/strategy-bot/backtest-form.tsx`                                                | `tests/unit/components/backtest-form.test.tsx`          | 6            | ✅     |
+| `components/shared/strategy-bot/backtest-results.tsx` (+ metrics, equity chart)                   | `tests/unit/components/backtest-results.test.tsx`       | 4            | ✅     |
+| `components/shared/strategy-bot/session-monitor.tsx`                                              | `tests/unit/components/session-monitor.test.tsx`        | 5            | ✅     |
+| `components/shared/strategy-bot/create-strategy-dialog.tsx`                                       | `tests/unit/components/create-strategy-dialog.test.tsx` | 4            | ✅     |
+| `messages/en.json` + `vi.json` parity (new `strategyBot` namespace, BOT-001..BOT-010, COMMON-904) | `tests/unit/lib/messages-parity.test.ts`                | 6 (existing) | ✅     |
+
+### Unit cases
+
+| File                                                    | Tests | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/unit/services/strategyBot.test.ts`               | 9     | `/api/v1/bot` URLs/methods/bodies: list pagination + `meta` passthrough, create, get/update/delete, compile POST, backtest POST + get by run id, coverage with/without `venue_id`, session start/stop/get, envelope unwrap                                                                                                                                                                                                                                                                                                      |
+| `tests/unit/lib/strategy-bot.test.ts`                   | 19    | UUID/timeframe validators; status/mode/run/session label + severity maps; side labels; metric fraction formatters (total return signed %, win rate, max drawdown, ratios, trade count, non-finite → `—`); equity normalization/sort; UTC axis time; params rows ↔ record (empty key/duplicate/invalid number); default UTC backtest range; `datetime-local` → UTC ISO; backtest form validation + request builder (fee/slippage defaults, optional `slippage_bps`); session start validation (live requires `venue_account_id`) |
+| `tests/unit/components/strategy-editor-panel.test.tsx`  | 6     | clean/dirty state, blank-name block, duplicate param + invalid number block, save PUT payload (trimmed name, params incl. added row), remove param row                                                                                                                                                                                                                                                                                                                                                                          |
+| `tests/unit/components/backtest-form.test.tsx`          | 6     | artifact-gate disable + hint, required/UUID/range validation before API call, valid POST body (`fee_model=venue`, `slippage_model=bps`, UTC ISO range, optional `slippage_bps`), mapped API error + backend detail                                                                                                                                                                                                                                                                                                              |
+| `tests/unit/components/backtest-results.test.tsx`       | 4     | metrics, equity chart `role=img`, trades rows/sides/PnL, empty trades/equity states, FAILED state, RUNNING pending state                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `tests/unit/components/session-monitor.test.tsx`        | 5     | status/mode/checkpoint/account snapshot, stop callback, stopped hides stop, partial checkpoint/account hints, updating indicator                                                                                                                                                                                                                                                                                                                                                                                                |
+| `tests/unit/components/create-strategy-dialog.test.tsx` | 4     | default template source, blank validation, create POST + `onCreated`, unauthenticated opens connect modal without API call                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+### E2E cases (`tests/e2e/strategy-bot.spec.ts`, mocked `/api/v1/bot/**`)
+
+| #              | Case                             | Steps / Input                                                                           | Expected                                                                                                                                              |
+| -------------- | -------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SBOT-FE-E2E-01 | Create from empty list + compile | `/en/strategy-bot` empty → New strategy → fill name/symbol → Create → Compile & publish | POST `/strategies` body; navigates to detail; Monaco editor visible; POST `/compile`; status Compiled + artifact SHA + toast                          |
+| SBOT-FE-E2E-02 | Compile errors                   | Compile mocked 422 `BOT-002` then 503 `BOT-003`                                         | Inline alert with compiler output / backend-unavailable title + detail                                                                                |
+| SBOT-FE-E2E-03 | Save edits + params              | Detail → rename → Add parameter `risk=0.02` → Save strategy                             | PUT body `{ name, symbol, source, params: { qty: 0.1, risk: 0.02 } }`; header updates; toast                                                          |
+| SBOT-FE-E2E-04 | Backtest → results               | Fill venue/instrument/from/to/slippage override → Run backtest                          | POST body (UTC ISO, `fee_model=venue`, `slippage_model=bps`, `slippage_bps=2.5`); navigates to `/backtests/:runId`; metrics, equity chart, trades row |
+| SBOT-FE-E2E-05 | Session start/monitor/stop       | Start PAPER session → Stop → Open session monitor                                       | POST start body (no `venue_account_id`); Running + account snapshot; POST stop → Stopped; session page GET `/sessions/:id` shows checkpoint           |
+| SBOT-FE-E2E-06 | Coverage + filter                | `/en/strategy-bot/coverage` → invalid filter → valid venue → Clear                      | invalid UUID blocked with no request; valid filter sends `venue_id` and narrows rows; Clear restores rows                                             |
+| SBOT-FE-E2E-07 | List error/retry + vi locale     | List 500 → Retry → 200; then `/vi/strategy-bot`                                         | Error banner + Retry recovers rows; Vietnamese heading/buttons/badges                                                                                 |
+
+### Conformance — Batch 7 / P4b (2026-12-20, covered)
+
+Contract v1.3 §7.2 + §2 (ABI). Reference fixtures copied read-only from `go_be_arbitrage/internal/strategybot/testdata/` into `tests/fixtures/strategy-bot/conformance/` (provenance + SHA-256 in `tests/fixtures/strategy-bot/README.md`). JS/TS wasm host: `src/lib/strategy-bot-wasm-host.ts` (`env` imports `now_ms`, `candles_count`, `get_candles`, `emit_intent`, `log`, `get_param`, `abort`, P2 `ind_rsi`; Candle 48-byte little-endian layout; visible series = bars `0..i`; intent JSON validated per `abi.ParseIntent`). Browser mirror for Playwright injection: `tests/fixtures/strategy-bot/conformance/browser-host.js` (classic script, checked against the same expected JSONs). CSP `script-src` now includes `'wasm-unsafe-eval'` (`src/proxy.ts`).
+
+| #         | Case                                                                                                                                                             | Node vitest (`tests/unit/conformance/strategy-bot.conformance.test.ts`) | Real browser (Playwright `tests/e2e/strategy-bot-conformance.spec.ts`) | Status |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------ |
+| SBOT-C-01 | `sma_cross.wasm` over `ohlcv_btcusdt_1h.json` → 8 intents identical to `sma_cross_expected.json` (type/side/symbol/quantity/limit_price/client_ref/bar_index/ts) | PASS (plus determinism: 2 runs equal intents + state)                   | PASS (Chromium `WebAssembly.compile/instantiate` via `page.evaluate`)  | ✅     |
+| SBOT-C-02 | `rsi_meanrev.wasm` (uses `env.ind_rsi`) → 11 intents identical to `rsi_meanrev_expected.json`                                                                    | PASS (plus determinism)                                                 | PASS                                                                   | ✅     |
+| SBOT-C-03 | `breakout.wasm` → 12 intents identical to `breakout_expected.json`                                                                                               | PASS (plus determinism)                                                 | PASS                                                                   | ✅     |
+
+Additional conformance tests: warmup window drops all intents (`warmupBars = bar count` → `[]`); each `.wasm` exports `on_init`, `on_bar`, `get_state_size`, `serialize_state`, `restore_state`, `get_schema_version`, `__new` and imports only from `env`.
+
+Not implemented (open item): in-browser `asc` compile / "Check" button (contract §7.1). Needs the `assemblyscript` browser bundle + worker plumbing and a production build check; skipped rather than faked.
+
+### Notes / changelog
+
+- 2026-12-20: Strategy Bot FE Batch 6 (P4a), contract v1.3. Added `monaco-editor@0.52.2` dependency (only existing editor dep was none; Monaco per contract §7.1) and custom AssemblyScript Monarch language; fallback plain textarea when Monaco cannot load. Routes: `/strategy-bot`, `/strategy-bot/[id]`, `/strategy-bot/[id]/backtests/[runId]`, `/strategy-bot/sessions/[sessionId]`, `/strategy-bot/coverage`; sidebar nav entry `navigation.strategyBot`. i18n `strategyBot` namespace + BOT-001..BOT-010 + COMMON-904 in en/vi. Session events/logs are not part of `SessionDetail` (BE returns checkpoint + account snapshot only) so none are rendered. E2E run: `PW_PORT=3000 pnpm exec playwright test tests/e2e/strategy-bot.spec.ts` (reuses existing `next dev` on :3000; default :3001 webServer is blocked by the existing dev server `.next/dev/lock`); 7/7 passed (repeat ×2: 14/14).
+- 2026-12-20: Strategy Bot FE Batch 7 (P4b) conformance, contract v1.3. Copied BE reference fixtures (`sma_cross`, `rsi_meanrev`, `breakout` `.asc`/`.wasm`/`_expected.json`, `ohlcv_btcusdt_1h.json`) into `tests/fixtures/strategy-bot/conformance/`; added `src/lib/strategy-bot-wasm-host.ts` + browser mirror + `tests/unit/conformance/strategy-bot.conformance.test.ts` (5 tests) + `tests/e2e/strategy-bot-conformance.spec.ts` (3 browser wasm tests) + `tests/fixtures/strategy-bot/README.md`; added `'wasm-unsafe-eval'` to CSP `script-src` and a proxy unit test (proxy suite 15 tests). SBOT-C-01..C-03 PASS in Node and real Chromium. E2E run: `PW_PORT=3000 pnpm exec playwright test tests/e2e/strategy-bot-conformance.spec.ts` → 3/3 passed. In-browser `asc` compile left as open item.
+- 2026-12-25: Strategy Bot workspace `/strategy-bot/workspace` (additive; list/detail unchanged). 4-panel layout: price chart (3/4) + variable config placeholder (1/4) on top, two empty panels below; `lightweight-charts@5.4.0` candlestick + volume, theme tokens. Venues from `GET /api/v1/public/venues?market=perp` (ACTIVE venues added by admin); route handlers `/api/market/symbols` + `/api/market/klines` proxy Binance (`fapi/v1/klines`, `exchangeInfo`), Hyperliquid (`/info` candleSnapshot/meta) and Extended (`/info/candles/{market}/trades`, `/info/markets`, with `User-Agent`); Variational shows "venue not supported". Timeframes 1m/5m/15m/30m/1h/4h/1d. Unit: `tests/unit/lib/market-data.test.ts` (14), `tests/unit/components/strategy-workspace-page.test.tsx` (7); E2E: `tests/e2e/strategy-workspace.spec.ts` (2, mocked market routes; `PW_PORT=3002` → 2/2 passed). Live adapter smoke (dev :3100): binance/hyperliquid/extended klines 200, variational 400, symbols 200.
+- 2026-12-25: Workspace pair picker — replaced the two dropdowns (venue/symbol) with one search combobox `src/components/shared/strategy-bot/pair-search.tsx` + `src/lib/market-search.ts` (`filterMarketPairs`: cross-venue token match, exact/prefix ranking, popular BTC/ETH/SOL first on empty query, limit 60); dropdown rows show real venue icon (`public/venues/binance.svg`, `hyperliquid.png`, `extended.png`; self-hosted because CSP blocks hotlinks) + pair symbol + venue name; keyboard ↑/↓/Enter/Esc/Tab + ARIA combobox/listbox. Pairs combined from supported venues only (binance/hyperliquid/extended; variational excluded) via `useMarketPairs` (`useQueries` over `/api/market/symbols`). Unit: `tests/unit/lib/market-search.test.ts` (6), workspace page (12); E2E `tests/e2e/strategy-workspace.spec.ts` (3, `PW_PORT=3000` reuse dev → 3/3 passed).
+
+## Top Navigation (D3: one-row + More) — 2026-12-21
+
+Contract: `plans/top-nav-d3/contract.md` v1.0. FE-only; no API/BE change.
+
+### Coverage Summary
+
+| Module                     | File                                           | Tests |
+| -------------------------- | ---------------------------------------------- | ----- |
+| `config/navigation.ts`     | `tests/unit/config/navigation.test.ts`         | 13    |
+| `header/top-nav.tsx`       | `tests/unit/components/top-nav.test.tsx`       | 6     |
+| `search/global-search.tsx` | `tests/unit/components/global-search.test.tsx` | 10    |
+
+### Unit cases
+
+- `navigation.ts`: PRIMARY_NAV_ITEMS (4, D2 order), MORE_NAV_ITEMS (3, copyTrade gated), MOBILE_NAV_ITEMS (5, scanner mobilePrimary), unique hrefs; `stripLocalePrefix` (locale stripping, bare locale -> `/`, `/english` untouched); `isNavItemActive` (exact/nested/scanner-vs-overview exclusion/root false); `isAnyNavItemActive` over More items.
+- `top-nav.tsx`: 4 primary links labels/hrefs, `aria-current` only on active link (locale-prefixed path), More trigger `data-active` false/true, menu items Copy trade/Strategy Bot/Settings, active menu item `aria-current="page"`, copy-trade flag off -> 2 items, on -> 3.
+- `global-search.tsx`: no inline combobox before opening, labelled `Search` trigger opens dialog, icon-only `Open search` trigger opens dialog, Ctrl+K opens dialog (existing SearchPanel tests unchanged).
+
+### E2E cases (`tests/e2e/top-navigation.spec.ts`)
+
+| #     | Case                                      | Expected                                                                                                                                                                                                                  |
+| ----- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TN-01 | 1280px EN one-row chrome & active link    | 4 primary links + More visible; Overview `aria-current="page"`; no `aside`; click Trader Scanner -> `/en/traders` and active swaps; header <= 80px; nav list `scrollWidth <= clientWidth`; no page horizontal overflow    |
+| TN-02 | More menu navigation (pointer + keyboard) | 3 menuitems; click Strategy Bot -> `/en/strategy-bot`; trigger `data-active="true"`; Strategy Bot item `aria-current="page"`; Escape closes and returns focus to trigger; Enter + ArrowDown + Enter navigates to Settings |
+| TN-03 | Copy trade flag in More menu              | Flag off -> 2 menuitems, no Copy trade; flag on -> Copy trade present (3 items)                                                                                                                                           |
+| TN-04 | 1024px VI compact tier                    | Brand wordmark hidden but accessible name `Arbitrage`; 4 primary links + `Khác`; header <= 80px; nav list no scroll; no page horizontal overflow                                                                          |
+| TN-05 | 1440px labelled search trigger            | `Search` button visible, `Open search` hidden; opens dialog with placeholder; Escape closes; Control+K reopens                                                                                                            |
+| TN-06 | 390px mobile unchanged                    | One visible `Main navigation` (bottom nav) with 5 links; More/top nav links hidden; brand + `Open search` visible; no horizontal overflow                                                                                 |
+
+### Notes / changelog
+
+- 2026-12-21: Top Navigation D3 (contract v1.0): removed desktop sidebar (`layout/sidebar/*`, `lib/stores/app.ts`); new `src/config/navigation.ts` + `header/top-nav.tsx` (4 primary links + flag-gated More menu for Copy trade/Strategy Bot/Settings); header brand always visible (wordmark hidden only 1024–1279) with `aria-label`; GlobalSearch inline input replaced by icon-only trigger (< 1440px) and labelled `Search` trigger (>= 1440px) sharing the existing dialog; `app-layout` full-width main; `mobile-bottom-nav` reuses shared config; `navigation.more` en/vi. Tests: `navigation.test.ts` (13), `top-nav.test.tsx` (6), `global-search.test.tsx` (10), `messages-parity` green; E2E `top-navigation.spec.ts` TN-01..TN-06 (+ updated `global-search.spec.ts`, `trader-overview.spec.ts`, `copy-trade.spec.ts`). Visual baselines NOT regenerated (desktop diffs expected: main +272px; 7 desktop PNGs).
+
+## Strategy Workspace Layout (customizable grid + trading tabs) � 2026-12-25
+
+### Unit
+
+- tests/unit/lib/workspace-layout.test.ts
+- tests/unit/components/workspace-trading-panel.test.tsx
+- tests/unit/components/workspace-grid.test.tsx
+- tests/unit/components/strategy-workspace-page.test.tsx
+
+### E2E
+
+- tests/e2e/strategy-workspace.spec.ts
+
+### Changelog
+
+- Added customizable workspace grid and trading tabs panel.
+
+### Coverage summary
+
+Workspace grid + trading tabs panel: unit + E2E.
+
+### Unit cases
+
+- workspace-layout: constants, normalize, findFreeSlot, move/resize, store.
+- workspace-trading-panel: tabs, headers, keyboard, disabled buttons.
+- workspace-grid: default, toolbar, add/close, reset, keyboard, mobile.
+- strategy-workspace-page: grid integration.
+
+### E2E (WS-01..WS-06)
+
+- WS-01 default layout + trading tabs
+- WS-02 drag move + persistence + reset
+- WS-03 resize
+- WS-04 add/close panels
+- WS-05 keyboard focus
+- WS-06 mobile
+
+### Notes
+
+- Playwright run: 9 passed.
