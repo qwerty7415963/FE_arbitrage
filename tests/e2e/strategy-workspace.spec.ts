@@ -357,4 +357,29 @@ test.describe('Strategy Bot workspace', () => {
     await page.getByRole('tab', { name: 'Order History' }).click();
     await expect(page.getByText('No order history.')).toBeVisible();
   });
+
+  test('WS-07 workspace is reachable from the Strategy Bot page', async ({ page }) => {
+    await page.route('**/api/v1/bot/strategies**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: [], meta: { page: 1, total: 0 } }),
+      }),
+    );
+    await page.route('**/api/market/klines**', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ candles: CANDLES }),
+      }),
+    );
+    await page.goto('/en/strategy-bot');
+    await expect(page.getByRole('heading', { name: 'Strategy Bot', level: 1 })).toBeVisible();
+    await page.getByRole('link', { name: 'Workspace' }).click();
+    await expect(page).toHaveURL(/\/en\/strategy-bot\/workspace$/);
+    await expect(page.getByRole('heading', { name: 'Chart' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bot' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add panel' })).toBeEnabled();
+  });
 });
