@@ -14,6 +14,7 @@ import {
 
 export interface WorkspaceLayoutState {
   panels: WorkspacePanel[];
+  revision: number;
   addPanel: (type: PanelType) => void;
   removePanel: (type: PanelType) => void;
   applyLayout: (
@@ -32,6 +33,7 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutState>()(
   persist(
     (set, get) => ({
       panels: createDefaultPanels(),
+      revision: 0,
       addPanel: (type) => {
         const panels = get().panels;
         if (panels.some((p) => p.i === type)) return;
@@ -41,13 +43,13 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutState>()(
           ...panels,
           { i: type, x: slot.x, y: slot.y, w: cat.defaultW, h: cat.defaultH },
         ];
-        set({ panels: normalizePanels(next) });
+        set({ panels: normalizePanels(next), revision: get().revision + 1 });
       },
       removePanel: (type) => {
         const panels = get().panels;
         if (!panels.some((p) => p.i === type)) return;
         if (panels.length <= 1) return;
-        set({ panels: panels.filter((p) => p.i !== type) });
+        set({ panels: panels.filter((p) => p.i !== type), revision: get().revision + 1 });
       },
       applyLayout: (layout) => {
         const mapped = layout.map((item) => ({
@@ -63,13 +65,13 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutState>()(
       },
       movePanel: (type, dx, dy) => {
         const res = movePanelRect(get().panels, type, dx, dy);
-        if (res) set({ panels: res });
+        if (res) set({ panels: res, revision: get().revision + 1 });
       },
       resizePanel: (type, dw, dh) => {
         const res = resizePanelRect(get().panels, type, dw, dh);
-        if (res) set({ panels: res });
+        if (res) set({ panels: res, revision: get().revision + 1 });
       },
-      resetLayout: () => set({ panels: createDefaultPanels() }),
+      resetLayout: () => set({ panels: createDefaultPanels(), revision: get().revision + 1 }),
     }),
     {
       name: WORKSPACE_LAYOUT_STORAGE_KEY,
@@ -87,6 +89,7 @@ export const useWorkspaceLayoutStore = create<WorkspaceLayoutState>()(
       merge: (persisted, current) => ({
         ...current,
         panels: normalizePanels((persisted as { panels?: unknown } | null)?.panels),
+        revision: current.revision + 1,
       }),
     },
   ),

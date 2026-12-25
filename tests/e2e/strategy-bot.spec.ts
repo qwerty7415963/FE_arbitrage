@@ -36,27 +36,6 @@ const artifact = {
   created_at: '2026-12-20T10:05:00Z',
 };
 
-const summary = {
-  id: STRATEGY_ID,
-  name: 'SMA cross',
-  symbol: 'BTCUSDT',
-  status: 'COMPILED',
-  mode: 'PAPER',
-  artifact_id: ARTIFACT_ID,
-  created_by: USER_ID,
-  created_at: '2026-12-20T10:00:00Z',
-  updated_at: '2026-12-20T10:05:00Z',
-};
-
-const draftSummary = {
-  ...summary,
-  id: '11111111-1111-4111-8111-222222222222',
-  name: 'Breakout draft',
-  symbol: 'ETHUSDT',
-  status: 'DRAFT',
-  artifact_id: null,
-};
-
 const detail = {
   id: STRATEGY_ID,
   name: 'SMA cross',
@@ -267,67 +246,6 @@ test.describe('Strategy Bot', () => {
     await mockChrome(page);
   });
 
-  test('creates a strategy from the empty list and compiles it', async ({ page }) => {
-    await seedAuth(page);
-    let strategies: Record<string, unknown>[] = [];
-    let createdBody: Record<string, unknown> | null = null;
-    let compiled = false;
-    let compileCalls = 0;
-
-    await page.route('**/api/v1/bot/**', async (route) => {
-      const url = new URL(route.request().url());
-      const method = route.request().method();
-      if (url.pathname === '/api/v1/bot/strategies' && method === 'GET') {
-        return json(route, 200, strategies, {
-          meta: { page: 1, total: strategies.length, total_pages: 1, limit: 20, has_more: false },
-        });
-      }
-      if (url.pathname === '/api/v1/bot/strategies' && method === 'POST') {
-        createdBody = JSON.parse(route.request().postData() || '{}');
-        strategies = [{ ...summary, status: 'DRAFT', artifact_id: null, name: 'SMA cross' }];
-        return json(route, 201, draftDetail);
-      }
-      if (url.pathname === `/api/v1/bot/strategies/${STRATEGY_ID}` && method === 'GET') {
-        return json(route, 200, compiled ? detail : draftDetail);
-      }
-      if (url.pathname === `/api/v1/bot/strategies/${STRATEGY_ID}/compile` && method === 'POST') {
-        compileCalls += 1;
-        compiled = true;
-        return json(route, 200, artifact);
-      }
-      return json(route, 200, {});
-    });
-
-    await page.goto('/en/strategy-bot');
-    await expect(page.getByRole('heading', { name: 'Strategy Bot' })).toBeVisible();
-    await expect(page.getByText('No strategies yet')).toBeVisible();
-
-    await page.getByRole('button', { name: 'New strategy' }).first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await page.fill('#create-strategy-name', 'SMA cross');
-    await page.fill('#create-strategy-symbol', 'BTCUSDT');
-    await dialog.getByRole('button', { name: 'Create strategy' }).click();
-
-    await expect(page).toHaveURL(new RegExp(`/en/strategy-bot/${STRATEGY_ID}$`));
-    await expect(page.getByRole('heading', { name: 'SMA cross' })).toBeVisible();
-    await expect(page.getByText('Draft').first()).toBeVisible();
-    await expect(page.getByText('Not compiled yet')).toBeVisible();
-    await expectEditor(page);
-
-    expect(createdBody).toMatchObject({
-      name: 'SMA cross',
-      symbol: 'BTCUSDT',
-    });
-    expect(String((createdBody as Record<string, unknown> | null)?.source)).toContain('on_init');
-
-    await page.getByRole('button', { name: 'Compile & publish' }).click();
-    await expect.poll(() => compileCalls).toBe(1);
-    await expect(page.getByText('Compiled', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(SHA256)).toBeVisible();
-    await expect(page.getByText('Compiled successfully')).toBeVisible();
-  });
-
   test('shows compile errors from the backend', async ({ page }) => {
     await seedAuth(page);
     let compileMode: 'failed' | 'unavailable' = 'failed';
@@ -532,34 +450,5 @@ test.describe('Strategy Bot', () => {
     await expect(page.getByRole('heading', { name: 'Session monitor' })).toBeVisible();
     await expect(page.getByText('Stopped', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('42', { exact: true })).toBeVisible();
-  });
-
-  test('shows list error with retry and Vietnamese copy', async ({ page }) => {
-    await seedAuth(page);
-    let failList = true;
-
-    await page.route('**/api/v1/bot/**', async (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname === '/api/v1/bot/strategies') {
-        if (failList) return errorJson(route, 500, 'COMMON-901', 'internal error');
-        return json(route, 200, [summary, draftSummary], {
-          meta: { page: 1, total: 2, total_pages: 1, limit: 20, has_more: false },
-        });
-      }
-      return json(route, 200, {});
-    });
-
-    await page.goto('/en/strategy-bot');
-    await expect(page.getByText('Could not load strategies.')).toBeVisible();
-    failList = false;
-    await page.getByRole('button', { name: 'Retry' }).click();
-    await expect(page.getByText('SMA cross')).toBeVisible();
-    await expect(page.getByText('Breakout draft')).toBeVisible();
-    await expect(page.getByText('Compiled', { exact: true }).first()).toBeVisible();
-
-    await page.goto('/vi/strategy-bot');
-    await expect(page.getByRole('heading', { name: 'Strategy Bot' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Chiến lược mới' })).toBeVisible();
-    await expect(page.getByText('Đã biên dịch').first()).toBeVisible();
   });
 });

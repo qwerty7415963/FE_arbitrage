@@ -1342,21 +1342,23 @@ Workspace grid + trading tabs panel: unit + E2E.
 
 - workspace-layout: constants, normalize, findFreeSlot, move/resize, store.
 - workspace-trading-panel: tabs, headers, keyboard, disabled buttons.
-- workspace-grid: default, toolbar, add/close, reset, keyboard, mobile.
+- workspace-grid: default full-height headerless panels, toolbar, add singleton, reset, keyboard, mobile.
 - strategy-workspace-page: grid integration.
 
-### E2E (WS-01..WS-06)
+### E2E (WS-01..WS-07)
 
 - WS-01 default layout + trading tabs
-- WS-02 drag move + persistence + reset
+- WS-02 drag by holding inside a panel + persistence + reset
 - WS-03 resize
-- WS-04 add/close panels
-- WS-05 keyboard focus
+- WS-04 add remaining singleton panel + reset restores defaults
+- WS-05 keyboard resize
 - WS-06 mobile
+- WS-07 legacy `/strategy-bot/workspace` URL redirects to `/strategy-bot`
 
 ### Notes
 
-- Playwright run: 9 passed.
+- Playwright run: 10 passed.
+- 2026-12-26 refactor (per product request): workspace moved to `/strategy-bot` (legacy `/strategy-bot/workspace` redirects); removed the per-panel header/title/close row — panels fill the whole grid cell and are dragged by holding anywhere inside them (buttons/links/inputs/tabs are drag-cancelled); per-panel close buttons removed, `Reset layout` restores defaults.
 
 ## E2E regression fixes - 2026-12-26
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+﻿import { test, expect, type Page } from '@playwright/test';
 
 test.describe.configure({ timeout: 90_000 });
 
@@ -20,7 +20,6 @@ async function seedAuth(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('access_token', 'test-token');
     localStorage.setItem('refresh_token', 'test-refresh');
-    localStorage.removeItem('hyperscan.workspace.layout');
   });
   await page.route('**/api/v1/auth/me', (route) =>
     route.fulfill({
@@ -130,13 +129,13 @@ test.describe('Strategy Bot workspace', () => {
       });
     });
 
-    await page.goto('/en/strategy-bot/workspace');
+    await page.goto('/en/strategy-bot');
 
     await expect(page.getByRole('heading', { name: 'Strategy workspace' })).toBeAttached();
-    await expect(page.getByRole('heading', { name: 'Chart' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Variable config' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bot' })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Chart\./ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Variable config\./ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Trading\./ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Bot\./ })).toBeVisible();
 
     const search = page.getByRole('combobox', { name: 'Search venue or pair' });
     await expect(search).toHaveValue('BTCUSDT');
@@ -195,7 +194,7 @@ test.describe('Strategy Bot workspace', () => {
       }),
     );
 
-    await page.goto('/en/strategy-bot/workspace');
+    await page.goto('/en/strategy-bot');
     const search = page.getByRole('combobox', { name: 'Search venue or pair' });
     await expect(search).toHaveValue('BTCUSDT');
     await search.click();
@@ -223,7 +222,7 @@ test.describe('Strategy Bot workspace', () => {
       });
     });
 
-    await page.goto('/en/strategy-bot/workspace');
+    await page.goto('/en/strategy-bot');
     await expect(page.getByText('Could not load candle data.')).toBeVisible();
     klineStatus = 200;
     await page.getByRole('button', { name: 'Retry' }).click();
@@ -238,11 +237,11 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot/workspace');
-    await expect(page.getByRole('heading', { name: 'Chart' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Variable config' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bot' })).toBeVisible();
+    await page.goto('/en/strategy-bot');
+    await expect(page.getByRole('group', { name: /^Chart\./ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Variable config\./ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Trading\./ })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Bot\./ })).toBeVisible();
     for (const t of [
       'Positions (0)',
       'Open Orders (0)',
@@ -262,7 +261,7 @@ test.describe('Strategy Bot workspace', () => {
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
   });
 
-  test('WS-02 drag move + persistence + reset', async ({ page }) => {
+  test('WS-02 drag by holding inside a panel + persistence + reset', async ({ page }) => {
     await page.route('**/api/market/klines**', (route) =>
       route.fulfill({
         status: 200,
@@ -270,17 +269,34 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot/workspace');
-    const header = page.getByRole('group', { name: /Chart/ });
-    const box = await header.boundingBox();
-    await page.mouse.move(box!.x + 10, box!.y + 10);
+    await page.goto('/en/strategy-bot');
+    const panel = page.getByRole('group', { name: /^Variable config\./ });
+    await expect(panel).toBeVisible();
+    const before = await panel.boundingBox();
+    await page.mouse.move(before!.x + 120, before!.y + 120);
     await page.mouse.down();
-    await page.mouse.move(box!.x + 200, box!.y + 200, { steps: 10 });
+    await page.mouse.move(before!.x + 120 - 240, before!.y + 120, { steps: 12 });
     await page.mouse.up();
+    await expect
+      .poll(async () => (await panel.boundingBox())?.x ?? before!.x)
+      .toBeLessThan(before!.x - 50);
+    await page.waitForTimeout(400);
+    const moved = await panel.boundingBox();
     await page.reload();
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
+    await expect
+      .poll(async () => {
+        const box = await page.getByRole('group', { name: /^Variable config\./ }).boundingBox();
+        return box ? Math.abs(box.x - moved!.x) : 999;
+      })
+      .toBeLessThan(4);
     await page.getByRole('button', { name: 'Reset layout' }).click();
-    await expect(page.getByRole('heading', { name: 'Chart' })).toBeVisible();
+    await expect
+      .poll(async () => {
+        const box = await page.getByRole('group', { name: /^Variable config\./ }).boundingBox();
+        return box ? Math.abs(box.x - before!.x) : 999;
+      })
+      .toBeLessThan(4);
   });
 
   test('WS-03 resize', async ({ page }) => {
@@ -291,7 +307,7 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot/workspace');
+    await page.goto('/en/strategy-bot');
     const handle = page.locator('.react-resizable-handle-se').first();
     const box = await handle.boundingBox();
     await page.mouse.move(box!.x + 2, box!.y + 2);
@@ -302,7 +318,7 @@ test.describe('Strategy Bot workspace', () => {
     await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20_000 });
   });
 
-  test('WS-04 add/close panels', async ({ page }) => {
+  test('WS-04 adds the remaining singleton panel and reset restores defaults', async ({ page }) => {
     await page.route('**/api/market/klines**', (route) =>
       route.fulfill({
         status: 200,
@@ -310,24 +326,18 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot/workspace');
+    await page.goto('/en/strategy-bot');
     await page.getByRole('button', { name: 'Add panel' }).click();
     await page.getByRole('menuitem', { name: 'Paper Trade' }).click();
-    await expect(page.getByRole('heading', { name: 'Paper Trade' })).toBeVisible();
+    await expect(page.getByRole('group', { name: /^Paper Trade\./ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add panel' })).toBeDisabled();
-    await page.getByRole('button', { name: 'Close Paper Trade' }).click();
-    await expect(page.getByRole('heading', { name: 'Paper Trade' })).not.toBeVisible();
-    await page.getByRole('button', { name: 'Add panel' }).click();
-    await expect(page.getByRole('menuitem', { name: 'Paper Trade' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    // close down to one
-    for (const name of ['Chart', 'Variable config', 'Bot']) {
-      await page.getByRole('button', { name: `Close ${name}` }).click();
-    }
-    await expect(page.getByRole('button', { name: 'Close Trading' })).toBeDisabled();
+    await page.getByRole('button', { name: 'Reset layout' }).click();
+    await expect(page.getByRole('group', { name: /^Paper Trade\./ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add panel' })).toBeEnabled();
+    await expect(page.getByRole('group', { name: /^Chart\./ })).toBeVisible();
   });
 
-  test('WS-05 keyboard move/resize', async ({ page }) => {
+  test('WS-05 keyboard resize', async ({ page }) => {
     await page.route('**/api/market/klines**', (route) =>
       route.fulfill({
         status: 200,
@@ -335,11 +345,16 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot/workspace');
-    const header = page.getByRole('group', { name: /Bot/ });
-    await header.focus();
-    await expect(header).toBeFocused();
-    await expect(header).toHaveAttribute('aria-label', /Bot/);
+    await page.goto('/en/strategy-bot');
+    const panel = page.getByRole('group', { name: /^Bot\./ });
+    await panel.focus();
+    await expect(panel).toBeFocused();
+    await expect(panel).toHaveAttribute('aria-label', /^Bot\./);
+    const before = await panel.boundingBox();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect
+      .poll(async () => (await panel.boundingBox())?.width ?? before!.width)
+      .toBeLessThan(before!.width - 20);
   });
 
   test('WS-06 mobile', async ({ page }) => {
@@ -351,21 +366,14 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot/workspace');
-    await expect(page.getByRole('heading', { name: 'Chart' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
+    await page.goto('/en/strategy-bot');
+    await expect(page.getByRole('region', { name: 'Chart' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Trading' })).toBeVisible();
     await page.getByRole('tab', { name: 'Order History' }).click();
     await expect(page.getByText('No order history.')).toBeVisible();
   });
 
-  test('WS-07 workspace is reachable from the Strategy Bot page', async ({ page }) => {
-    await page.route('**/api/v1/bot/strategies**', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ success: true, data: [], meta: { page: 1, total: 0 } }),
-      }),
-    );
+  test('WS-07 legacy workspace URL redirects to /strategy-bot', async ({ page }) => {
     await page.route('**/api/market/klines**', (route) =>
       route.fulfill({
         status: 200,
@@ -373,13 +381,9 @@ test.describe('Strategy Bot workspace', () => {
         body: JSON.stringify({ candles: CANDLES }),
       }),
     );
-    await page.goto('/en/strategy-bot');
-    await expect(page.getByRole('heading', { name: 'Strategy Bot', level: 1 })).toBeVisible();
-    await page.getByRole('link', { name: 'Workspace' }).click();
-    await expect(page).toHaveURL(/\/en\/strategy-bot\/workspace$/);
-    await expect(page.getByRole('heading', { name: 'Chart' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Trading' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Bot' })).toBeVisible();
+    await page.goto('/en/strategy-bot/workspace');
+    await expect(page).toHaveURL(/\/en\/strategy-bot$/);
+    await expect(page.getByRole('group', { name: /^Chart\./ })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add panel' })).toBeEnabled();
   });
 });

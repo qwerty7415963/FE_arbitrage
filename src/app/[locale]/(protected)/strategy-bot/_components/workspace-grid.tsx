@@ -39,11 +39,14 @@ const MOBILE_BODY_CLASS: Record<PanelType, string> = {
   bot: 'h-40',
 };
 
+const DRAG_CANCEL_SELECTOR =
+  'button, a, input, select, textarea, label, [role="tab"], [role="button"], [contenteditable="true"], .workspace-panel-no-drag';
+
 export function WorkspaceGrid({ chartContent }: WorkspaceGridProps) {
   const t = useTranslations('strategyBot');
   const panels = useWorkspaceLayoutStore((s) => s.panels);
+  const revision = useWorkspaceLayoutStore((s) => s.revision);
   const addPanel = useWorkspaceLayoutStore((s) => s.addPanel);
-  const removePanel = useWorkspaceLayoutStore((s) => s.removePanel);
   const applyLayout = useWorkspaceLayoutStore((s) => s.applyLayout);
   const resetLayout = useWorkspaceLayoutStore((s) => s.resetLayout);
 
@@ -105,13 +108,11 @@ export function WorkspaceGrid({ chartContent }: WorkspaceGridProps) {
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-3">
           {ordered.map((p) => (
-            <div key={p.i}>
+            <div key={p.i} className="min-w-0">
               <WorkspacePanel
                 type={p.i}
                 title={titleFor(p.i)}
                 desktop={false}
-                canClose={panels.length > 1}
-                onClose={() => removePanel(p.i)}
                 bodyClassName={MOBILE_BODY_CLASS[p.i]}
               >
                 {renderContent(p.i)}
@@ -154,6 +155,7 @@ export function WorkspaceGrid({ chartContent }: WorkspaceGridProps) {
       <div ref={canvasRef} className="workspace-grid relative min-h-0 flex-1 overflow-y-auto">
         {size.width > 0 ? (
           <GridLayout
+            key={revision}
             width={size.width}
             layout={panels.map((p) => ({ i: p.i, x: p.x, y: p.y, w: p.w, h: p.h }))}
             gridConfig={{
@@ -165,7 +167,7 @@ export function WorkspaceGrid({ chartContent }: WorkspaceGridProps) {
             dragConfig={{
               enabled: true,
               handle: '.workspace-panel-drag',
-              cancel: '.workspace-panel-no-drag',
+              cancel: DRAG_CANCEL_SELECTOR,
             }}
             resizeConfig={{ enabled: true, handles: ['s', 'w', 'e', 'n', 'sw', 'nw', 'se', 'ne'] }}
             compactor={verticalCompactor}
@@ -176,14 +178,8 @@ export function WorkspaceGrid({ chartContent }: WorkspaceGridProps) {
             }}
           >
             {panels.map((p) => (
-              <div key={p.i} className="min-h-0 min-w-0">
-                <WorkspacePanel
-                  type={p.i}
-                  title={titleFor(p.i)}
-                  desktop={true}
-                  canClose={panels.length > 1}
-                  onClose={() => removePanel(p.i)}
-                >
+              <div key={p.i} className="h-full min-h-0 min-w-0">
+                <WorkspacePanel type={p.i} title={titleFor(p.i)} desktop={true}>
                   {renderContent(p.i)}
                 </WorkspacePanel>
               </div>

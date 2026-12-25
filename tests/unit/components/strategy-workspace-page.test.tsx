@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import StrategyWorkspacePage from '@/app/[locale]/(protected)/strategy-bot/workspace/page';
+import StrategyWorkspacePage from '@/app/[locale]/(protected)/strategy-bot/page';
 import enMessages from '@/messages/en.json';
 
 const PAIRS = [
@@ -74,7 +74,7 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
-vi.mock('@/app/[locale]/(protected)/strategy-bot/workspace/_components/workspace-grid', () => ({
+vi.mock('@/app/[locale]/(protected)/strategy-bot/_components/workspace-grid', () => ({
   WorkspaceGrid: ({ chartContent }: { chartContent: React.ReactNode }) => (
     <div data-testid="workspace-grid">{chartContent}</div>
   ),
