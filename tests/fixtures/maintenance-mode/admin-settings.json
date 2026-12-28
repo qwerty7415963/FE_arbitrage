@@ -13,6 +13,12 @@
     "telegram_hft_order_threshold": 20,
     "telegram_hft_hold_seconds": 300,
     "maintenance_mode": false,
-    "maintenance_message": ""
+    "maintenance_message": "",
+    "db_max_open_conns": 20,
+    "db_max_idle_conns": 5,
+    "db_conn_max_idle_time_seconds": 300,
+    "db_statement_timeout_seconds": 30,
+    "db_lock_timeout_seconds": 10,
+    "db_pool_restart_pending": false
   }
 }

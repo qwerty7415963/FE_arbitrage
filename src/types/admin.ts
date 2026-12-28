@@ -12,6 +12,12 @@ export interface AdminSettings {
   telegram_hft_hold_seconds: number;
   maintenance_mode: boolean;
   maintenance_message: string;
+  db_max_open_conns: number;
+  db_max_idle_conns: number;
+  db_conn_max_idle_time_seconds: number;
+  db_statement_timeout_seconds: number;
+  db_lock_timeout_seconds: number;
+  db_pool_restart_pending: boolean;
 }
 
 export interface FeatureFlags {
